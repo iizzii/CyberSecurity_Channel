@@ -725,16 +725,16 @@ def validate_chapter_commentary(
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
-        est_talk = sum(max(1.0, len(c.text.split()) / 3.40 + 0.15) for c in cues)
+        est_talk = sum(max(1.0, len(c.text.split()) / 3.65) for c in cues)
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
-        if est_share < 0.36:
-            needed_words = round(0.44 * est_total * 3.40)
-            deficit = max(15, needed_words - total_words)
+        if est_share < 0.38:
+            needed_words = round(0.46 * est_total * 3.65)
+            deficit = max(18, needed_words - total_words)
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<36%); "
-                f"ADD ~{deficit} MORE WORDS across 13-17 crisp 7-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<38%); "
+                f"ADD ~{deficit} MORE WORDS across 14-17 crisp 8-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
             )
         elif est_share > 0.60:
             errors.append(
@@ -835,6 +835,8 @@ def generate_chapter_commentary(
     genre_hint: str = "",
     top_headline: str = "",
     mock_llm: bool = False,
+    extra_feedback: str = "",
+    previous_script_json: str = "",
 ) -> ChapterCommentaryScript:
     """Generate a validated ChapterCommentaryScript by natively watching+hearing the MP4 proxy.
 
@@ -867,7 +869,7 @@ def generate_chapter_commentary(
 
     timeline_block = dialogue_timeline.strip() or subtitles_text.strip() or "(Mostly visual / non-verbal audio)"
     headline_str = top_headline or chapter_slice.top_headline or ""
-    target_words = max(120, round(0.45 * (dur + 8.5) * 3.40))
+    target_words = max(135, round(0.46 * (dur + 9.0) * 3.65))
     cta_anchor = round(min(dur, max(dur - 0.12, last_movie_word_end + 0.30)), 2) if last_movie_word_end > 0.0 else round(dur - 0.12, 2)
     cta_rule = (
         f"MANDATORY ENDING CTA TIMESTAMP: {cta_anchor:.2f}s (freeze_frame=true, freeze_duration_sec=2.6) — strictly AFTER final movie dialogue!"
@@ -881,7 +883,7 @@ def generate_chapter_commentary(
         f"TOP_HEADLINE: {headline_str}\n"
         f"CHAPTER_DURATION_SEC: {dur:.2f}s\n"
         f"{cta_rule}\n"
-        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 13-17 punchy 7-13 word cues (max silent gap <= 12.0s!)\n"
+        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 14-17 punchy 8-13 word cues (max silent gap <= 12.0s!)\n"
         f"PREVIOUS_CLIFFHANGER: {previous_cliffhanger or 'None (Part 1 opening)'}\n"
         f"NEXT_CLIFFHANGER_GOAL: {next_cliffhanger_goal or 'Deliver a sharp final twist/payoff'}\n"
         f"OPEN_GAPS (best windows for freeze_frame=false cues):\n{gaps_str or '  (see timeline below)'}\n\n"
@@ -889,8 +891,8 @@ def generate_chapter_commentary(
     )
 
     min_emotions = int(config.get("chapter_commentary", {}).get("min_distinct_emotions", 6))
-    last_errors: list[str] = []
-    prev_json = ""
+    last_errors: list[str] = [extra_feedback] if extra_feedback else []
+    prev_json = previous_script_json
     best_borderline: tuple[int, ChapterCommentaryScript] | None = None
 
     for attempt in range(1, 6):

@@ -903,41 +903,105 @@ def run_chapter_commentary(
             burn_timecode=True,
         )
 
-    script = chapter_commentator.generate_chapter_commentary(
-        sheets,
-        ch_slice,
-        rights_rec.work_title,
-        cfg,
-        video_proxy_path=video_proxy,
-        dialogue_timeline=str(timeline_map.get("dialogue_timeline_text", "")),
-        busy_intervals=busy_intervals,
-        open_gaps=list(timeline_map.get("open_gaps", [])),
-        last_movie_word_end=last_movie_word_end,
-        previous_cliffhanger=prev_cliff,
-        next_cliffhanger_goal=next_cliff,
-        genre_hint=plan.genre,
-        top_headline=act_plan.top_headline,
-        mock_llm=mock_llm,
-    )
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / f"part{act_plan.part_number}_script.json").write_text(
-        script.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
+    cc_cfg = cfg.get("chapter_commentary", {})
+    min_share_req = float(cc_cfg.get("min_commentary_share", 0.35))
+    max_share_req = float(cc_cfg.get("max_commentary_share", 0.65))
+    max_synth_passes = 1 if mock_llm else 3
+    pre_render_feedback = ""
+    prev_script_json = ""
 
-    # 5. Synthesize dynamic-prosody commentary + freeze-frame timeline expansion + clean 1-word pop captions (MarginV=775)
-    full_wav, timings_json, ass_path = chapter_commentator.synthesize_timed_commentary(
-        script,
-        assembled_dur,
-        part_work,
-        cfg,
-        mock_tts=mock_tts,
-        busy_intervals=busy_intervals,
-        seam_y=None,
-    )
-    timings = json.loads(timings_json.read_text(encoding="utf-8"))
-    expansion_meta = json.loads((part_work / "03_timeline_expansion.json").read_text(encoding="utf-8"))
-    expanded_dur = float(expansion_meta["expanded_duration_sec"])
-    freeze_events = list(expansion_meta.get("freeze_events", []))
+    for synth_pass in range(1, max_synth_passes + 1):
+        script = chapter_commentator.generate_chapter_commentary(
+            sheets,
+            ch_slice,
+            rights_rec.work_title,
+            cfg,
+            video_proxy_path=video_proxy,
+            dialogue_timeline=str(timeline_map.get("dialogue_timeline_text", "")),
+            busy_intervals=busy_intervals,
+            open_gaps=list(timeline_map.get("open_gaps", [])),
+            last_movie_word_end=last_movie_word_end,
+            previous_cliffhanger=prev_cliff,
+            next_cliffhanger_goal=next_cliff,
+            genre_hint=plan.genre,
+            top_headline=act_plan.top_headline,
+            mock_llm=mock_llm,
+            extra_feedback=pre_render_feedback,
+            previous_script_json=prev_script_json,
+        )
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"part{act_plan.part_number}_script.json").write_text(
+            script.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+        # 5. Synthesize dynamic-prosody commentary + freeze-frame timeline expansion + clean 1-word pop captions (MarginV=775)
+        full_wav, timings_json, ass_path = chapter_commentator.synthesize_timed_commentary(
+            script,
+            assembled_dur,
+            part_work,
+            cfg,
+            mock_tts=mock_tts,
+            busy_intervals=busy_intervals,
+            seam_y=None,
+        )
+        timings = json.loads(timings_json.read_text(encoding="utf-8"))
+        expansion_meta = json.loads((part_work / "03_timeline_expansion.json").read_text(encoding="utf-8"))
+        expanded_dur = float(expansion_meta["expanded_duration_sec"])
+        freeze_events = list(expansion_meta.get("freeze_events", []))
+
+        if mock_llm or synth_pass == max_synth_passes:
+            break
+
+        # Fast pre-render real-TTS gate (saves ~8m video render if real edge-tts misses share/gap/drift!)
+        rt_issues: list[str] = []
+        rt_share = float(expansion_meta.get("commentary_share", 0.0))
+        rt_gap = float(expansion_meta.get("max_silent_gap_sec", 0.0))
+        rt_drift = float(expansion_meta.get("max_raw_drift_sec", 0.0))
+        rt_ov = float(expansion_meta.get("max_dialogue_overlap_sec", 0.0))
+        rt_frz = int(expansion_meta.get("freeze_count", 0))
+        if rt_share < min_share_req + 0.005:
+            need_extra_w = max(22, round((min_share_req + 0.08 - rt_share) * expanded_dur * 3.7))
+            rt_issues.append(
+                f"Real edge-tts measured only {rt_share:.1%} active commentary (< {min_share_req:.0%} floor)! "
+                f"ADD ~{need_extra_w} MORE WORDS (2-4 crisp 9-13 word cues inside OPEN_GAPs or freeze_frame=true)!"
+            )
+        elif rt_share > max_share_req - 0.01:
+            rt_issues.append(
+                f"Real edge-tts measured {rt_share:.1%} active commentary (> {max_share_req:.0%} ceiling)! Trim cues to 7-11 words."
+            )
+        if rt_gap > 15.5:
+            rt_issues.append(
+                f"Real edge-tts measured max silent gap {rt_gap:.1f}s (> 15.5s)! Insert a freeze_frame=true cue in the longest silent stretch."
+            )
+        if rt_drift > 2.9:
+            rt_issues.append(f"Real edge-tts raw cue drift {rt_drift:.2f}s (> 2.9s); place cues strictly inside OPEN_GAPs or freeze_frame=true.")
+        if rt_ov > 0.44:
+            rt_issues.append(f"Real edge-tts dialogue overlap {rt_ov:.2f}s (> 0.44s); avoid BUSY_DIALOGUE windows.")
+        if rt_frz < 2:
+            rt_issues.append(f"Only {rt_frz} freeze roasts rendered (need >= 2).")
+
+        if not rt_issues:
+            log.info(
+                "Part %d/%d pre-render real-TTS check PASSED (share=%.1f%%, max_gap=%.1fs, max_drift=%.2fs, freezes=%d).",
+                act_plan.part_number,
+                act_plan.total_parts,
+                rt_share * 100.0,
+                rt_gap,
+                rt_drift,
+                rt_frz,
+            )
+            break
+
+        log.warning(
+            "Part %d/%d pre-render real-TTS check (pass %d/%d) failed before video render: %s",
+            act_plan.part_number,
+            act_plan.total_parts,
+            synth_pass,
+            max_synth_passes,
+            rt_issues,
+        )
+        pre_render_feedback = " ".join(rt_issues)
+        prev_script_json = script.model_dump_json(indent=2)
 
     # 6. Expand chapter video with ease-out 1.00x->1.12x zoom freeze-frame roasts & warm contrast/vignette pop
     chapter_expanded = chapter_composer.expand_movie_with_freezes(
