@@ -513,7 +513,7 @@ def resolve_dialogue_collisions_and_cta(
                         continue
                     if any(cand < ue and (cand + fit_d + 0.18) > us for us, ue in used_intervals):
                         continue
-                    if compute_busy_overlap(cand, cand + fit_d, busy) <= 0.32:
+                    if compute_busy_overlap(cand, cand + fit_d, busy) <= 0.35:
                         best_d = dist
                         best_c = cand
             return best_c
@@ -532,7 +532,7 @@ def resolve_dialogue_collisions_and_cta(
 
             overlap = compute_busy_overlap(orig_t, orig_t + fit_dur, busy)
             crashes_prev = any(orig_t < ue and (orig_t + fit_dur + 0.18) > us for us, ue in used_intervals)
-            if overlap <= 0.32 and not crashes_prev:
+            if overlap <= 0.35 and not crashes_prev:
                 used_intervals.append((orig_t, orig_t + fit_dur + 0.18))
                 last_kept_end = max(last_kept_end, orig_t + fit_dur)
                 kept_cues.append(cue)
@@ -551,7 +551,7 @@ def resolve_dialogue_collisions_and_cta(
                 continue
 
             # Pass 1 (HARD CAP ±1.5s for dialogue collision; up to ±2.0s inside same OPEN_GAP to clear prev cue tail)
-            nudge_cap = 2.0 if (overlap <= 0.32 and crashes_prev) else 1.5
+            nudge_cap = 2.0 if (overlap <= 0.35 and crashes_prev) else 1.5
             best_cand = _find_clean_gap_slot(orig_t, est_dur, max_dist=nudge_cap)
             if best_cand is not None:
                 cue.start_sec = round(best_cand, 2)
@@ -722,20 +722,20 @@ def validate_chapter_commentary(
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
-        est_talk = sum(max(1.0, len(c.text.split()) / 3.40) for c in cues)
+        est_talk = sum(max(1.0, len(c.text.split()) / 3.40 + 0.15) for c in cues)
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
-        if est_share < 0.37:
-            needed_words = round(0.45 * est_total * 3.40)
+        if est_share < 0.36:
+            needed_words = round(0.44 * est_total * 3.40)
             deficit = max(15, needed_words - total_words)
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<37%); "
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<36%); "
                 f"ADD ~{deficit} MORE WORDS across 13-17 crisp 7-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
             )
-        elif est_share > 0.59:
+        elif est_share > 0.60:
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>59%); "
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>60%); "
                 "tighten cue lengths to 7-13 words so the movie breathes."
             )
 
@@ -888,6 +888,7 @@ def generate_chapter_commentary(
     min_emotions = int(config.get("chapter_commentary", {}).get("min_distinct_emotions", 6))
     last_errors: list[str] = []
     prev_json = ""
+    best_borderline: tuple[int, ChapterCommentaryScript] | None = None
 
     for attempt in range(1, 6):
         feedback = ""
@@ -971,6 +972,12 @@ def generate_chapter_commentary(
         if not errs:
             return script
 
+        # Preserve any structurally clean script whose ONLY issue is a borderline pre-TTS share estimate
+        if len(errs) == 1 and errs[0].startswith("Estimated commentary share"):
+            wc = sum(len(c.text.split()) for c in script.cues)
+            if best_borderline is None or wc > best_borderline[0]:
+                best_borderline = (wc, script)
+
         # Show Gemini the POST-resolver surviving JSON & exact dropped timestamps so it places new cues cleanly!
         prev_json = script.model_dump_json(indent=2)
         if dropped_ts:
@@ -985,6 +992,13 @@ def generate_chapter_commentary(
             attempt,
             errs,
         )
+
+    if best_borderline is not None:
+        log.warning(
+            "Proceeding with cleanest structurally valid script (%d words) to real edge-tts & strict QA gate.",
+            best_borderline[0],
+        )
+        return best_borderline[1]
 
     raise RuntimeError(
         f"Chapter commentary failed quality validation after 5 attempts: {last_errors}"

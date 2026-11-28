@@ -703,11 +703,11 @@ def sanitize_three_act_plan(
         if not snapped:
             snapped = valid_segs
 
-        # Healthy Act Duration Guard: on full-length films (>=240s), prevent cramped <68s dialogue-only acts
+        # Healthy Act Duration Guard: on full-length films (>=240s), prevent cramped <76s dialogue-only acts
         if span >= 240.0 and snapped:
             cur_act_dur = sum(s.end_sec - s.start_sec for s in snapped)
-            if cur_act_dur < 68.0:
-                deficit = min(24.0, 72.0 - cur_act_dur)
+            if cur_act_dur < 76.0:
+                deficit = min(26.0, 82.0 - cur_act_dur)
                 max_ext_end = min(allowed_end, part_ceiling)
                 room_after = max(0.0, max_ext_end - snapped[-1].end_sec)
                 if room_after >= 4.0:
@@ -995,10 +995,10 @@ def plan_three_act_series(
             if (allowed_end - allowed_start) >= 240.0:
                 for p in sorted_raw:
                     p_dur = sum(max(0.0, s.end_sec - s.start_sec) for s in p.segments)
-                    if p_dur < 55.0:
+                    if p_dur < 64.0:
                         issues.append(
-                            f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 55s); "
-                            "select 74-88s of intact visual+dialogue story beats per act!"
+                            f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 64s); "
+                            "select 78-90s of intact visual+dialogue story beats per act!"
                         )
             if sorted_raw and sorted_raw[-1].segments:
                 raw_last_end = max(s.end_sec for s in sorted_raw[-1].segments)
