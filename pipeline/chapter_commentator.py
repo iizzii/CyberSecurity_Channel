@@ -341,6 +341,33 @@ def compute_busy_overlap(
     return round(total, 4)
 
 
+def _has_long_dialogue_wall(
+    busy: list[tuple[float, float]],
+    chapter_duration: float,
+    min_open_gap: float = 2.2,
+    min_wall_sec: float = 12.0,
+) -> bool:
+    """Return True if any stretch >= min_wall_sec lacks a >= min_open_gap open speech pause."""
+    if not busy or chapter_duration < 40.0:
+        return False
+    cur = 0.0
+    usable_gaps: list[tuple[float, float]] = []
+    for bs, be in busy:
+        if bs - cur >= min_open_gap:
+            usable_gaps.append((cur, bs))
+        cur = max(cur, be)
+    if chapter_duration - cur >= min_open_gap:
+        usable_gaps.append((cur, chapter_duration))
+
+    prev_gap_end = 0.0
+    max_wall = 0.0
+    for gs, ge in usable_gaps:
+        max_wall = max(max_wall, gs - prev_gap_end)
+        prev_gap_end = ge
+    max_wall = max(max_wall, chapter_duration - prev_gap_end)
+    return max_wall >= min_wall_sec
+
+
 def _is_cta_text(text: str) -> bool:
     low = text.lower()
     return any(h in low for h in _CTA_HINTS)
@@ -380,7 +407,7 @@ def resolve_dialogue_collisions_and_cta(
         raw_cta_anchor = max(chapter_duration - 0.12, last_word + 0.30) if last_word > 0.0 else (chapter_duration - 0.12)
         cta_cue.start_sec = round(max(0.0, min(chapter_duration, raw_cta_anchor)), 2)
         cta_cue.freeze_frame = True
-        est_cta_dur = max(1.6, len(cta_cue.text.split()) / 4.05)
+        est_cta_dur = max(1.6, len(cta_cue.text.split()) / 3.85)
         cta_cue.freeze_duration_sec = round(min(4.5, max(1.8, est_cta_dur + 0.55)), 2)
 
         # Keep pre-CTA cues cleanly ahead of the final freeze (bounded shift <= 1.5s, else drop)
@@ -397,26 +424,49 @@ def resolve_dialogue_collisions_and_cta(
                 filtered_pre_cta.append(c)
         cues = filtered_pre_cta
 
-    # Reserve freeze budget: 3 mid-chapter roasts normally, or up to 5 when chapter is dialogue-walled (<38% open silence)
+    # Reserve freeze budget: 3 mid-chapter roasts normally, or up to 5 when dialogue-walled (<38% open silence)
+    # Prioritize freezes inside/adjacent to BUSY_DIALOGUE walls over freezes in wide OPEN_GAPs (which work cleanly without freezing!)
     busy_total = sum(max(0.0, be - bs) for bs, be in busy)
     open_gap_ratio = max(0.0, chapter_duration - busy_total) / max(1.0, chapter_duration)
     dialogue_walled = bool(busy and chapter_duration >= 40.0 and open_gap_ratio < 0.38)
+    has_dialogue_wall = _has_long_dialogue_wall(busy, chapter_duration)
     max_non_cta_freezes = (
         min(5, max(3, max_freezes + 1))
         if dialogue_walled
         else min(3, max(1, max_freezes - (1 if cta_cue is not None else 0)))
     )
-    min_freeze_spacing = 5.0 if dialogue_walled else 6.0
+    min_freeze_spacing = 5.0 if (dialogue_walled or has_dialogue_wall) else 6.0
     non_cta_freezes = 0
-    last_frz_t = -999.0
-    for c in cues:
-        if c.freeze_frame:
-            if non_cta_freezes < max_non_cta_freezes and (c.start_sec - last_frz_t) >= min_freeze_spacing:
-                non_cta_freezes += 1
-                last_frz_t = c.start_sec
-            else:
-                c.freeze_frame = False
-                c.freeze_duration_sec = 0.0
+    kept_frz_times: list[float] = []
+    # Sort freeze candidates so cues colliding with busy speech claim freeze slots before open-gap cues
+    frz_indices = [i for i, c in enumerate(cues) if c.freeze_frame]
+    frz_indices.sort(
+        key=lambda i: (
+            0
+            if (
+                busy
+                and compute_busy_overlap(
+                    cues[i].start_sec,
+                    cues[i].start_sec + max(1.5, len(cues[i].text.split()) / 3.85),
+                    busy,
+                )
+                > 0.32
+            )
+            else 1,
+            cues[i].start_sec,
+        )
+    )
+    allowed_frz_idx: set[int] = set()
+    for i in frz_indices:
+        t_c = cues[i].start_sec
+        if non_cta_freezes < max_non_cta_freezes and all(abs(t_c - ft) >= min_freeze_spacing for ft in kept_frz_times):
+            allowed_frz_idx.add(i)
+            kept_frz_times.append(t_c)
+            non_cta_freezes += 1
+    for i, c in enumerate(cues):
+        if c.freeze_frame and i not in allowed_frz_idx:
+            c.freeze_frame = False
+            c.freeze_duration_sec = 0.0
 
     # 2. Dialogue-collision resolver on all non-freeze cues (HARD CAP ±1.5s nudge -> <= +2.2s freeze -> DROP!)
     if busy:
@@ -469,12 +519,14 @@ def resolve_dialogue_collisions_and_cta(
             return best_c
 
         kept_cues: list[CommentaryCue] = []
+        last_kept_end = 0.0
         for idx, cue in enumerate(cues):
             orig_t = float(cue.start_sec)
-            est_dur = max(1.0, len(cue.text.split()) / 4.05)
+            est_dur = max(1.0, len(cue.text.split()) / 3.85)
             fit_dur = est_dur / 1.15
             if cue.freeze_frame:
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                last_kept_end = max(last_kept_end, cue.start_sec)
                 kept_cues.append(cue)
                 continue
 
@@ -482,6 +534,7 @@ def resolve_dialogue_collisions_and_cta(
             crashes_prev = any(orig_t < ue and (orig_t + fit_dur + 0.25) > us for us, ue in used_intervals)
             if overlap <= 0.32 and not crashes_prev:
                 used_intervals.append((orig_t, orig_t + fit_dur + 0.25))
+                last_kept_end = max(last_kept_end, orig_t + fit_dur)
                 kept_cues.append(cue)
                 continue
 
@@ -493,6 +546,7 @@ def resolve_dialogue_collisions_and_cta(
                 non_cta_freezes += 1
                 freeze_times.append(cue.start_sec)
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                last_kept_end = max(last_kept_end, cue.start_sec)
                 kept_cues.append(cue)
                 continue
 
@@ -501,6 +555,7 @@ def resolve_dialogue_collisions_and_cta(
             if best_cand is not None:
                 cue.start_sec = round(best_cand, 2)
                 used_intervals.append((cue.start_sec, cue.start_sec + fit_dur + 0.25))
+                last_kept_end = max(last_kept_end, cue.start_sec + fit_dur)
                 kept_cues.append(cue)
                 continue
 
@@ -516,9 +571,12 @@ def resolve_dialogue_collisions_and_cta(
                 if containing_end is not None
                 else round(max(0.2, min(chapter_duration - 1.5, orig_t)), 2)
             )
+            # Allow 1 gap-breaker freeze (up to 5 total mid freezes) inside true >=12s speech walls if skipping leaves >=11s dead zone!
+            is_gap_breaker = has_dialogue_wall and (target_t - last_kept_end) >= 11.0
+            eff_frz_cap = min(5, max_non_cta_freezes + 1) if is_gap_breaker else max_non_cta_freezes
             if (
                 (target_t - orig_t) <= 2.2
-                and non_cta_freezes < max_non_cta_freezes
+                and non_cta_freezes < eff_frz_cap
                 and all(abs(target_t - ft) >= min_freeze_spacing for ft in freeze_times)
             ):
                 cue.start_sec = target_t
@@ -527,6 +585,7 @@ def resolve_dialogue_collisions_and_cta(
                 non_cta_freezes += 1
                 freeze_times.append(target_t)
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                last_kept_end = max(last_kept_end, cue.start_sec)
                 kept_cues.append(cue)
                 continue
 
@@ -566,7 +625,7 @@ def _estimate_max_silent_gap(cues: list[CommentaryCue], chapter_duration_sec: fl
         if gap > max_gap:
             max_gap = gap
             max_gap_at = prev_end
-        est_dur = 0.0 if c.freeze_frame else max(1.0, len(c.text.split()) / 4.05)
+        est_dur = 0.0 if c.freeze_frame else max(1.0, len(c.text.split()) / 3.85)
         prev_end = max(prev_end, float(c.start_sec) + est_dur)
     tail_gap = max(0.0, chapter_duration_sec - prev_end)
     if tail_gap > max_gap:
@@ -655,19 +714,20 @@ def validate_chapter_commentary(
 
         max_gap, gap_at = _estimate_max_silent_gap(cues, chapter_duration_sec)
         if max_gap > 14.5:
+            mid_t = round(gap_at + max_gap * 0.5, 1)
             errors.append(
-                f"Max silent gap between cues is {max_gap:.1f}s (> 14.5s) starting around {gap_at:.1f}s; "
-                "keep silent gaps <= 12.0s by placing a crisp 7-13 word reaction in an OPEN_GAP or freeze_frame=true roast there!"
+                f"Max silent gap between cues is {max_gap:.1f}s (> 14.5s) from {gap_at:.1f}s to {gap_at + max_gap:.1f}s; "
+                f"INSERT a cue with freeze_frame=true right around {mid_t:.1f}s (between spoken lines) so silent gaps stay <= 12.0s!"
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
-        est_talk = sum(max(1.0, len(c.text.split()) / 4.05) for c in cues)
+        est_talk = sum(max(1.0, len(c.text.split()) / 3.85) for c in cues)
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
         if est_share < 0.37:
-            needed_words = round(0.44 * est_total * 4.05)
-            deficit = max(20, needed_words - total_words)
+            needed_words = round(0.44 * est_total * 3.85)
+            deficit = max(18, needed_words - total_words)
             errors.append(
                 f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<37%); "
                 f"ADD ~{deficit} MORE WORDS across 13-17 crisp 7-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
@@ -1170,6 +1230,7 @@ def synthesize_timed_commentary(
     cumulative_shift = 0.0
     cursor_exp = 0.0
     last_freeze_raw = -999.0
+    last_placed_raw_end = 0.0
     placed_entries: list[tuple[dict[str, Any], Path]] = []
     freeze_events: list[dict[str, Any]] = []
     max_dialogue_overlap = 0.0
@@ -1179,10 +1240,17 @@ def synthesize_timed_commentary(
     busy_total_rt = sum(max(0.0, be - bs) for bs, be in busy)
     open_gap_ratio_rt = max(0.0, chapter_duration - busy_total_rt) / max(1.0, chapter_duration)
     dialogue_walled_rt = bool(busy and chapter_duration >= 40.0 and open_gap_ratio_rt < 0.38)
-    max_mid_freezes = (
+    has_dialogue_wall_rt = _has_long_dialogue_wall(busy, chapter_duration)
+    preapproved_mid_freezes = sum(1 for c, _, _ in synth_cues[:-1] if c.freeze_frame)
+    base_mid_freezes = (
         5
         if dialogue_walled_rt
         else min(3, max(1, soft_max_freezes - (1 if last_is_freeze else 0)))
+    )
+    max_mid_freezes = (
+        min(5, max(base_mid_freezes, preapproved_mid_freezes))
+        if (dialogue_walled_rt or has_dialogue_wall_rt)
+        else base_mid_freezes
     )
 
     for idx, (cue, wav_path, dur) in enumerate(synth_cues):
@@ -1271,10 +1339,12 @@ def synthesize_timed_commentary(
                         if containing_end is not None
                         else round(min(chapter_duration - 0.5, raw_eff_start), 3)
                     )
+                    is_gap_breaker_rt = has_dialogue_wall_rt and (frz_target - last_placed_raw_end) >= 11.0
+                    eff_mid_cap_rt = min(5, max_mid_freezes + 1) if is_gap_breaker_rt else max_mid_freezes
                     if (
                         chapter_duration >= 10.0
                         and (frz_target - orig_start_sec) <= 2.2
-                        and len(freeze_events) < max_mid_freezes
+                        and len(freeze_events) < eff_mid_cap_rt
                         and (frz_target - last_freeze_raw) >= 4.0
                     ):
                         want_freeze = True
@@ -1288,7 +1358,7 @@ def synthesize_timed_commentary(
                             raw_eff_start,
                             ov,
                             len(freeze_events),
-                            max_mid_freezes,
+                            eff_mid_cap_rt,
                         )
                         skip_cue = True
 
@@ -1373,6 +1443,7 @@ def synthesize_timed_commentary(
             )
             cumulative_shift = round(cumulative_shift + freeze_dur, 6)
             last_freeze_raw = t_raw
+            last_placed_raw_end = max(last_placed_raw_end, placed_raw_sec)
             cursor_exp = t_exp + freeze_dur + min_gap
 
             placed_entries.append(
@@ -1439,6 +1510,7 @@ def synthesize_timed_commentary(
             voice_start = round(t_exp, 3)
             voice_end = round(voice_start + dur, 3)
             cursor_exp = voice_end + min_gap
+            last_placed_raw_end = max(last_placed_raw_end, placed_raw_sec + dur)
 
             ov = compute_busy_overlap(placed_raw_sec, placed_raw_sec + dur, busy)
             max_dialogue_overlap = max(max_dialogue_overlap, ov)
