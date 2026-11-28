@@ -511,7 +511,7 @@ def resolve_dialogue_collisions_and_cta(
                     dist = abs(cand - target_t)
                     if dist > max_dist or dist >= best_d:
                         continue
-                    if any(cand < ue and (cand + fit_d + 0.25) > us for us, ue in used_intervals):
+                    if any(cand < ue and (cand + fit_d + 0.18) > us for us, ue in used_intervals):
                         continue
                     if compute_busy_overlap(cand, cand + fit_d, busy) <= 0.32:
                         best_d = dist
@@ -522,7 +522,7 @@ def resolve_dialogue_collisions_and_cta(
         last_kept_end = 0.0
         for idx, cue in enumerate(cues):
             orig_t = float(cue.start_sec)
-            est_dur = max(1.0, len(cue.text.split()) / 3.85)
+            est_dur = max(1.0, len(cue.text.split()) / 3.55)
             fit_dur = est_dur / 1.15
             if cue.freeze_frame:
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
@@ -531,9 +531,9 @@ def resolve_dialogue_collisions_and_cta(
                 continue
 
             overlap = compute_busy_overlap(orig_t, orig_t + fit_dur, busy)
-            crashes_prev = any(orig_t < ue and (orig_t + fit_dur + 0.25) > us for us, ue in used_intervals)
+            crashes_prev = any(orig_t < ue and (orig_t + fit_dur + 0.18) > us for us, ue in used_intervals)
             if overlap <= 0.32 and not crashes_prev:
-                used_intervals.append((orig_t, orig_t + fit_dur + 0.25))
+                used_intervals.append((orig_t, orig_t + fit_dur + 0.18))
                 last_kept_end = max(last_kept_end, orig_t + fit_dur)
                 kept_cues.append(cue)
                 continue
@@ -550,11 +550,12 @@ def resolve_dialogue_collisions_and_cta(
                 kept_cues.append(cue)
                 continue
 
-            # Pass 1 (HARD CAP ±1.5s): nearest unoccupied OPEN_GAP slot within ±1.5s ONLY
-            best_cand = _find_clean_gap_slot(orig_t, est_dur, max_dist=1.5)
+            # Pass 1 (HARD CAP ±1.5s for dialogue collision; up to ±2.0s inside same OPEN_GAP to clear prev cue tail)
+            nudge_cap = 2.0 if (overlap <= 0.32 and crashes_prev) else 1.5
+            best_cand = _find_clean_gap_slot(orig_t, est_dur, max_dist=nudge_cap)
             if best_cand is not None:
                 cue.start_sec = round(best_cand, 2)
-                used_intervals.append((cue.start_sec, cue.start_sec + fit_dur + 0.25))
+                used_intervals.append((cue.start_sec, cue.start_sec + fit_dur + 0.18))
                 last_kept_end = max(last_kept_end, cue.start_sec + fit_dur)
                 kept_cues.append(cue)
                 continue
@@ -625,7 +626,7 @@ def _estimate_max_silent_gap(cues: list[CommentaryCue], chapter_duration_sec: fl
         if gap > max_gap:
             max_gap = gap
             max_gap_at = prev_end
-        est_dur = 0.0 if c.freeze_frame else max(1.0, len(c.text.split()) / 3.85)
+        est_dur = 0.0 if c.freeze_frame else max(1.0, len(c.text.split()) / 3.40)
         prev_end = max(prev_end, float(c.start_sec) + est_dur)
     tail_gap = max(0.0, chapter_duration_sec - prev_end)
     if tail_gap > max_gap:
@@ -721,20 +722,20 @@ def validate_chapter_commentary(
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
-        est_talk = sum(max(1.0, len(c.text.split()) / 3.85) for c in cues)
+        est_talk = sum(max(1.0, len(c.text.split()) / 3.40) for c in cues)
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
         if est_share < 0.37:
-            needed_words = round(0.44 * est_total * 3.85)
-            deficit = max(18, needed_words - total_words)
+            needed_words = round(0.45 * est_total * 3.40)
+            deficit = max(15, needed_words - total_words)
             errors.append(
                 f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<37%); "
                 f"ADD ~{deficit} MORE WORDS across 13-17 crisp 7-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
             )
-        elif est_share > 0.58:
+        elif est_share > 0.59:
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>58%); "
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>59%); "
                 "tighten cue lengths to 7-13 words so the movie breathes."
             )
 
@@ -863,7 +864,7 @@ def generate_chapter_commentary(
 
     timeline_block = dialogue_timeline.strip() or subtitles_text.strip() or "(Mostly visual / non-verbal audio)"
     headline_str = top_headline or chapter_slice.top_headline or ""
-    target_words = max(145, round(0.45 * (dur + 8.5) * 4.05))
+    target_words = max(120, round(0.45 * (dur + 8.5) * 3.40))
     cta_anchor = round(min(dur, max(dur - 0.12, last_movie_word_end + 0.30)), 2) if last_movie_word_end > 0.0 else round(dur - 0.12, 2)
     cta_rule = (
         f"MANDATORY ENDING CTA TIMESTAMP: {cta_anchor:.2f}s (freeze_frame=true, freeze_duration_sec=2.6) — strictly AFTER final movie dialogue!"
@@ -877,7 +878,7 @@ def generate_chapter_commentary(
         f"TOP_HEADLINE: {headline_str}\n"
         f"CHAPTER_DURATION_SEC: {dur:.2f}s\n"
         f"{cta_rule}\n"
-        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 14-18 punchy 7-13 word cues (max silent gap <= 12.0s!)\n"
+        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 13-17 punchy 7-13 word cues (max silent gap <= 12.0s!)\n"
         f"PREVIOUS_CLIFFHANGER: {previous_cliffhanger or 'None (Part 1 opening)'}\n"
         f"NEXT_CLIFFHANGER_GOAL: {next_cliffhanger_goal or 'Deliver a sharp final twist/payoff'}\n"
         f"OPEN_GAPS (best windows for freeze_frame=false cues):\n{gaps_str or '  (see timeline below)'}\n\n"
