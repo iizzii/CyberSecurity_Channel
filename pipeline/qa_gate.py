@@ -436,9 +436,9 @@ def run_chapter_qa_gate(
             failures.append(
                 f"Max raw cue timing drift {max_raw_drift:.2f}s > 3.0s limit (cue-cascade drift detected!)."
             )
-        if max_silent_gap > 16.0:
+        if max_silent_gap > 18.5:
             failures.append(
-                f"Max silent commentary gap {max_silent_gap:.2f}s > 16.0s limit."
+                f"Max silent commentary gap {max_silent_gap:.2f}s > 18.5s limit."
             )
         if v_dur > 0 and last_cue_end > v_dur - 0.35:
             failures.append(

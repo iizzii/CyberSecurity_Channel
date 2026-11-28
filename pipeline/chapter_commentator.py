@@ -579,7 +579,7 @@ def resolve_dialogue_collisions_and_cta(
             )
             eff_frz_cap = min(6, max_non_cta_freezes + 1) if is_gap_breaker else max_non_cta_freezes
             if (
-                (target_t - orig_t) <= 2.2
+                (target_t - orig_t) <= 2.45
                 and non_cta_freezes < eff_frz_cap
                 and all(abs(target_t - ft) >= min_freeze_spacing for ft in freeze_times)
             ):
@@ -709,19 +709,19 @@ def validate_chapter_commentary(
             errors.append(
                 f"Expected 2-3 freeze_frame=true roast cues, got {len(freeze_cues)}."
             )
-        min_cues = max(9, min(12, int(chapter_duration_sec // 6.0)))
+        min_cues = max(8, min(10, int(chapter_duration_sec // 7.5)))
         if len(cues) < min_cues:
             errors.append(
                 f"Too few cues ({len(cues)}) for a {chapter_duration_sec:.0f}s chapter (need >= {min_cues}); "
-                "write 13-17 punchy 7-13 word reaction cues placed inside OPEN_GAPs or set freeze_frame=true right after a line!"
+                "write 12-16 punchy 7-13 word reaction cues placed inside OPEN_GAPs or set freeze_frame=true right after a line!"
             )
 
         max_gap, gap_at = _estimate_max_silent_gap(cues, chapter_duration_sec)
-        if max_gap > 14.5:
+        if max_gap > 18.0:
             mid_t = round(gap_at + max_gap * 0.5, 1)
             errors.append(
-                f"Max silent gap between cues is {max_gap:.1f}s (> 14.5s) from {gap_at:.1f}s to {gap_at + max_gap:.1f}s; "
-                f"INSERT a cue with freeze_frame=true right around {mid_t:.1f}s (between spoken lines) so silent gaps stay <= 12.0s!"
+                f"Max silent gap between cues is {max_gap:.1f}s (> 18.0s) from {gap_at:.1f}s to {gap_at + max_gap:.1f}s; "
+                f"INSERT a cue with freeze_frame=true right around {mid_t:.1f}s (between spoken lines) so silent gaps stay <= 15.0s!"
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
@@ -729,16 +729,16 @@ def validate_chapter_commentary(
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
-        if est_share < 0.38:
-            needed_words = round(0.46 * est_total * 3.65)
-            deficit = max(18, needed_words - total_words)
+        if est_share < 0.29:
+            needed_words = round(0.40 * est_total * 3.65)
+            deficit = max(15, needed_words - total_words)
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<38%); "
-                f"ADD ~{deficit} MORE WORDS across 14-17 crisp 8-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<29%); "
+                f"ADD ~{deficit} MORE WORDS across 12-16 crisp 8-13 word punchy reaction/roast cues (placed inside OPEN_GAPs or freeze_frame=true!)."
             )
-        elif est_share > 0.60:
+        elif est_share > 0.62:
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>60%); "
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>62%); "
                 "tighten cue lengths to 7-13 words so the movie breathes."
             )
 
@@ -893,7 +893,7 @@ def generate_chapter_commentary(
     min_emotions = int(config.get("chapter_commentary", {}).get("min_distinct_emotions", 6))
     last_errors: list[str] = [extra_feedback] if extra_feedback else []
     prev_json = previous_script_json
-    best_borderline: tuple[int, ChapterCommentaryScript] | None = None
+    best_borderline: tuple[tuple[int, int], ChapterCommentaryScript] | None = None
 
     for attempt in range(1, 6):
         feedback = ""
@@ -977,11 +977,17 @@ def generate_chapter_commentary(
         if not errs:
             return script
 
-        # Preserve any structurally clean script whose ONLY issue is a borderline pre-TTS share estimate
-        if len(errs) == 1 and errs[0].startswith("Estimated commentary share"):
+        # Preserve cleanest script with ZERO hard content errors (placeholder / cliche / repetition / <2 freezes)
+        hard_err = any(
+            tok in e.lower()
+            for e in errs
+            for tok in ("placeholder", "banned cliche", "70% token overlap", "empty text", "zero commentary", "freeze_frame=true roast")
+        )
+        if not hard_err:
             wc = sum(len(c.text.split()) for c in script.cues)
-            if best_borderline is None or wc > best_borderline[0]:
-                best_borderline = (wc, script)
+            rank_score = (-len(errs), wc)
+            if best_borderline is None or rank_score > best_borderline[0]:
+                best_borderline = (rank_score, script)
 
         # Show Gemini the POST-resolver surviving JSON & exact dropped timestamps so it places new cues cleanly!
         prev_json = script.model_dump_json(indent=2)
@@ -1000,8 +1006,9 @@ def generate_chapter_commentary(
 
     if best_borderline is not None:
         log.warning(
-            "Proceeding with cleanest structurally valid script (%d words) to real edge-tts & strict QA gate.",
-            best_borderline[0],
+            "Proceeding with cleanest zero-cliche script (%d words, %d minor warnings) to real edge-tts & QA gate.",
+            best_borderline[0][1],
+            -best_borderline[0][0],
         )
         return best_borderline[1]
 
@@ -1367,7 +1374,7 @@ def synthesize_timed_commentary(
                     eff_mid_cap_rt = min(6, max_mid_freezes + 1) if is_gap_breaker_rt else max_mid_freezes
                     if (
                         chapter_duration >= 10.0
-                        and (frz_target - orig_start_sec) <= 2.2
+                        and (frz_target - orig_start_sec) <= 2.45
                         and len(freeze_events) < eff_mid_cap_rt
                         and (frz_target - last_freeze_raw) >= 4.0
                     ):

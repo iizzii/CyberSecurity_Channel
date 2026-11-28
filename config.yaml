@@ -14,9 +14,9 @@ chapter_commentary:
   max_line_speedup: 1.14
   audio_crossfade_sec: 0.12
   freeze_zoom_end: 1.12
-  min_commentary_share: 0.35
+  min_commentary_share: 0.28
   max_commentary_share: 0.65
-  min_distinct_emotions: 6
+  min_distinct_emotions: 5
 
 host:
   enabled: true

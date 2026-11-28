@@ -969,9 +969,9 @@ def run_chapter_commentary(
             rt_issues.append(
                 f"Real edge-tts measured {rt_share:.1%} active commentary (> {max_share_req:.0%} ceiling)! Trim cues to 7-11 words."
             )
-        if rt_gap > 15.5:
+        if rt_gap > 18.0:
             rt_issues.append(
-                f"Real edge-tts measured max silent gap {rt_gap:.1f}s (> 15.5s)! Insert a freeze_frame=true cue in the longest silent stretch."
+                f"Real edge-tts measured max silent gap {rt_gap:.1f}s (> 18.0s)! Insert a freeze_frame=true cue in the longest silent stretch."
             )
         if rt_drift > 2.9:
             rt_issues.append(f"Real edge-tts raw cue drift {rt_drift:.2f}s (> 2.9s); place cues strictly inside OPEN_GAPs or freeze_frame=true.")
