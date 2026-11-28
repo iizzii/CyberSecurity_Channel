@@ -305,8 +305,8 @@ def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
     script = chapter_commentator.generate_chapter_commentary(
         tmp_path / "sheet.jpg", ch, "Sprite Fright", {}, mock_llm=True
     )
-    # Place 6 cues cleanly with <=14s silent gaps and >=0.5s CTA tail pad
-    step = 80.0 / max(1, len(script.cues))
+    # Place 6 cues evenly across 0..79.8s (~13s silent gaps) with >=1.0s CTA tail pad
+    step = 79.8 / max(1, len(script.cues) - 1)
     timings = [
         {
             "start_sec": round(idx * step, 2),
@@ -316,8 +316,6 @@ def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
         }
         for idx, c in enumerate(script.cues)
     ]
-    timings[-1]["start_sec"] = 79.8
-    timings[-1]["end_sec"] = 82.8
     probe_ok = {
         "streams": [
             {
