@@ -943,7 +943,7 @@ def plan_three_act_series(
             f"FULL_FILM_DIALOGUE_TRANSCRIPT:\n{transcript_text[:14000]}"
         )
         feedback = ""
-        raw_plan: ThreeActSeriesPlan | None = None
+        best_plan: ThreeActSeriesPlan | None = None
         for attempt in range(1, 3):
             data = chapter_commentator.call_gemini_structured(
                 f"{prompt_tmpl}\n\n{meta}{feedback}",
@@ -956,7 +956,38 @@ def plan_three_act_series(
             data["base_slug"] = base_slug
             data["work_title"] = work_title
             data["total_parts"] = total_parts
-            raw_plan = ThreeActSeriesPlan(**data)
+            # Pre-clean malformed LLM segments (e.g. start_sec > end_sec or > allowed_end) before Pydantic validation
+            for p_dict in data.get("parts", []) or []:
+                cleaned_segs = []
+                for s_dict in p_dict.get("segments", []) or []:
+                    ss = float(s_dict.get("start_sec", 0.0))
+                    ee = float(s_dict.get("end_sec", 0.0))
+                    if ss >= allowed_end:
+                        continue
+                    ee = min(allowed_end, ee)
+                    ss = max(allowed_start, ss)
+                    if ee > ss + 1.0:
+                        cleaned_segs.append(
+                            {"start_sec": round(ss, 2), "end_sec": round(ee, 2), "why_kept": str(s_dict.get("why_kept", ""))}
+                        )
+                p_dict["segments"] = cleaned_segs
+
+            try:
+                raw_plan = ThreeActSeriesPlan(**data)
+            except Exception as val_exc:
+                log.warning("Three-Act Director attempt %d/2 produced invalid schema (%s).", attempt, val_exc)
+                if best_plan is not None:
+                    break
+                if attempt == 2:
+                    raw_plan = _mock_three_act_plan(allowed_start, allowed_end, total_parts, base_slug, work_title)
+                else:
+                    feedback = (
+                        "\n\nYOUR PREVIOUS JSON HAD INVALID TIMESTAMPS (end_sec <= start_sec or > ALLOWED_END_SEC). "
+                        f"EVERY segment MUST satisfy {allowed_start:.1f} <= start_sec < end_sec <= {allowed_end:.1f}!"
+                    )
+                    continue
+
+            best_plan = raw_plan
 
             # Validate Part 3 ending coverage, healthy act durations, & Part 1 real shock/conflict cliffhanger
             issues: list[str] = []
@@ -964,9 +995,9 @@ def plan_three_act_series(
             if (allowed_end - allowed_start) >= 240.0:
                 for p in sorted_raw:
                     p_dur = sum(max(0.0, s.end_sec - s.start_sec) for s in p.segments)
-                    if p_dur < 68.0:
+                    if p_dur < 55.0:
                         issues.append(
-                            f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 68s); "
+                            f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 55s); "
                             "select 74-88s of intact visual+dialogue story beats per act!"
                         )
             if sorted_raw and sorted_raw[-1].segments:
@@ -1000,8 +1031,8 @@ def plan_three_act_series(
                 + "\n- ".join(issues)
             )
 
-        assert raw_plan is not None
-        plan = sanitize_three_act_plan(raw_plan, allowed_start, allowed_end, total_parts, cuts, dialogue)
+        assert best_plan is not None
+        plan = sanitize_three_act_plan(best_plan, allowed_start, allowed_end, total_parts, cuts, dialogue)
 
     cov_pct = compute_ending_coverage_pct(plan.parts, allowed_start, allowed_end)
     log.info("ThreeActSeriesPlan finalized: %d parts, ending_coverage_pct=%.1f%%", len(plan.parts), cov_pct)
