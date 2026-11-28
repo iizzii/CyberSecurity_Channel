@@ -39,7 +39,12 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sprites-dir", default="assets/host/sprites")
     parser.add_argument("--booths-dir", default="assets/host/booths")
-    parser.add_argument("--samples", type=int, default=26)
+    parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument(
+        "--booths-only",
+        action="store_true",
+        help="Render ONLY the 4 Studio 2.0 1080x700 booths without touching sprites.",
+    )
     return parser.parse_args(argv)
 
 
@@ -1316,113 +1321,611 @@ def _build_kiko_scene(emotion: str, mouth: str, blink: bool, samples: int) -> No
     _add_camera((0.0, -5.15, -0.12), (0.0, 0.0, -0.12), lens=52.0, use_dof=False)
 
 
-# ── 4 Dark Compact Atmospheric Cinema Booths (1080x700 RGB) ─────────────────
+# ── Studio 2.0: 4 Rich 3D Pixar Mini-Cinema Podcast Booths (1080x700 RGB) ────
+
+
+def _make_wood_material(
+    name: str,
+    dark_rgb: tuple[float, float, float],
+    light_rgb: tuple[float, float, float],
+    *,
+    roughness: float = 0.42,
+    coat: float = 0.25,
+) -> Any:
+    """Rich procedural dark walnut / mahogany wood-grain shader."""
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_input(bsdf, ("Roughness",), roughness)
+    _set_input(bsdf, ("Coat Weight", "Clearcoat"), coat)
+    _set_input(bsdf, ("Specular IOR Level", "Specular"), 0.42)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1.6, 8.0, 2.2)
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "RINGS"
+    wave.rings_direction = "X"
+    wave.inputs["Scale"].default_value = 3.2
+    wave.inputs["Distortion"].default_value = 6.5
+    wave.inputs["Detail"].default_value = 4.0
+
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.22
+    ramp.color_ramp.elements[0].color = (*dark_rgb, 1.0)
+    ramp.color_ramp.elements[1].position = 0.78
+    ramp.color_ramp.elements[1].color = (*light_rgb, 1.0)
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.14
+    bump.inputs["Distance"].default_value = 0.01
+
+    nt.links.new(tc.outputs["Object"], mapping.inputs["Vector"])
+    nt.links.new(mapping.outputs["Vector"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(wave.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _make_brick_material(
+    name: str,
+    brick1_rgb: tuple[float, float, float],
+    brick2_rgb: tuple[float, float, float],
+    mortar_rgb: tuple[float, float, float],
+) -> Any:
+    """Dark cinema studio brick wall shader with subtle mortar depth."""
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_input(bsdf, ("Roughness",), 0.78)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.inputs["Color1"].default_value = (*brick1_rgb, 1.0)
+    brick.inputs["Color2"].default_value = (*brick2_rgb, 1.0)
+    brick.inputs["Mortar"].default_value = (*mortar_rgb, 1.0)
+    brick.inputs["Scale"].default_value = 5.5
+    brick.inputs["Mortar Size"].default_value = 0.024
+    brick.inputs["Mortar Smooth"].default_value = 0.25
+    brick.inputs["Brick Width"].default_value = 0.48
+    brick.inputs["Row Height"].default_value = 0.20
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.34
+    bump.inputs["Distance"].default_value = 0.015
+
+    nt.links.new(tc.outputs["Object"], brick.inputs["Vector"])
+    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _make_velvet_material(name: str, rgb: tuple[float, float, float]) -> Any:
+    """Plush cinema velvet curtain fabric with grazing sheen."""
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    _set_input(bsdf, ("Roughness",), 0.84)
+    _set_input(bsdf, ("Sheen Weight", "Sheen"), 0.95)
+    _set_input(bsdf, ("Sheen Roughness",), 0.36)
+    _set_input(bsdf, ("Specular IOR Level", "Specular"), 0.16)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 180.0
+    noise.inputs["Detail"].default_value = 5.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.006
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _make_poster_art_material(
+    name: str,
+    low_rgb: tuple[float, float, float],
+    mid_rgb: tuple[float, float, float],
+    hi_rgb: tuple[float, float, float],
+    emission_strength: float = 1.25,
+) -> Any:
+    """Backlit mini vintage cinema poster lightbox procedural graphic."""
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_input(bsdf, ("Roughness",), 0.16)
+    _set_input(bsdf, ("Coat Weight", "Clearcoat"), 0.85)
+    _set_input(bsdf, ("Emission Strength",), emission_strength)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "RINGS"
+    wave.rings_direction = "SPHERICAL"
+    wave.inputs["Scale"].default_value = 2.4
+    wave.inputs["Distortion"].default_value = 5.2
+    wave.inputs["Detail"].default_value = 3.0
+
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.18
+    ramp.color_ramp.elements[0].color = (*low_rgb, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.55)
+    e_mid.color = (*mid_rgb, 1.0)
+    ramp.color_ramp.elements[2].position = 0.88
+    ramp.color_ramp.elements[2].color = (*hi_rgb, 1.0)
+
+    nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    if "Emission Color" in bsdf.inputs:
+        nt.links.new(ramp.outputs["Color"], bsdf.inputs["Emission Color"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _add_3d_text(
+    name: str,
+    body: str,
+    loc: tuple[float, float, float],
+    *,
+    size: float = 0.24,
+    extrude: float = 0.018,
+    mat: Any = None,
+) -> Any:
+    """Create front-facing extruded 3D cinema signage text."""
+    with contextlib.suppress(Exception):
+        bpy.ops.object.text_add(location=loc, rotation=(math.pi * 0.5, 0.0, 0.0))
+        obj = bpy.context.active_object
+        obj.name = name
+        obj.data.body = body
+        obj.data.size = size
+        obj.data.extrude = extrude
+        obj.data.bevel_depth = 0.004
+        obj.data.align_x = "CENTER"
+        obj.data.align_y = "CENTER"
+        if mat is not None:
+            obj.data.materials.append(mat)
+        return obj
+    return None
+
+
+def _add_draped_curtain(
+    prefix: str,
+    x_start: float,
+    x_end: float,
+    y_plane: float,
+    mat_velvet: Any,
+    mat_tieback: Any,
+    folds: int = 7,
+) -> None:
+    """Sculpt rich undulating 3D cinema velvet curtains with tieback ring."""
+    for i in range(folds):
+        frac = i / max(1, folds - 1)
+        fx = x_start + (x_end - x_start) * frac
+        fy = y_plane + 0.14 * math.sin(i * 1.65)
+        rad = 0.135 + 0.025 * math.cos(i * 1.9)
+        _add_cylinder(
+            f"{prefix}_Fold_{i}",
+            (fx, fy, 0.18),
+            (rad, rad * 1.15, 2.35),
+            mat=mat_velvet,
+            vertices=24,
+            subsurf=1,
+        )
+    mid_x = (x_start + x_end) * 0.5
+    span = abs(x_end - x_start) * 0.54 + 0.12
+    _add_cube(
+        f"{prefix}_Tieback",
+        (mid_x, y_plane - 0.14, -0.38),
+        (span, 0.08, 0.055),
+        mat=mat_tieback,
+        bevel=0.015,
+    )
+
+
+def _add_studio_sign_box(
+    prefix: str,
+    loc: tuple[float, float, float],
+    label: str,
+    *,
+    mat_case: Any,
+    mat_face: Any,
+    mat_text: Any,
+    mat_dot: Any | None = None,
+    width: float = 0.62,
+    height: float = 0.21,
+) -> None:
+    """Mount a beveled 3D broadcast 'ON AIR' / 'REC' studio lightbox sign."""
+    x, y, z = loc
+    _add_cube(f"{prefix}_Case", (x, y, z), (width, 0.08, height), mat=mat_case, bevel=0.022)
+    _add_cube(f"{prefix}_Face", (x, y - 0.072, z), (width * 0.88, 0.018, height * 0.72), mat=mat_face, bevel=0.008)
+    text_x = x + (0.09 if mat_dot is not None else 0.0)
+    if mat_dot is not None:
+        _add_sphere(f"{prefix}_Dot", (x - width * 0.54, y - 0.095, z), (0.052, 0.026, 0.052), mat=mat_dot, subsurf=1)
+    _add_3d_text(f"{prefix}_Txt", label, (text_x, y - 0.098, z - 0.008), size=height * 0.92, mat=mat_text)
+
+
+def _add_wall_sconce(
+    prefix: str,
+    loc: tuple[float, float, float],
+    mat_brass: Any,
+    mat_glow: Any,
+) -> None:
+    """Art-Deco brass cinema wall sconce casting soft warm wall scallops."""
+    x, y, z = loc
+    _add_cube(f"{prefix}_Back", (x, y, z), (0.11, 0.04, 0.24), mat=mat_brass, bevel=0.012)
+    _add_cylinder(f"{prefix}_Glass", (x, y - 0.11, z + 0.02), (0.085, 0.085, 0.18), mat=mat_glow, vertices=24)
+    _add_torus(f"{prefix}_RingTop", (x, y - 0.11, z + 0.16), (0.0, 0.0, 0.0), 0.092, 0.015, mat=mat_brass)
+    _add_torus(f"{prefix}_RingBot", (x, y - 0.11, z - 0.12), (0.0, 0.0, 0.0), 0.088, 0.015, mat=mat_brass)
+
+
+def _add_framed_poster(
+    prefix: str,
+    loc: tuple[float, float, float],
+    mat_frame: Any,
+    mat_art: Any,
+    *,
+    w: float = 0.34,
+    h: float = 0.49,
+) -> None:
+    """Backlit mini framed cinema poster lightbox."""
+    x, y, z = loc
+    _add_cube(f"{prefix}_Frame", (x, y, z), (w + 0.045, 0.045, h + 0.045), mat=mat_frame, bevel=0.012)
+    _add_cube(f"{prefix}_Art", (x, y - 0.042, z), (w, 0.014, h), mat=mat_art, bevel=0.004)
+
+
+def _add_film_reel(prefix: str, loc: tuple[float, float, float], mat_metal: Any, mat_film: Any) -> None:
+    """35mm metallic cinema film-reel canister stack."""
+    x, y, z = loc
+    _add_cylinder(f"{prefix}_Bot", (x, y, z), (0.28, 0.28, 0.014), mat=mat_metal, vertices=32)
+    _add_cylinder(f"{prefix}_Core", (x, y, z + 0.055), (0.21, 0.21, 0.045), mat=mat_film, vertices=28)
+    _add_cylinder(f"{prefix}_Top", (x, y, z + 0.11), (0.28, 0.28, 0.014), mat=mat_metal, vertices=32)
+    _add_cylinder(f"{prefix}_Hub", (x, y, z + 0.125), (0.06, 0.06, 0.02), mat=mat_metal, vertices=18)
 
 
 def _build_booth_scene(genre: str, samples: int) -> None:
+    """Build Studio 2.0 3D Pixar mini-cinema podcast room (1080x700 RGB, rich spatial depth, dark luma)."""
     _clear_scene()
-    # Low-key cinema exposure (-0.55) keeps booths dramatically darker than the movie above!
-    _setup_cycles(1080, 700, samples=samples, transparent=False, exposure=-0.55)
-
-    palettes: dict[str, dict[str, Any]] = {
-        "comedy": {
-            "wall": (0.022, 0.017, 0.014),
-            "slat": (0.048, 0.032, 0.020),
-            "accent": (1.0, 0.62, 0.14),
-            "accent2": (0.85, 0.28, 0.12),
-            "world": (0.012, 0.008, 0.006),
-        },
-        "horror_comedy": {
-            "wall": (0.014, 0.015, 0.026),
-            "slat": (0.026, 0.028, 0.048),
-            "accent": (0.04, 0.86, 0.74),
-            "accent2": (0.28, 0.18, 0.68),
-            "world": (0.006, 0.008, 0.016),
-        },
-        "action_scifi": {
-            "wall": (0.012, 0.018, 0.028),
-            "slat": (0.024, 0.034, 0.052),
-            "accent": (0.04, 0.84, 1.0),
-            "accent2": (0.12, 0.34, 0.88),
-            "world": (0.006, 0.010, 0.018),
-        },
-        "emotional_drama": {
-            "wall": (0.014, 0.018, 0.030),
-            "slat": (0.028, 0.034, 0.052),
-            "accent": (1.0, 0.58, 0.18),
-            "accent2": (0.20, 0.34, 0.68),
-            "world": (0.007, 0.010, 0.018),
-        },
-    }
-    pal = palettes.get(genre, palettes["comedy"])
+    _setup_cycles(1080, 700, samples=samples, transparent=False, exposure=-0.38)
 
     world = bpy.data.worlds.new("BoothWorld")
     bpy.context.scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = (*pal["world"], 1.0)
-        bg.inputs["Strength"].default_value = 0.35
+        world_colors = {
+            "comedy": (0.014, 0.009, 0.007),
+            "horror_comedy": (0.008, 0.007, 0.018),
+            "action_scifi": (0.006, 0.011, 0.020),
+            "emotional_drama": (0.010, 0.008, 0.014),
+        }
+        bg.inputs["Color"].default_value = (*world_colors.get(genre, (0.010, 0.010, 0.015)), 1.0)
+        bg.inputs["Strength"].default_value = 0.28
 
-    m_wall = _make_simple_material("DarkWall", pal["wall"], roughness=0.88)
-    m_slat = _make_simple_material("AcousticSlat", pal["slat"], roughness=0.62, metallic=0.08)
-    m_trim = _make_simple_material("DarkTrim", (0.022, 0.024, 0.032), roughness=0.45, metallic=0.25)
-    m_accent = _make_simple_material("Accent", pal["accent"], roughness=0.12, emission=4.2)
-    m_accent2 = _make_simple_material("Accent2", pal["accent2"], roughness=0.14, emission=2.6)
+    # Common architectural shell (floor, ceiling with cove recess, angled acoustic side walls)
+    m_dark_steel = _make_simple_material("BoothSteel", (0.018, 0.020, 0.026), roughness=0.38, metallic=0.65)
+    m_brass = _make_simple_material("BoothBrass", (0.58, 0.40, 0.14), roughness=0.28, metallic=0.90)
+    m_ceiling = _make_simple_material("BoothCeiling", (0.012, 0.013, 0.018), roughness=0.88)
 
-    # Deep dark charcoal soundproof studio walls (NO bright grids, NO floating circles!)
-    _add_cube("BackWall", (0.0, 4.0, 0.2), (6.0, 0.15, 3.4), mat=m_wall, bevel=0.0)
-    _add_cube("LeftWall", (-4.4, 1.5, 0.2), (0.15, 3.8, 3.4), (0.0, 0.0, -0.22), mat=m_wall, bevel=0.0)
-    _add_cube("RightWall", (4.4, 1.5, 0.2), (0.15, 3.8, 3.4), (0.0, 0.0, 0.22), mat=m_wall, bevel=0.0)
+    _add_cube("CeilingMain", (0.0, 2.2, 2.05), (5.5, 3.6, 0.12), mat=m_ceiling, bevel=0.0)
+    _add_cube("CeilingSoffit", (0.0, 3.25, 1.84), (4.6, 0.55, 0.10), mat=m_dark_steel, bevel=0.02)
+    _add_cube("FloorBase", (0.0, 2.2, -1.75), (5.5, 3.6, 0.12), mat=m_ceiling, bevel=0.0)
 
-    # Architectural vertical matte acoustic slats (sleek modern podcast studio depth, zero checkerboard grid)
-    for idx in range(25):
-        sx = -3.8 + idx * 0.315
-        _add_cube(f"Slat_{idx}", (sx, 3.80, 0.25), (0.085, 0.09, 2.65), mat=m_slat, bevel=0.012)
-
-    # Subtle recessed architectural vertical accent light strip on far-right & far-left edges
-    _add_cube("EdgeLightR", (3.25, 3.68, 0.25), (0.032, 0.025, 1.85), mat=m_accent, bevel=0.008)
-    _add_cube("EdgeLightL", (-3.55, 3.68, 0.25), (0.024, 0.025, 1.40), mat=m_accent2, bevel=0.008)
-
-    # Tasteful dark floating monitor/console shelf on FAR RIGHT only (keeps left-center x=0.36 clean for Kiko!)
-    _add_cube("RightShelf", (2.15, 2.90, -0.32), (1.10, 0.32, 0.055), mat=m_trim, bevel=0.015)
-
-    # Genre-specific restrained dark cinema background practicals (far right, softly blurred via shallow DOF)
     if genre == "comedy":
-        # Dim warm tabletop practical cinema lamp on far-right shelf + subtle acoustic bass trap
-        _add_cylinder("LampBase", (2.45, 2.86, -0.14), (0.12, 0.12, 0.14), mat=m_trim)
-        _add_cylinder("LampShade", (2.45, 2.86, 0.12), (0.19, 0.19, 0.16), mat=m_accent)
-        _add_cube("FilmSlate", (1.68, 2.90, -0.02), (0.24, 0.04, 0.20), (0.0, 0.0, -0.22), mat=m_slat, bevel=0.01)
+        # ── COMEDY: Cozy Dark Walnut & Brick Mini-Cinema Podcast Studio ────
+        m_brick = _make_brick_material(
+            "ComedyBrick",
+            (0.055, 0.024, 0.018),
+            (0.036, 0.016, 0.012),
+            (0.014, 0.010, 0.009),
+        )
+        m_walnut = _make_wood_material("ComedyWalnut", (0.028, 0.014, 0.008), (0.068, 0.034, 0.016))
+        m_crimson = _make_velvet_material("ComedyVelvet", (0.14, 0.012, 0.018))
+        m_amber = _make_simple_material("ComedyAmber", (1.0, 0.60, 0.14), roughness=0.12, emission=4.6)
+        m_amber_soft = _make_simple_material("ComedyAmberSoft", (1.0, 0.68, 0.24), roughness=0.18, emission=2.2)
+        m_sign_face = _make_simple_material("ComedySignFace", (0.28, 0.07, 0.02), roughness=0.22, emission=0.85)
+        m_cove = _make_simple_material("ComedyCove", (1.0, 0.56, 0.18), roughness=0.20, emission=2.4)
+
+        _add_cube("BackBrickWall", (0.0, 3.92, 0.35), (5.2, 0.14, 2.6), mat=m_brick, bevel=0.0)
+        _add_cube("LeftBrickWall", (-4.1, 1.7, 0.25), (0.16, 3.6, 2.8), (0.0, 0.0, -0.22), mat=m_brick, bevel=0.0)
+        _add_cube("RightBrickWall", (4.1, 1.7, 0.25), (0.16, 3.6, 2.8), (0.0, 0.0, 0.22), mat=m_brick, bevel=0.0)
+
+        # Lower dark walnut horizontal wainscoting + chair-rail molding (breaks up verticality cleanly!)
+        _add_cube("WainscotLower", (0.0, 3.74, -0.95), (4.8, 0.12, 0.85), mat=m_walnut, bevel=0.02)
+        _add_cube("ChairRail", (0.0, 3.66, -0.10), (4.8, 0.10, 0.065), mat=m_walnut, bevel=0.018)
+        _add_cube("BrassTrim", (0.0, 3.60, -0.04), (4.8, 0.025, 0.014), mat=m_brass, bevel=0.005)
+        _add_cube("CoveStrip", (0.0, 3.62, 1.72), (3.8, 0.03, 0.025), mat=m_cove, bevel=0.006)
+
+        # Framed walnut coffer squares along wainscoting
+        for cx in (-2.4, -1.2, 0.0, 1.2, 2.4):
+            _add_cube(f"WainPanel_{cx}", (cx, 3.64, -0.78), (0.46, 0.035, 0.36), mat=m_walnut, bevel=0.015)
+
+        # Plush crimson velvet cinema curtains on far left & far right
+        _add_draped_curtain("CurtainL", -3.45, -2.35, 3.25, m_crimson, m_brass, folds=6)
+        _add_draped_curtain("CurtainR", 2.45, 3.55, 3.25, m_crimson, m_brass, folds=6)
+
+        # Glowing warm-amber 'ON AIR' studio sign on upper-left wall
+        _add_studio_sign_box(
+            "OnAirSign",
+            (-1.55, 3.68, 1.18),
+            "ON AIR",
+            mat_case=m_dark_steel,
+            mat_face=m_sign_face,
+            mat_text=m_amber,
+            width=0.68,
+            height=0.22,
+        )
+
+        # Art-Deco golden brass wall sconces
+        _add_wall_sconce("SconceL", (-1.92, 3.70, 0.42), m_brass, m_amber_soft)
+        _add_wall_sconce("SconceR", (1.92, 3.70, 0.42), m_brass, m_amber_soft)
+
+        # Right-side mini cinema poster lightbox + dark walnut floating shelf + film props + bokeh bulbs
+        m_comedy_poster = _make_poster_art_material(
+            "ComedyPoster",
+            (0.10, 0.02, 0.02),
+            (0.45, 0.18, 0.04),
+            (0.95, 0.62, 0.16),
+            emission_strength=1.15,
+        )
+        _add_framed_poster("ComedyPoster1", (0.95, 3.72, 0.68), m_brass, m_comedy_poster, w=0.38, h=0.52)
+        _add_cube("ComedyShelf", (1.42, 3.18, -0.26), (0.95, 0.30, 0.055), mat=m_walnut, bevel=0.015)
+        _add_cylinder("TableLampBase", (1.95, 3.16, -0.06), (0.10, 0.10, 0.14), mat=m_brass)
+        _add_cone("TableLampShade", (1.95, 3.16, 0.18), (0.20, 0.20, 0.15), mat=m_amber_soft, r1=1.0, r2=0.55)
+        _add_cube("ClapperBody", (1.15, 3.18, 0.02), (0.24, 0.035, 0.20), (0.0, 0.0, -0.20), mat=m_dark_steel, bevel=0.01)
+        _add_cube("ClapperTop", (1.15, 3.17, 0.24), (0.25, 0.04, 0.04), (0.0, 0.18, -0.20), mat=m_amber_soft, bevel=0.008)
+
+        # Soft out-of-focus marquee cinema bokeh bulbs curving high along back ceiling
+        for idx, bx in enumerate((-1.15, -0.45, 0.25, 0.95, 1.65)):
+            bz = 1.48 - 0.04 * ((idx - 2) ** 2)
+            _add_sphere(f"MarqueeBulb_{idx}", (bx, 3.55, bz), (0.055, 0.055, 0.055), mat=m_amber, subsurf=1)
+
+        _add_area_light("ComedyWarmR", (2.1, 1.5, 1.4), (0.8, 3.6, 0.2), energy=88.0, color=(1.0, 0.68, 0.32), size=2.2)
+        _add_area_light("ComedyWarmL", (-2.2, 1.5, 1.3), (-1.2, 3.6, 0.3), energy=56.0, color=(1.0, 0.50, 0.20), size=2.2)
+        _add_area_light("ComedySoftFill", (0.0, 0.6, 2.3), (0.0, 3.4, -0.2), energy=28.0, color=(0.95, 0.80, 0.65), size=3.2)
+
     elif genre == "horror_comedy":
-        # Subtle dim teal vertical studio tube light + moody dark acoustic column on far right
-        _add_cylinder("TubeBase", (2.35, 2.85, -0.20), (0.14, 0.14, 0.08), mat=m_trim)
-        _add_cylinder("TealTube", (2.35, 2.85, 0.36), (0.042, 0.042, 0.52), mat=m_accent)
-        _add_cube("DarkMon", (1.62, 2.92, 0.02), (0.30, 0.04, 0.22), (0.0, 0.0, -0.18), mat=m_trim, bevel=0.015)
-        _add_cube("DarkMonGlow", (1.61, 2.87, 0.02), (0.26, 0.01, 0.02), (0.0, 0.0, -0.18), mat=m_accent2, bevel=0.004)
+        # ── HORROR-COMEDY: Dark Obsidian & Midnight-Slate Screening Lounge ──
+        m_slate = _make_simple_material("HorrorSlate", (0.016, 0.017, 0.028), roughness=0.72, metallic=0.10)
+        m_coffer = _make_simple_material("HorrorCoffer", (0.024, 0.022, 0.042), roughness=0.58, metallic=0.16)
+        m_plum = _make_velvet_material("HorrorPlumVelvet", (0.085, 0.018, 0.095))
+        m_violet_glow = _make_simple_material("HorrorViolet", (0.58, 0.22, 1.0), roughness=0.16, emission=3.4)
+        m_teal_glow = _make_simple_material("HorrorTeal", (0.06, 0.92, 0.78), roughness=0.14, emission=3.6)
+        m_crimson_glow = _make_simple_material("HorrorCrimson", (1.0, 0.10, 0.16), roughness=0.12, emission=5.2)
+        m_rec_face = _make_simple_material("HorrorRecFace", (0.14, 0.015, 0.025), roughness=0.22, emission=0.75)
+
+        _add_cube("BackObsidianWall", (0.0, 3.96, 0.20), (5.4, 0.14, 2.8), mat=m_slate, bevel=0.0)
+        _add_cube("LeftObsidianWall", (-4.1, 1.7, 0.20), (0.16, 3.6, 2.8), (0.0, 0.0, -0.22), mat=m_slate, bevel=0.0)
+        _add_cube("RightObsidianWall", (4.1, 1.7, 0.20), (0.16, 3.6, 2.8), (0.0, 0.0, 0.22), mat=m_slate, bevel=0.0)
+
+        # Sculpted horizontal architectural coffered wainscoting & recessed panels (ZERO stripes!)
+        _add_cube("HorrorDado", (0.0, 3.74, -0.88), (4.8, 0.12, 0.76), mat=m_coffer, bevel=0.02)
+        _add_cube("HorrorLedge", (0.0, 3.62, -0.10), (4.8, 0.14, 0.055), mat=m_dark_steel, bevel=0.015)
+        _add_cube("HorrorCoveGlow", (0.0, 3.68, 1.70), (4.2, 0.03, 0.028), mat=m_violet_glow, bevel=0.008)
+        _add_cube("HorrorTealUnder", (0.0, 3.64, -0.16), (4.4, 0.025, 0.018), mat=m_teal_glow, bevel=0.006)
+
+        # Subtle architectural square coffers in shadow behind host
+        for row_z in (0.40, 1.15):
+            for col_x in (-1.55, -0.65, 0.25):
+                _add_cube(
+                    f"Coffer_{col_x}_{row_z}",
+                    (col_x, 3.84, row_z),
+                    (0.36, 0.06, 0.28),
+                    mat=m_coffer,
+                    bevel=0.018,
+                )
+
+        # Plush dark plum cinema curtains framing far left & far right
+        _add_draped_curtain("PlumCurtainL", -3.45, -2.40, 3.22, m_plum, m_dark_steel, folds=6)
+        _add_draped_curtain("PlumCurtainR", 2.65, 3.55, 3.22, m_plum, m_dark_steel, folds=5)
+
+        # Glowing crimson '● REC' studio indicator box upper-left
+        _add_studio_sign_box(
+            "RecSign",
+            (-1.62, 3.66, 1.24),
+            "REC",
+            mat_case=m_dark_steel,
+            mat_face=m_rec_face,
+            mat_text=m_crimson_glow,
+            mat_dot=m_crimson_glow,
+            width=0.56,
+            height=0.20,
+        )
+
+        # Three backlit mini framed vintage horror cinema poster lightboxes along right back wall!
+        p_art1 = _make_poster_art_material("PosterArt1", (0.06, 0.01, 0.10), (0.55, 0.08, 0.18), (0.98, 0.35, 0.22), 1.35)
+        p_art2 = _make_poster_art_material("PosterArt2", (0.02, 0.06, 0.09), (0.05, 0.42, 0.40), (0.45, 0.95, 0.78), 1.25)
+        p_art3 = _make_poster_art_material("PosterArt3", (0.05, 0.02, 0.12), (0.34, 0.12, 0.65), (0.85, 0.40, 0.98), 1.25)
+        _add_framed_poster("HorrorPoster1", (0.82, 3.74, 0.72), m_dark_steel, p_art1, w=0.30, h=0.46)
+        _add_framed_poster("HorrorPoster2", (1.60, 3.74, 0.72), m_dark_steel, p_art2, w=0.30, h=0.46)
+        _add_framed_poster("HorrorPoster3", (2.34, 3.74, 0.72), m_dark_steel, p_art3, w=0.30, h=0.46)
+
+        # Floating obsidian screening console on right with teal waveform monitor & crimson bokeh LEDs
+        _add_cube("ObsidianConsole", (1.58, 3.12, -0.45), (1.05, 0.32, 0.06), mat=m_dark_steel, bevel=0.016)
+        _add_cube("ConsoleLED", (1.58, 2.86, -0.50), (0.92, 0.02, 0.015), mat=m_teal_glow, bevel=0.005)
+        _add_cube("RetroMonitor", (1.28, 3.14, -0.14), (0.34, 0.16, 0.24), (0.0, 0.0, -0.18), mat=m_coffer, bevel=0.018)
+        _add_cube("RetroScreen", (1.25, 2.97, -0.14), (0.28, 0.014, 0.18), (0.0, 0.0, -0.18), mat=p_art2, bevel=0.005)
+        _add_cube("SpeakerBox", (2.15, 3.12, -0.12), (0.18, 0.18, 0.26), (0.0, 0.0, -0.25), mat=m_dark_steel, bevel=0.014)
+        _add_torus("SpeakerRing", (2.11, 2.93, -0.16), (math.pi * 0.5, 0.0, -0.25), 0.085, 0.012, mat=m_violet_glow)
+
+        # Subtle crimson & violet bokeh lights tucked at depth
+        for idx, (bx, bz, m_b) in enumerate(
+            [
+                (-2.05, 0.45, m_crimson_glow),
+                (-0.92, 1.50, m_violet_glow),
+                (0.32, 1.52, m_teal_glow),
+                (2.55, 1.42, m_crimson_glow),
+            ]
+        ):
+            _add_sphere(f"HorrorBokeh_{idx}", (bx, 3.55, bz), (0.048, 0.048, 0.048), mat=m_b, subsurf=1)
+
+        _add_area_light("HorrorVioletR", (2.4, 1.5, 1.5), (0.8, 3.6, 0.3), energy=78.0, color=(0.54, 0.26, 1.0), size=2.2)
+        _add_area_light("HorrorTealL", (-2.2, 1.6, 1.2), (-1.2, 3.6, 0.2), energy=54.0, color=(0.10, 0.86, 0.78), size=2.4)
+        _add_area_light("HorrorCrimsonTop", (-1.6, 2.6, 1.6), (-1.5, 3.6, 1.1), energy=26.0, color=(1.0, 0.18, 0.24), size=1.4)
+
     elif genre == "action_scifi":
-        # Subtle recessed low-key equalizer bars on far right console
-        for idx, bh in enumerate((0.18, 0.38, 0.26, 0.50, 0.34, 0.42)):
-            bx = 1.50 + idx * 0.22
+        # ── ACTION-SCIFI: Sleek Obsidian Hex-Honeycomb Cyber Studio ──────────
+        m_hex = _make_simple_material("SciFiHex", (0.018, 0.024, 0.036), roughness=0.46, metallic=0.38)
+        m_hex_alt = _make_simple_material("SciFiHexAlt", (0.012, 0.017, 0.028), roughness=0.58, metallic=0.26)
+        m_cyan = _make_simple_material("SciFiCyan", (0.04, 0.88, 1.0), roughness=0.10, emission=4.6)
+        m_crimson = _make_simple_material("SciFiCrimson", (1.0, 0.14, 0.30), roughness=0.12, emission=4.2)
+        m_hud = _make_poster_art_material("SciFiHUD", (0.01, 0.05, 0.10), (0.04, 0.45, 0.68), (0.18, 0.92, 1.0), 1.45)
+
+        _add_cube("BackCyberWall", (0.0, 4.02, 0.20), (5.5, 0.14, 2.8), mat=m_hex_alt, bevel=0.0)
+        _add_cube("LeftCyberWall", (-4.0, 1.6, 0.20), (0.16, 3.8, 2.8), (0.0, 0.0, -0.24), mat=m_hex_alt, bevel=0.0)
+        _add_cube("RightCyberWall", (4.0, 1.6, 0.20), (0.16, 3.8, 2.8), (0.0, 0.0, 0.24), mat=m_hex_alt, bevel=0.0)
+
+        # Sculpted 3D matte-graphite hexagonal honeycomb acoustic tiles across back wall!
+        for row in range(5):
+            rz = -0.95 + row * 0.56
+            offset_x = 0.34 if row % 2 == 1 else 0.0
+            for col in range(-5, 6):
+                hx = col * 0.68 + offset_x
+                depth_jitter = 0.06 * ((abs(col * 3 + row * 5)) % 3)
+                _add_cylinder(
+                    f"Hex_{row}_{col}",
+                    (hx, 3.88 - depth_jitter, rz),
+                    (0.32, 0.32, 0.08 + depth_jitter * 0.4),
+                    rot=(math.pi * 0.5, 0.0, math.pi / 6.0),
+                    mat=m_hex if (row + col) % 2 == 0 else m_hex_alt,
+                    vertices=6,
+                    subsurf=0,
+                )
+
+        # Receding perspective architectural cyan & crimson LED ribs on angled side walls & ceiling!
+        for idx, ry in enumerate((0.8, 1.7, 2.6, 3.45)):
+            x_off = 3.45 - idx * 0.16
+            _add_cube(f"RibR_{idx}", (x_off, ry, 0.25), (0.032, 0.032, 1.55), mat=m_cyan, bevel=0.008)
+            _add_cube(f"RibL_{idx}", (-x_off, ry, 0.25), (0.032, 0.032, 1.55), mat=m_crimson, bevel=0.008)
+            _add_cube(f"CeilRib_{idx}", (0.0, ry, 1.76), (x_off * 0.92, 0.028, 0.024), mat=m_cyan if idx % 2 == 0 else m_crimson, bevel=0.006)
+
+        # Upper-left cyber LIVE indicator bar
+        _add_studio_sign_box(
+            "CyberLive",
+            (-1.62, 3.58, 1.24),
+            "LIVE",
+            mat_case=m_dark_steel,
+            mat_face=m_hex_alt,
+            mat_text=m_cyan,
+            mat_dot=m_crimson,
+            width=0.58,
+            height=0.20,
+        )
+
+        # Right-side cyber broadcast console + dual holographic HUD monitors + LED speakers
+        _add_cube("CyberDesk", (1.62, 3.04, -0.46), (1.15, 0.34, 0.06), mat=m_dark_steel, bevel=0.016)
+        _add_cube("CyberDeskTrim", (1.62, 2.72, -0.46), (1.10, 0.02, 0.018), mat=m_cyan, bevel=0.005)
+        _add_cube("HudFrame1", (1.18, 3.12, 0.08), (0.50, 0.04, 0.30), (0.0, 0.0, -0.14), mat=m_dark_steel, bevel=0.012)
+        _add_cube("HudScreen1", (1.17, 3.07, 0.08), (0.44, 0.012, 0.24), (0.0, 0.0, -0.14), mat=m_hud, bevel=0.004)
+        _add_cube("HudFrame2", (2.14, 3.02, 0.12), (0.36, 0.04, 0.38), (0.0, 0.0, -0.34), mat=m_dark_steel, bevel=0.012)
+        _add_cube("HudScreen2", (2.11, 2.97, 0.12), (0.31, 0.012, 0.32), (0.0, 0.0, -0.34), mat=m_hud, bevel=0.004)
+        for idx, bh in enumerate((0.14, 0.28, 0.20, 0.36, 0.24)):
             _add_cube(
-                f"EQ_{idx}",
-                (bx, 2.86, -0.24 + bh * 0.5),
-                (0.045, 0.04, bh * 0.5),
-                mat=m_accent if idx % 2 == 0 else m_accent2,
+                f"CyberBar_{idx}",
+                (1.12 + idx * 0.22, 2.86, -0.38 + bh * 0.5),
+                (0.04, 0.03, bh * 0.5),
+                mat=m_cyan if idx % 2 == 0 else m_crimson,
+                bevel=0.006,
+            )
+
+        _add_area_light("SciFiCyanR", (2.4, 1.4, 1.5), (0.8, 3.6, 0.2), energy=82.0, color=(0.12, 0.86, 1.0), size=2.2)
+        _add_area_light("SciFiCrimL", (-2.4, 1.5, 1.4), (-1.2, 3.6, 0.2), energy=58.0, color=(1.0, 0.20, 0.38), size=2.2)
+        _add_area_light("SciFiTop", (0.0, 0.8, 2.3), (0.0, 3.5, 0.0), energy=26.0, color=(0.65, 0.85, 1.0), size=3.0)
+
+    else:
+        # ── EMOTIONAL DRAMA: Intimate Dark Mahogany & Edison-Bulb Screening Booth ──
+        m_mahogany = _make_wood_material("DramaMahogany", (0.024, 0.010, 0.008), (0.058, 0.024, 0.016))
+        m_navy_wall = _make_simple_material("DramaNavyWall", (0.012, 0.016, 0.030), roughness=0.82)
+        m_navy_velvet = _make_velvet_material("DramaNavyVelvet", (0.016, 0.028, 0.075))
+        m_edison = _make_simple_material("DramaEdison", (1.0, 0.62, 0.16), roughness=0.08, emission=6.5)
+        m_glass = _make_simple_material("DramaBulbGlass", (0.95, 0.68, 0.30), roughness=0.14, emission=0.85)
+        m_film = _make_simple_material("DramaFilm", (0.015, 0.014, 0.018), roughness=0.32, metallic=0.25)
+
+        _add_cube("DramaBackWall", (0.0, 3.96, 0.25), (5.4, 0.14, 2.8), mat=m_navy_wall, bevel=0.0)
+        _add_cube("DramaLeftWall", (-4.1, 1.7, 0.25), (0.16, 3.6, 2.8), (0.0, 0.0, -0.22), mat=m_navy_wall, bevel=0.0)
+        _add_cube("DramaRightWall", (4.1, 1.7, 0.25), (0.16, 3.6, 2.8), (0.0, 0.0, 0.22), mat=m_navy_wall, bevel=0.0)
+
+        # Dark mahogany lower wainscot + warm brass molding rails
+        _add_cube("DramaWainscot", (0.0, 3.74, -0.92), (4.8, 0.12, 0.80), mat=m_mahogany, bevel=0.02)
+        _add_cube("DramaChairRail", (0.0, 3.64, -0.10), (4.8, 0.10, 0.06), mat=m_mahogany, bevel=0.015)
+        _add_cube("DramaBrassLine", (0.0, 3.58, -0.04), (4.8, 0.02, 0.012), mat=m_brass, bevel=0.004)
+
+        # Plush midnight-navy velvet cinema curtains left & right
+        _add_draped_curtain("NavyCurtainL", -3.45, -2.35, 3.22, m_navy_velvet, m_brass, folds=6)
+        _add_draped_curtain("NavyCurtainR", 2.68, 3.55, 3.22, m_navy_velvet, m_brass, folds=5)
+
+        # Built-in dark mahogany cinema bookshelf on the right with dark leather film books + 35mm film reels!
+        _add_cube("ShelfBack", (1.62, 3.78, 0.10), (1.02, 0.06, 1.25), mat=m_mahogany, bevel=0.015)
+        _add_cube("ShelfSideL", (0.64, 3.54, 0.10), (0.06, 0.26, 1.25), mat=m_mahogany, bevel=0.012)
+        _add_cube("ShelfSideR", (2.60, 3.54, 0.10), (0.06, 0.26, 1.25), mat=m_mahogany, bevel=0.012)
+        for idx, sz in enumerate((-0.78, -0.18, 0.44, 1.06)):
+            _add_cube(f"ShelfPlank_{idx}", (1.62, 3.54, sz), (1.00, 0.26, 0.045), mat=m_mahogany, bevel=0.012)
+
+        # Leather-bound film books on middle shelf
+        book_mats = [
+            _make_simple_material("BookRed", (0.14, 0.025, 0.03), roughness=0.65),
+            _make_simple_material("BookNavy", (0.025, 0.04, 0.11), roughness=0.65),
+            _make_simple_material("BookOchre", (0.16, 0.09, 0.025), roughness=0.65),
+            _make_simple_material("BookForest", (0.025, 0.08, 0.045), roughness=0.65),
+        ]
+        for b_i in range(11):
+            bx = 0.78 + b_i * 0.125
+            bh = 0.18 + (b_i % 3) * 0.035
+            tilt = 0.14 if b_i == 10 else 0.0
+            _add_cube(
+                f"Book_{b_i}",
+                (bx, 3.52, -0.13 + bh),
+                (0.048, 0.14, bh),
+                rot=(0.0, tilt, 0.0),
+                mat=book_mats[b_i % len(book_mats)],
                 bevel=0.008,
             )
-    else:  # emotional_drama
-        # Subtle dark draped acoustic velvet columns + one warm tungsten practical filament bulb far right
-        for c_i in range(4):
-            _add_cylinder(f"Velvet_{c_i}", (2.55 + c_i * 0.26, 3.45, 0.25), (0.15, 0.15, 2.4), mat=m_slat)
-        _add_cylinder("PendantCord", (2.15, 2.85, 1.35), (0.010, 0.010, 0.72), mat=m_trim)
-        _add_sphere("WarmBulb", (2.15, 2.85, 0.56), (0.095, 0.095, 0.125), mat=m_accent, subsurf=1)
 
-    # Low-key cinema studio lighting (subtle rim wash ONLY, keeps mean luma ~30-55!)
-    _add_area_light("BoothRimR", (2.8, 1.4, 1.8), (0.6, 3.6, 0.1), energy=75.0, color=pal["accent"], size=2.4)
-    _add_area_light("BoothRimL", (-2.8, 1.6, 1.6), (-0.8, 3.6, 0.1), energy=48.0, color=pal["accent2"], size=2.6)
-    _add_area_light("BoothSoftTop", (0.0, 0.8, 2.6), (0.0, 3.2, -0.2), energy=36.0, color=(0.75, 0.82, 0.95), size=3.4)
+        # 35mm metallic cinema film-reel canisters on upper & lower shelves!
+        _add_film_reel("ReelTop1", (1.28, 3.50, 0.50), m_brass, m_film)
+        _add_film_reel("ReelTop2", (1.30, 3.50, 0.64), m_dark_steel, m_film)
+        _add_film_reel("ReelSide", (2.12, 3.50, 0.50), m_dark_steel, m_film)
 
-    _add_camera((0.0, -2.45, 0.06), (0.0, 2.8, 0.06), lens=34.0, use_dof=True, fstop=1.8, focus_dist=2.4)
+        # Four hanging warm golden Edison tungsten filament glass bulbs at staggered depths!
+        for idx, (ex, ey, ez) in enumerate(
+            [
+                (-1.72, 3.05, 0.92),
+                (-0.45, 3.25, 1.24),
+                (0.95, 2.95, 1.08),
+                (2.10, 2.85, 0.76),
+            ]
+        ):
+            cord_len = max(0.25, (2.05 - ez) * 0.5)
+            _add_cylinder(f"EdisonCord_{idx}", (ex, ey, ez + cord_len), (0.009, 0.009, cord_len), mat=m_dark_steel)
+            _add_cylinder(f"EdisonSocket_{idx}", (ex, ey, ez + 0.15), (0.036, 0.036, 0.055), mat=m_brass)
+            _add_sphere(f"EdisonCore_{idx}", (ex, ey, ez - 0.01), (0.038, 0.038, 0.068), mat=m_edison, subsurf=1)
+            _add_sphere(f"EdisonGlobe_{idx}", (ex, ey, ez - 0.01), (0.075, 0.075, 0.110), mat=m_glass, subsurf=1)
+
+        _add_area_light("DramaGoldR", (2.0, 1.5, 1.3), (1.0, 3.6, 0.2), energy=82.0, color=(1.0, 0.68, 0.30), size=2.2)
+        _add_area_light("DramaBlueL", (-2.4, 1.6, 1.4), (-1.4, 3.6, 0.2), energy=44.0, color=(0.24, 0.42, 0.88), size=2.6)
+        _add_area_light("DramaWarmSoft", (0.2, 0.9, 2.2), (0.0, 3.5, 0.0), energy=30.0, color=(1.0, 0.78, 0.50), size=3.0)
+
+    # Pixar cinema shallow-DOF camera capturing rich background bokeh
+    _add_camera((0.0, -2.55, 0.08), (0.0, 2.8, 0.08), lens=32.0, use_dof=True, fstop=2.2, focus_dist=2.35)
 
 
 def main() -> None:
@@ -1432,32 +1935,38 @@ def main() -> None:
     sprites_dir.mkdir(parents=True, exist_ok=True)
     booths_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Render all 30 Kiko 2.0 emotion x mouth sprites + neutral_blink.png + blink.png (32 total, 640x640 RGBA)
-    for emotion in EMOTIONS:
-        for mouth in MOUTHS:
-            out_path = sprites_dir / f"{emotion}_{mouth}.png"
-            print(f"[blender-3d] Rendering Kiko 2.0 sprite {out_path.name}...", flush=True)
-            _build_kiko_scene(emotion, mouth, blink=False, samples=args.samples)
-            bpy.context.scene.render.filepath = str(out_path.resolve())
-            bpy.ops.render.render(write_still=True)
+    # 1. Render all 30 Kiko 2.0 emotion x mouth sprites + neutral_blink.png + blink.png (unless --booths-only)
+    if args.booths_only:
+        print("[blender-3d] --booths-only enabled: preserving existing Kiko 2.0 sprites.", flush=True)
+    else:
+        for emotion in EMOTIONS:
+            for mouth in MOUTHS:
+                out_path = sprites_dir / f"{emotion}_{mouth}.png"
+                print(f"[blender-3d] Rendering Kiko 2.0 sprite {out_path.name}...", flush=True)
+                _build_kiko_scene(emotion, mouth, blink=False, samples=args.samples)
+                bpy.context.scene.render.filepath = str(out_path.resolve())
+                bpy.ops.render.render(write_still=True)
 
-    neutral_blink_path = sprites_dir / "neutral_blink.png"
-    print(f"[blender-3d] Rendering Kiko 2.0 sprite {neutral_blink_path.name}...", flush=True)
-    _build_kiko_scene("neutral", "closed", blink=True, samples=args.samples)
-    bpy.context.scene.render.filepath = str(neutral_blink_path.resolve())
-    bpy.ops.render.render(write_still=True)
-    # Also save backward-compatible blink.png copy
-    (sprites_dir / "blink.png").write_bytes(neutral_blink_path.read_bytes())
+        neutral_blink_path = sprites_dir / "neutral_blink.png"
+        print(f"[blender-3d] Rendering Kiko 2.0 sprite {neutral_blink_path.name}...", flush=True)
+        _build_kiko_scene("neutral", "closed", blink=True, samples=args.samples)
+        bpy.context.scene.render.filepath = str(neutral_blink_path.resolve())
+        bpy.ops.render.render(write_still=True)
+        # Also save backward-compatible blink.png copy
+        (sprites_dir / "blink.png").write_bytes(neutral_blink_path.read_bytes())
 
-    # 2. Render 4 dark compact atmospheric cinema booths (1080x700 RGB)
+    # 2. Render 4 Studio 2.0 dark 3D Pixar mini-cinema podcast booths (1080x700 RGB)
     for genre in GENRES:
         b_path = booths_dir / f"{genre}.png"
-        print(f"[blender-3d] Rendering dark 1080x700 booth {b_path.name}...", flush=True)
-        _build_booth_scene(genre, samples=max(22, args.samples))
+        print(f"[blender-3d] Rendering Studio 2.0 1080x700 booth {b_path.name}...", flush=True)
+        _build_booth_scene(genre, samples=max(28, args.samples))
         bpy.context.scene.render.filepath = str(b_path.resolve())
         bpy.ops.render.render(write_still=True)
 
-    print("[blender-3d] Completed 32 Kiko 2.0 3D sprites + 4 dark 1080x700 booths!", flush=True)
+    if args.booths_only:
+        print("[blender-3d] Completed 4 Studio 2.0 1080x700 booths (--booths-only)!", flush=True)
+    else:
+        print("[blender-3d] Completed 32 Kiko 2.0 3D sprites + 4 Studio 2.0 1080x700 booths!", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Reactive 3D Kiko 2.0 host animator with 3D pop-out RGBA dual-pipe (1080x750 @ 30fps)."""
+"""Reactive 3D Kiko 2.0 host animator with Studio 2.0 desk, unclipped 110px 3D pop-out & hard-cut poses (1080x810 @ 30fps)."""
 
 from __future__ import annotations
 
@@ -49,13 +49,15 @@ _EMOTION_TILT_DEG: dict[str, float] = {
 }
 
 _GENRE_DESK_PALETTES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int]]] = {
-    "comedy": ((38, 24, 16), (255, 210, 78)),
-    "horror_comedy": ((18, 15, 30), (46, 230, 197)),
-    "action_scifi": ((14, 20, 34), (44, 224, 255)),
-    "emotional_drama": ((18, 22, 36), (255, 184, 92)),
+    "comedy": ((46, 28, 17), (255, 198, 68)),
+    "horror_comedy": ((22, 18, 34), (46, 230, 197)),
+    "action_scifi": ((16, 22, 36), (44, 224, 255)),
+    "emotional_drama": ((36, 21, 17), (255, 184, 92)),
 }
 
 _ACTIVE_WATCH_FALLBACKS: tuple[str, ...] = ("suspicious", "shocked", "horrified")
+_SILENT_WATCH_CYCLE: tuple[str, ...] = ("suspicious", "shocked", "neutral")
+_FROZEN_SMILE_EMOTIONS: frozenset[str] = frozenset({"neutral", "laughing", "smug", "hyped", "facepalm"})
 
 
 def host_alpha_path_for(rgb_mp4: Path) -> Path:
@@ -70,14 +72,54 @@ def get_target_camera_zoom(emotion: str, is_freeze: bool = False) -> float:
     return EMOTION_ZOOM_TARGET.get(emotion, 1.00)
 
 
+def compute_paw_safe_draw_y(
+    anchor_bottom_y: int,
+    draw_h: int,
+    dy_phys: float,
+    top_pad_ratio: float,
+    *,
+    min_top_margin_px: int = 8,
+) -> int:
+    """Compute vertical sprite placement y0 guaranteeing >= min_top_margin_px above topmost opaque pixel.
+
+    Prevents raised-paw sprites (hyped fists / shocked paws) from EVER clipping against rel_y=0,
+    even at maximum 1.14x punch-in zoom + 1.09x elastic snap peak.
+    """
+    y0 = int(round(anchor_bottom_y - draw_h + dy_phys))
+    pad = max(0.0, min(0.95, float(top_pad_ratio)))
+    topmost_opaque_y = y0 + int(math.floor(pad * draw_h))
+    if topmost_opaque_y < min_top_margin_px:
+        y0 += min_top_margin_px - topmost_opaque_y
+    return y0
+
+
+def _validate_booth_image(booth_img: Image.Image, path: Path) -> None:
+    """Verify loaded Studio 2.0 booth PNG is a real non-blank architectural room image."""
+    w, h = booth_img.size
+    if w < 320 or h < 200:
+        raise ValueError(f"Booth image {path} too small ({w}x{h}); expected 1080x700 Studio 2.0 asset.")
+    arr = np.array(booth_img.convert("RGB"), dtype=np.float32)
+    luma = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+    if float(luma.std()) < 2.0:
+        raise ValueError(f"Booth image {path} appears blank/uniform (std={float(luma.std()):.2f}).")
+    vert_std = float(luma.mean(axis=1).std())
+    if vert_std < 3.0:
+        log.warning(
+            "Booth image %s has low vertical variation (vert_std=%.2f < 3.0); may resemble flat vertical stripes.",
+            path.name,
+            vert_std,
+        )
+
+
 def resolve_frame_emotion_state(
     t: float,
     cue_timings: list[dict[str, Any]],
     freeze_events: list[dict[str, Any]] | None = None,
     *,
     facepalm_release_sec: float = 2.2,
+    silent_watch_cycle_sec: float = 4.0,
 ) -> tuple[str, bool, bool]:
-    """Resolve ``(emotion, is_speaking, is_freeze)`` at time *t* with stuck-facepalm release."""
+    """Resolve ``(emotion, is_speaking, is_freeze)`` at time *t* with stuck-facepalm & >4s attentive-watch cycling."""
     is_freeze = False
     for ev in freeze_events or ():
         es = float(ev.get("expanded_start_sec", -1.0))
@@ -110,9 +152,19 @@ def resolve_frame_emotion_state(
             if idx + 1 < len(cue_timings):
                 next_emotion = str(cue_timings[idx + 1].get("emotion", "suspicious"))
 
-    # Never leave Kiko stuck in facepalm during silent pauses > 2.2s
-    if not is_speaking and emotion == "facepalm" and pause_since is not None and (t - pause_since) > facepalm_release_sec:
-        emotion = next_emotion if next_emotion in _ACTIVE_WATCH_FALLBACKS else "suspicious"
+    if not is_speaking and pause_since is not None:
+        silent_elapsed = t - pause_since
+        # Never leave Kiko stuck in facepalm during silent pauses > 2.2s
+        if emotion == "facepalm" and silent_elapsed > facepalm_release_sec:
+            emotion = next_emotion if next_emotion in _ACTIVE_WATCH_FALLBACKS else "suspicious"
+        # After >4.0s of silence, cycle out of smiling/neutral pause poses into attentive movie-watching poses
+        elif silent_elapsed > silent_watch_cycle_sec and emotion in _FROZEN_SMILE_EMOTIONS:
+            phase = int((silent_elapsed - silent_watch_cycle_sec) // 3.5)
+            emotion = (
+                next_emotion
+                if (phase == 0 and next_emotion in _ACTIVE_WATCH_FALLBACKS)
+                else _SILENT_WATCH_CYCLE[phase % len(_SILENT_WATCH_CYCLE)]
+            )
 
     return (emotion, is_speaking, is_freeze)
 
@@ -249,7 +301,7 @@ def _build_desk_and_vignette_strip(
     *,
     char_x_ratio: float = 0.36,
 ) -> Image.Image:
-    """Build raised 3D studio desk (rel_y=385..495 -> canvas y=1555..1665) + bottom UI dark fade."""
+    """Build Studio 2.0 3D walnut/charcoal desk (rel_y=445..555 -> canvas y=1555..1665) + boom mic + UI dark fade."""
     strip_h = max(1, overlay_h - strip_top_y)
     desk_rgb, accent_rgb = _GENRE_DESK_PALETTES.get(genre, _GENRE_DESK_PALETTES["comedy"])
 
@@ -257,62 +309,74 @@ def _build_desk_and_vignette_strip(
     rel_desk = max(0, desk_top_y - strip_top_y)
     rel_desk_bot = min(strip_h, max(rel_desk + 48, desk_bottom_y - strip_top_y))
 
-    # 1. Raised 3D Foreground Studio Desk overlapping Kiko's lower torso (ABOVE Shorts/Reels UI!)
+    # 1. Raised 3D Foreground Studio 2.0 Desk overlapping Kiko's lower torso (ABOVE Shorts/Reels UI!)
     if rel_desk < strip_h:
         desk_span = max(36, rel_desk_bot - rel_desk)
-        top_surface_h = min(46, max(24, int(desk_span * 0.42)))
-        bevel_h = min(8, max(5, int(desk_span * 0.08)))
+        top_surface_h = min(48, max(26, int(desk_span * 0.44)))
+        bevel_h = min(9, max(5, int(desk_span * 0.08)))
         front_start = min(strip_h, rel_desk + top_surface_h + bevel_h)
 
-        # 1a. Perspective studio tabletop with soft warm center sheen + subtle grain
+        # 1a. Perspective walnut/charcoal tabletop with wood grain + specular center sheen
         ty = np.linspace(0.0, 1.0, top_surface_h, dtype=np.float32)[:, None]
         tx = np.linspace(0.0, 1.0, width, dtype=np.float32)[None, :]
-        center_sheen = 1.0 + 0.28 * np.exp(-((tx - char_x_ratio) ** 2) / 0.14)
-        grain = 1.0 + 0.035 * np.sin(ty * 40.0 + 1.8 * np.sin(tx * 14.0))
-        top_shade = (0.76 + 0.40 * ty) * center_sheen * grain
-        arr[rel_desk : rel_desk + top_surface_h, :, 0] = np.clip(desk_rgb[0] * top_shade * 1.25, 0, 255)
-        arr[rel_desk : rel_desk + top_surface_h, :, 1] = np.clip(desk_rgb[1] * top_shade * 1.22, 0, 255)
-        arr[rel_desk : rel_desk + top_surface_h, :, 2] = np.clip(desk_rgb[2] * top_shade * 1.22, 0, 255)
+        center_sheen = 1.0 + 0.32 * np.exp(-((tx - char_x_ratio) ** 2) / 0.14)
+        grain = (
+            1.0
+            + 0.045 * np.sin(ty * 46.0 + 2.2 * np.sin(tx * 16.0))
+            + 0.025 * np.cos(ty * 110.0 + tx * 9.0)
+        )
+        top_shade = (0.76 + 0.42 * ty) * center_sheen * grain
+        arr[rel_desk : rel_desk + top_surface_h, :, 0] = np.clip(desk_rgb[0] * top_shade * 1.28, 0, 255)
+        arr[rel_desk : rel_desk + top_surface_h, :, 1] = np.clip(desk_rgb[1] * top_shade * 1.24, 0, 255)
+        arr[rel_desk : rel_desk + top_surface_h, :, 2] = np.clip(desk_rgb[2] * top_shade * 1.24, 0, 255)
         arr[rel_desk : rel_desk + top_surface_h, :, 3] = 255.0
 
         # 1b. Elliptical cast contact shadow directly under Kiko's hoodie chest
         yy_s, xx_s = np.mgrid[0:top_surface_h, 0:width].astype(np.float32)
         cx = width * char_x_ratio
         rx = max(60.0, width * 0.20)
-        ry = max(8.0, top_surface_h * 0.54)
-        sd = ((xx_s - cx) / rx) ** 2 + ((yy_s - top_surface_h * 0.20) / ry) ** 2
-        shadow_mul = 1.0 - 0.58 * np.exp(-sd * 1.65)
+        ry = max(8.0, top_surface_h * 0.56)
+        sd = ((xx_s - cx) / rx) ** 2 + ((yy_s - top_surface_h * 0.22) / ry) ** 2
+        shadow_mul = 1.0 - 0.62 * np.exp(-sd * 1.65)
         arr[rel_desk : rel_desk + top_surface_h, :, :3] *= shadow_mul[:, :, None]
 
-        # 1c. Subtle accent rim light along rear lip of desk
-        rim_h = min(5, top_surface_h)
+        # 1c. Subtle accent rim light along rear lip of tabletop
+        rim_h = min(6, top_surface_h)
         for ry_i in range(rim_h):
             w_rim = 1.0 - (ry_i / float(rim_h))
             idx = rel_desk + ry_i
-            arr[idx, :, 0] = arr[idx, :, 0] * (1.0 - 0.36 * w_rim) + accent_rgb[0] * (0.36 * w_rim)
-            arr[idx, :, 1] = arr[idx, :, 1] * (1.0 - 0.36 * w_rim) + accent_rgb[1] * (0.36 * w_rim)
-            arr[idx, :, 2] = arr[idx, :, 2] * (1.0 - 0.36 * w_rim) + accent_rgb[2] * (0.36 * w_rim)
+            arr[idx, :, 0] = arr[idx, :, 0] * (1.0 - 0.34 * w_rim) + accent_rgb[0] * (0.34 * w_rim)
+            arr[idx, :, 1] = arr[idx, :, 1] * (1.0 - 0.34 * w_rim) + accent_rgb[1] * (0.34 * w_rim)
+            arr[idx, :, 2] = arr[idx, :, 2] * (1.0 - 0.34 * w_rim) + accent_rgb[2] * (0.34 * w_rim)
 
-        # 1d. Front chamfer bevel strip separating tabletop from studio console fascia
+        # 1d. Crisp 3D front chamfer bevel + glowing genre-colored LED accent strip
         bevel_y0 = rel_desk + top_surface_h
         for bi in range(bevel_h):
             idx = bevel_y0 + bi
             if idx >= strip_h:
                 break
-            bw = 1.0 - abs((bi / max(1.0, bevel_h - 1.0)) - 0.35)
-            arr[idx, :, 0] = desk_rgb[0] * (0.62 + 0.36 * bw) + accent_rgb[0] * (0.16 * bw)
-            arr[idx, :, 1] = desk_rgb[1] * (0.62 + 0.36 * bw) + accent_rgb[1] * (0.16 * bw)
-            arr[idx, :, 2] = desk_rgb[2] * (0.62 + 0.36 * bw) + accent_rgb[2] * (0.16 * bw)
+            bw = 1.0 - abs((bi / max(1.0, bevel_h - 1.0)) - 0.42)
+            led_boost = 0.55 if bi in (bevel_h // 2, bevel_h // 2 + 1) else 0.20
+            arr[idx, :, 0] = np.clip(desk_rgb[0] * (0.55 + 0.32 * bw) + accent_rgb[0] * (led_boost * bw), 0, 255)
+            arr[idx, :, 1] = np.clip(desk_rgb[1] * (0.55 + 0.32 * bw) + accent_rgb[1] * (led_boost * bw), 0, 255)
+            arr[idx, :, 2] = np.clip(desk_rgb[2] * (0.55 + 0.32 * bw) + accent_rgb[2] * (led_boost * bw), 0, 255)
             arr[idx, :, 3] = 255.0
 
-        # 1e. Visible vertical studio console fascia (front_start..rel_desk_bot)
+        # 1e. Visible vertical studio console fascia (front_start..rel_desk_bot) with subtle under-bevel glow
         if front_start < rel_desk_bot:
             fh = rel_desk_bot - front_start
             fy = np.linspace(0.0, 1.0, fh, dtype=np.float32)[:, None]
             f_shade = 0.56 * (1.0 - 0.45 * fy)
-            arr[front_start:rel_desk_bot, :, 0] = desk_rgb[0] * f_shade + 6.0 * fy
-            arr[front_start:rel_desk_bot, :, 1] = desk_rgb[1] * f_shade + 7.0 * fy
-            arr[front_start:rel_desk_bot, :, 2] = desk_rgb[2] * f_shade + 11.0 * fy
+            under_glow = np.exp(-fy * 5.0) * 0.14
+            arr[front_start:rel_desk_bot, :, 0] = np.clip(
+                desk_rgb[0] * f_shade + accent_rgb[0] * under_glow + 6.0 * fy, 0, 255
+            )
+            arr[front_start:rel_desk_bot, :, 1] = np.clip(
+                desk_rgb[1] * f_shade + accent_rgb[1] * under_glow + 7.0 * fy, 0, 255
+            )
+            arr[front_start:rel_desk_bot, :, 2] = np.clip(
+                desk_rgb[2] * f_shade + accent_rgb[2] * under_glow + 11.0 * fy, 0, 255
+            )
             arr[front_start:rel_desk_bot, :, 3] = 255.0
 
         # 1f. Bottom Shorts/Reels UI dark gradient fade (rel_desk_bot..strip_h -> canvas y=1665..1920)
@@ -328,43 +392,94 @@ def _build_desk_and_vignette_strip(
         sh_h = min(14, rel_desk)
         for sy in range(1, sh_h + 1):
             idx = rel_desk - sy
-            sh_a = (1.0 - sy / float(sh_h + 1)) * 88.0
+            sh_a = (1.0 - sy / float(sh_h + 1)) * 92.0
             arr[idx, :, 3] = np.maximum(arr[idx, :, 3], sh_a)
 
     img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
     draw = ImageDraw.Draw(img)
     if 0 <= rel_desk < strip_h:
-        draw.line([(0, rel_desk), (width, rel_desk)], fill=(*accent_rgb, 165), width=2)
-        front_edge_y = min(strip_h - 1, rel_desk + min(46, max(24, int(max(36, rel_desk_bot - rel_desk) * 0.42))))
-        draw.line([(0, front_edge_y), (width, front_edge_y)], fill=(*accent_rgb, 105), width=2)
+        draw.line([(0, rel_desk), (width, rel_desk)], fill=(*accent_rgb, 155), width=2)
+        front_edge_y = min(strip_h - 1, rel_desk + min(48, max(26, int(max(36, rel_desk_bot - rel_desk) * 0.44))))
+        draw.line([(0, front_edge_y + 2), (width, front_edge_y + 2)], fill=(*accent_rgb, 210), width=2)
 
-        # Grounded broadcast desk-mic stand base & arm silhouette on left foreground
-        mic_cx = int(width * 0.115)
-        mic_by = min(strip_h - 6, rel_desk + 22)
-        draw.ellipse([mic_cx - 58, mic_by - 10, mic_cx + 58, mic_by + 14], fill=(4, 5, 10, 190))
-        draw.ellipse(
-            [mic_cx - 48, mic_by - 14, mic_cx + 48, mic_by + 10],
-            fill=(18, 21, 30, 250),
-            outline=(*accent_rgb, 120),
+        # 2. Sleek matte-black broadcast boom-arm + shock-mount condenser mic silhouette (bottom-left foreground)
+        clamp_x = int(width * 0.055)
+        clamp_y = min(strip_h - 8, rel_desk + 26)
+        elbow_x = int(width * 0.095)
+        elbow_y = max(12, rel_desk - 38)
+        mic_x = int(width * 0.165)
+        mic_y = max(8, rel_desk - 22)
+
+        # Desk clamp base + shadow
+        draw.ellipse([clamp_x - 36, clamp_y - 8, clamp_x + 36, clamp_y + 12], fill=(4, 5, 10, 195))
+        draw.rounded_rectangle(
+            [clamp_x - 24, clamp_y - 12, clamp_x + 24, clamp_y + 6],
+            radius=5,
+            fill=(16, 19, 28, 252),
+            outline=(*accent_rgb, 130),
             width=2,
         )
-        stem_top_y = max(2, rel_desk - 38)
+        # Dual-rail matte-black broadcast boom arm segments
+        draw.line([(clamp_x - 4, clamp_y - 8), (elbow_x - 4, elbow_y)], fill=(18, 21, 30, 252), width=7)
+        draw.line([(clamp_x + 5, clamp_y - 8), (elbow_x + 5, elbow_y)], fill=(30, 34, 46, 240), width=4)
+        draw.line([(elbow_x, elbow_y), (mic_x - 10, mic_y)], fill=(18, 21, 30, 252), width=7)
+        draw.line([(elbow_x, elbow_y - 3), (mic_x - 10, mic_y - 3)], fill=(54, 62, 78, 195), width=2)
+        # Elbow joint pivot with tiny genre LED ring
+        draw.ellipse([elbow_x - 10, elbow_y - 10, elbow_x + 10, elbow_y + 10], fill=(24, 28, 38, 255), outline=(*accent_rgb, 155), width=2)
+        # Shock-mount cradle + cylindrical broadcast condenser mic body
+        draw.arc([mic_x - 22, mic_y - 18, mic_x + 22, mic_y + 22], start=20, end=200, fill=(48, 55, 70, 240), width=3)
         draw.rounded_rectangle(
-            [mic_cx - 7, stem_top_y, mic_cx + 7, mic_by - 2],
-            radius=3,
-            fill=(24, 28, 38, 252),
-            outline=(72, 80, 98, 175),
-            width=1,
+            [mic_x - 14, mic_y - 14, mic_x + 24, mic_y + 12],
+            radius=9,
+            fill=(16, 18, 26, 255),
+            outline=(68, 76, 94, 210),
+            width=2,
         )
-        draw.ellipse(
-            [mic_cx - 10, stem_top_y - 8, mic_cx + 10, stem_top_y + 10],
-            fill=(30, 34, 46, 252),
-            outline=(*accent_rgb, 150),
-            width=1,
+        # Subtle glowing status LED pin on mic body
+        draw.ellipse([mic_x + 12, mic_y - 3, mic_x + 18, mic_y + 3], fill=(*accent_rgb, 245))
+
+        # 3. Subtle dark cinema popcorn tub edge silhouette on far bottom-right of tabletop
+        tub_r = width - 22
+        tub_l = width - 118
+        tub_top = max(8, rel_desk - 28)
+        tub_bot = min(strip_h - 4, rel_desk + 24)
+        draw.ellipse([tub_l - 8, tub_bot - 9, tub_r + 8, tub_bot + 7], fill=(4, 5, 10, 165))
+        draw.polygon(
+            [(tub_l, tub_top), (tub_r, tub_top), (tub_r - 12, tub_bot), (tub_l + 12, tub_bot)],
+            fill=(26, 16, 22, 238),
+            outline=(66, 36, 44, 180),
         )
-        draw.ellipse([mic_cx - 3, stem_top_y - 2, mic_cx + 3, stem_top_y + 4], fill=(*accent_rgb, 240))
+        # Subtle low-contrast cinema stripes on dark tub
+        for stripe_x in (tub_l + 20, tub_l + 46, tub_l + 72):
+            draw.polygon(
+                [(stripe_x, tub_top + 2), (stripe_x + 11, tub_top + 2), (stripe_x + 9, tub_bot - 2), (stripe_x + 2, tub_bot - 2)],
+                fill=(44, 22, 30, 195),
+            )
+        # Subtle dark golden popcorn mound peeking over tub rim
+        for px, py, pr in ((tub_l + 22, tub_top - 4, 11), (tub_l + 42, tub_top - 8, 13), (tub_l + 64, tub_top - 6, 12), (tub_l + 80, tub_top - 3, 10)):
+            draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(78, 62, 38, 225), outline=(42, 32, 20, 200), width=1)
 
     return img
+
+
+def _build_on_air_led_stamps(levels: int = 16) -> list[Image.Image]:
+    """Pre-render tiny softly glowing red '● ON AIR' LED pulse stamps (28x28 RGBA) for upper-left booth."""
+    stamps: list[Image.Image] = []
+    sz = 28
+    cx = cy = sz // 2
+    yy, xx = np.mgrid[0:sz, 0:sz].astype(np.float32)
+    dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+    for k in range(max(2, levels)):
+        pulse = 0.50 + 0.50 * (k / float(max(1, levels - 1)))
+        arr = np.zeros((sz, sz, 4), dtype=np.float32)
+        halo = np.exp(-((dist / 6.5) ** 2)) * (135.0 * pulse)
+        core = np.clip(1.0 - np.maximum(0.0, dist - 3.2) / 1.8, 0.0, 1.0) * (245.0 * (0.65 + 0.35 * pulse))
+        arr[:, :, 0] = 255.0
+        arr[:, :, 1] = np.where(dist < 2.2, 120.0 * pulse, 28.0)
+        arr[:, :, 2] = np.where(dist < 2.2, 110.0 * pulse, 34.0)
+        arr[:, :, 3] = np.clip(np.maximum(halo, core), 0.0, 255.0)
+        stamps.append(Image.fromarray(arr.astype(np.uint8), mode="RGBA"))
+    return stamps
 
 
 def _load_fx_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -596,26 +711,27 @@ def render_host_booth_video(
     booth_height: int | None = None,
     freeze_events: list[dict[str, Any]] | None = None,
 ) -> Path:
-    """Render 1080x750 30fps Kiko 2.0 RGB + grayscale Alpha dual-pipe overlay for true 3D pop-out.
+    """Render 1080x810 30fps Kiko 2.0 RGB + grayscale Alpha dual-pipe overlay for unclipped 3D pop-out.
 
-    Geometry mapped to canvas y=1170..1920:
-    - rel_y = 0..50   : transparent 3D pop-out headroom (Kiko ears/paws/FX cross divider y=1220!)
-    - rel_y = 50      : glowing 4px genre-accent neon divider (drawn BEHIND Kiko!)
-    - rel_y = 50..750 : opaque 1080x700 dark cinema booth + smooth 1.00x..1.14x punch-in
-    - rel_y = 385..495: raised visible 3D studio desk (canvas y=1555..1665, above Shorts/Reels UI)
-    - rel_y = 495..750: dark studio console fade for Shorts/Reels UI legibility
+    Geometry mapped to canvas y=1110..1920:
+    - rel_y = 0..110  : transparent 3D pop-out headroom (raised paws/ears/FX cross y=1220 with >=8px top margin!)
+    - rel_y = 110     : glowing 4px genre-accent neon divider (drawn BEHIND Kiko!)
+    - rel_y = 138     : tiny gently pulsing red '● ON AIR' LED indicator (x=42, canvas y=1248)
+    - rel_y = 110..810: opaque 1080x700 Studio 2.0 mini-cinema room + smooth 1.00x..1.14x punch-in
+    - rel_y = 445..555: raised visible 3D walnut/charcoal studio desk (canvas y=1555..1665, above Shorts/Reels UI)
+    - rel_y = 555..810: dark studio console fade for Shorts/Reels UI legibility
     """
     host_cfg = config.get("host", {})
     fps = int(host_cfg.get("fps", 30))
     booth_w = int(host_cfg.get("booth_width", 1080))
     booth_h = int(booth_height if booth_height is not None else host_cfg.get("booth_height", 700))
     booth_h -= booth_h % 2
-    headroom = int(host_cfg.get("popout_headroom_px", 50))
+    headroom = int(host_cfg.get("popout_headroom_px", 110))
     headroom -= headroom % 2
     overlay_h = booth_h + headroom
 
-    base_sprite_size = int(host_cfg.get("sprite_size", 460))
-    sprite_size = min(560, max(360, base_sprite_size))
+    base_sprite_size = int(host_cfg.get("sprite_size", 415))
+    sprite_size = min(560, max(340, base_sprite_size))
     sprites_dir = Path(str(host_cfg.get("sprites_dir", "assets/host/sprites")))
     booths_dir = Path(str(host_cfg.get("booths_dir", "assets/host/booths")))
     rms_open = float(host_cfg.get("rms_open_threshold", 0.085))
@@ -623,14 +739,20 @@ def render_host_booth_video(
     x_ratio = float(host_cfg.get("character_x_ratio", 0.36))
     desk_top_rel_y = int(host_cfg.get("desk_top_rel_y", headroom + 335))
     desk_bottom_rel_y = int(host_cfg.get("desk_bottom_rel_y", headroom + 445))
-    glow_strength = float(host_cfg.get("screen_glow_strength", 0.06))
-    xfade_total = max(1, int(host_cfg.get("emotion_crossfade_frames", 3)))
+    glow_strength = float(host_cfg.get("screen_glow_strength", 0.05))
+    # Hard-cut pose transitions by default (0 crossfade frames -> zero ghost-cat double exposure!)
+    xfade_total = max(0, int(host_cfg.get("emotion_crossfade_frames", 0)))
     max_tilt = float(host_cfg.get("max_head_tilt_deg", 4.0))
 
     booth_path = booths_dir / f"{genre}.png"
     if not booth_path.exists():
         booth_path = booths_dir / "comedy.png"
+    if not booth_path.exists():
+        raise FileNotFoundError(
+            f"Studio 2.0 booth asset missing at {booths_dir / f'{genre}.png'} (and comedy.png fallback)."
+        )
     booth_raw = Image.open(booth_path).convert("RGBA")
+    _validate_booth_image(booth_raw, booth_path)
     booth_fitted = ImageOps.fit(booth_raw, (booth_w, booth_h), method=Image.Resampling.LANCZOS)
     booth_img = _apply_booth_vignette(booth_fitted, center_x_ratio=x_ratio)
     booth_zoom_cache: dict[int, Image.Image] = {}
@@ -638,13 +760,20 @@ def render_host_booth_video(
     divider_half_glow = 10
     divider_strip = _build_neon_divider_strip(booth_w, genre, half_glow=divider_half_glow)
     fx_stamps = _build_comic_fx_stamps()
+    on_air_stamps = _build_on_air_led_stamps(levels=16)
 
     raw_sprites: dict[str, Image.Image] = {}
     for p in sprites_dir.glob("*.png"):
         raw_sprites[p.stem] = Image.open(p).convert("RGBA")
     sprite_cache = normalize_sprites_to_reference(raw_sprites, sprite_size)
 
-    # Raised 3D foreground studio desk at rel_y=385..495 (canvas y=1555..1665) + bottom UI dark fade
+    # Precompute topmost opaque pixel ratio per sprite so raised paws NEVER clip rel_y=0!
+    sprite_top_pad: dict[str, float] = {}
+    for s_name, s_img in sprite_cache.items():
+        bb = _opaque_bbox(s_img)
+        sprite_top_pad[s_name] = (bb[1] / float(max(1, s_img.height))) if bb is not None else 0.0
+
+    # Raised 3D foreground Studio 2.0 desk at rel_y=445..555 (canvas y=1555..1665) + bottom UI dark fade
     desk_top_rel_y = max(headroom + 260, min(overlay_h - 140, desk_top_rel_y))
     desk_bottom_rel_y = max(desk_top_rel_y + 70, min(overlay_h - 40, desk_bottom_rel_y))
     strip_top_y = max(headroom, desk_top_rel_y - 54)
@@ -683,12 +812,17 @@ def render_host_booth_video(
         else None
     )
 
-    # Reactive 6% top-down movie screen-glow applied across upper 55% of the booth (rel_y=headroom..headroom+glow_h)
+    # Reactive 3-5% top-down movie screen-glow across BOTH upper booth AND Studio 2.0 tabletop!
     glow_h = int(booth_h * 0.55)
     glow_weights: np.ndarray | None = None
+    desk_glow_h = min(48, max(0, overlay_h - desk_top_rel_y))
+    desk_glow_weights: np.ndarray | None = None
     if glow_colors is not None and glow_h > 0:
         gy = np.linspace(0.0, 1.0, glow_h, dtype=np.float32)
         glow_weights = (((1.0 - gy) ** 1.8) * glow_strength)[:, None, None]
+        if desk_glow_h > 0:
+            dy_g = np.linspace(0.0, 1.0, desk_glow_h, dtype=np.float32)
+            desk_glow_weights = (((1.0 - dy_g) ** 1.4) * (glow_strength * 0.80))[:, None, None]
 
     # Precompute natural blink windows (120ms every 2.8-4.6s)
     blink_range = host_cfg.get("blink_interval_sec", [2.8, 4.6])
@@ -772,9 +906,11 @@ def render_host_booth_video(
             rot_cache[ckey] = rot
         return rot
 
-    # Ground Kiko behind desk_top_rel_y so lower torso tucks cleanly behind desk while ears/paws pop across y=1220!
+    # Ground Kiko cleanly behind desk_top_rel_y while giving generous 110px headroom above divider y=1220!
     anchor_bottom_y = desk_top_rel_y + int(sprite_size * 0.145)
     anchor_center_x = int(booth_w * x_ratio)
+    led_cx = 42
+    led_cy = headroom + 28  # Canvas y=1248 (rel_y=138 inside 1080x810 overlay)
 
     for i in range(n_frames):
         t = i / float(fps)
@@ -836,7 +972,7 @@ def render_host_booth_video(
         target_tilt = max(-max_tilt, min(max_tilt, target_tilt))
         cur_tilt = 0.72 * cur_tilt + 0.28 * target_tilt
 
-        # 3. 6-frame elastic expression snap-in (volume-preserving squash & stretch)
+        # 3. 6-frame elastic expression snap-in (volume-preserving squash & stretch, HARD-CUT pose switch!)
         if snap_frame_idx < len(ELASTIC_SNAP_SCALE_Y):
             snap_sy = ELASTIC_SNAP_SCALE_Y[snap_frame_idx]
             snap_sx = 1.0 / snap_sy
@@ -850,7 +986,7 @@ def render_host_booth_video(
             curr_spr = _rotated(curr_key, curr_spr, cur_tilt)
 
         is_xfading = False
-        if xfade_frames_left > 0 and curr_spr is not None:
+        if xfade_total > 0 and xfade_frames_left > 0 and curr_spr is not None:
             prev_key, prev_spr = _get_sprite(xfade_from_emotion, mouth, False)
             if prev_spr is not None and prev_key != curr_key:
                 prev_rot = _rotated(prev_key, prev_spr, cur_tilt)
@@ -863,10 +999,15 @@ def render_host_booth_video(
         else:
             spr_to_draw = curr_spr
 
-        # 4. Assemble 1080x750 RGBA frame from pre-baked zoomed booth+divider cache (3x faster!)
+        # 4. Assemble 1080x810 RGBA frame from pre-baked zoomed booth+divider cache
         frame = _get_base_canvas(cur_zoom)
 
-        # (d) Kiko 2.0 sprite scaled by booth punch-in + elastic snap-in + RMS pulse (pops into headroom!)
+        # (c) Tiny gently pulsing red '● ON AIR' studio LED indicator in upper-left booth (x=42, y=1248)
+        led_lvl = int(round((0.5 + 0.5 * math.sin(2.0 * math.pi * t * 0.65)) * (len(on_air_stamps) - 1)))
+        led_stamp = on_air_stamps[max(0, min(len(on_air_stamps) - 1, led_lvl))]
+        _paste_rgba_clipped(frame, led_stamp, led_cx - led_stamp.width // 2, led_cy - led_stamp.height // 2)
+
+        # (d) Kiko 2.0 sprite scaled by booth punch-in + elastic snap-in + RMS pulse (unclipped raised paws!)
         spr_top_y = headroom
         spr_right_x = anchor_center_x + sprite_size // 2
         if spr_to_draw is not None:
@@ -888,7 +1029,13 @@ def render_host_booth_video(
             else:
                 spr_scaled = spr_to_draw.resize((draw_w, draw_h), Image.Resampling.BILINEAR)
             x0 = int(round(anchor_center_x - draw_w / 2.0 + dx_phys))
-            y0 = int(round(anchor_bottom_y - draw_h + dy_phys))
+            y0 = compute_paw_safe_draw_y(
+                anchor_bottom_y,
+                draw_h,
+                dy_phys,
+                sprite_top_pad.get(curr_key, 0.0),
+                min_top_margin_px=8,
+            )
             spr_top_y = y0
             spr_right_x = x0 + draw_w
             _paste_rgba_clipped(frame, spr_scaled, x0, y0)
@@ -907,34 +1054,42 @@ def render_host_booth_video(
             a_fx = 1.0 - max(0.0, (prog - 0.72) / 0.28)
             sh_img = _scale_stamp_with_alpha(fx_stamps["shock_mark"], pop_sc, a_fx)
             sh_x = int(min(booth_w - sh_img.width - 12, spr_right_x - int(sprite_size * 0.26)))
-            sh_y = int(max(4, headroom - int(sh_img.height * 0.52) - int(10 * min(1.0, prog / 0.2))))
+            sh_y = int(max(10, headroom - int(sh_img.height * 0.55) - int(10 * min(1.0, prog / 0.2))))
             _paste_rgba_clipped(frame, sh_img, sh_x, sh_y)
         elif emotion == "laughing":
             pulse = 0.65 + 0.35 * abs(math.sin(2.0 * math.pi * t * 4.2))
             g_big = _scale_stamp_with_alpha(fx_stamps["glint"], 0.78 * pulse, 0.92)
             g_sm = _scale_stamp_with_alpha(fx_stamps["glint"], 0.52 * (1.3 - 0.3 * pulse), 0.85)
-            _paste_rgba_clipped(frame, g_big, int(anchor_center_x - sprite_size * 0.32), max(10, spr_top_y + 58))
-            _paste_rgba_clipped(frame, g_sm, int(anchor_center_x + sprite_size * 0.28), max(14, spr_top_y + 44))
+            _paste_rgba_clipped(frame, g_big, int(anchor_center_x - sprite_size * 0.32), max(12, spr_top_y + 58))
+            _paste_rgba_clipped(frame, g_sm, int(anchor_center_x + sprite_size * 0.28), max(16, spr_top_y + 44))
 
-        # (f) Fast raised 3D foreground studio desk overlay (54px alpha top + instant opaque paste body!)
+        # (f) Fast raised 3D foreground Studio 2.0 desk overlay (54px alpha top + instant opaque paste body!)
         if desk_top_rgba is not None:
             _paste_rgba_clipped(frame, desk_top_rgba, 0, strip_top_y)
         frame.paste(desk_body_opaque, (0, desk_top_rel_y))
 
-        # (g) Extract RGBA -> apply reactive 6% top-down movie screen-glow on opaque booth/host pixels -> dual pipe!
+        # (g) Extract RGBA -> apply reactive 3-5% movie screen-glow on upper booth AND tabletop -> dual pipe!
         rgba_arr = np.array(frame, dtype=np.uint8)
         rgb_arr = np.ascontiguousarray(rgba_arr[:, :, :3])
         alpha_arr = np.ascontiguousarray(rgba_arr[:, :, 3])
 
         if glow_colors is not None and glow_weights is not None:
+            col = glow_colors[i].reshape(1, 1, 3)
             g_end = min(overlay_h, headroom + glow_h)
             if g_end > headroom:
                 top_slice = rgb_arr[headroom:g_end].astype(np.float32)
                 w_slice = glow_weights[: g_end - headroom]
-                col = glow_colors[i].reshape(1, 1, 3)
                 rgb_arr[headroom:g_end] = np.clip(
                     top_slice * (1.0 - w_slice) + col * w_slice, 0, 255
                 ).astype(np.uint8)
+            if desk_glow_weights is not None and desk_glow_h > 0:
+                d_end = min(overlay_h, desk_top_rel_y + desk_glow_h)
+                if d_end > desk_top_rel_y:
+                    d_slice = rgb_arr[desk_top_rel_y:d_end].astype(np.float32)
+                    dw = desk_glow_weights[: d_end - desk_top_rel_y]
+                    rgb_arr[desk_top_rel_y:d_end] = np.clip(
+                        d_slice * (1.0 - dw) + col * dw, 0, 255
+                    ).astype(np.uint8)
 
         proc_rgb.stdin.write(rgb_arr.tobytes())
         proc_alpha.stdin.write(alpha_arr.tobytes())

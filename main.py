@@ -198,8 +198,12 @@ def run(
             mock_llm=mock_llm,
             mock_tts=mock_tts,
         )
+        qa_metrics = ch_qa.get("metrics", {})
         run_rep.warnings.extend(ch_qa.get("warnings", []))
-        run_rep.bleeped_words = list(ch_qa.get("metrics", {}).get("bleeped_words", []))
+        run_rep.bleeped_words = list(qa_metrics.get("bleeped_words", []))
+        run_rep.max_raw_drift_sec = float(qa_metrics.get("max_raw_drift_sec", 0.0))
+        run_rep.max_silent_gap_sec = float(qa_metrics.get("max_silent_gap_sec", 0.0))
+        run_rep.freeze_sfx_timestamps = [float(x) for x in qa_metrics.get("freeze_sfx_timestamps", [])]
         run_rep.stages_completed.extend(["chapter_commentary", "qa_gate"])
 
         raw_headline_words = (ch_script.top_headline or "WATCH KIKO REACT NOW").split()
@@ -672,8 +676,8 @@ def _write_series_github_summary(slug: str, summary: dict[str, Any]) -> None:
         f"- **All Parts Passed QA:** {'YES' if summary.get('all_passed') else 'NO'}",
         f"- **Total Parts:** {summary.get('total_parts')}",
         "",
-        "| Part | Headline | Duration | Commentary % | Freezes (s) | Bleeped | Max Overlap | CTA Pad | Emotions | LUFS | QA |",
-        "| :--- | :--- | ---: | ---: | :--- | :--- | ---: | ---: | ---: | ---: | :---: |",
+        "| Part | Headline | Duration | Commentary % | Freezes (s) | Bleeped | Max Drift | Max Gap | Max Overlap | CTA Pad | Emotions | LUFS | QA |",
+        "| :--- | :--- | ---: | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |",
     ]
     for p in summary.get("parts", []):
         m = p.get("metrics", {})
@@ -688,6 +692,8 @@ def _write_series_github_summary(slug: str, summary: dict[str, Any]) -> None:
             f"| {m.get('commentary_share', 0.0) * 100:.1f}% "
             f"| {frz_ts} "
             f"| {bleeps} "
+            f"| {m.get('max_raw_drift_sec', 0.0):.2f}s "
+            f"| {m.get('max_silent_gap_sec', 0.0):.1f}s "
             f"| {m.get('max_dialogue_overlap_sec', 0.0):.2f}s "
             f"| {cta_pad:.2f}s "
             f"| {m.get('distinct_emotions_count', 0)} "
@@ -845,11 +851,14 @@ def run_chapter_commentary(
         work_dir=part_work,
         config=cfg,
         mock_whisper=mock_llm,
+        allowed_start=allowed_range[0],
+        allowed_end=allowed_range[1],
     )
     assembled_dur = float(timeline_map["assembled_duration_sec"])
     busy_intervals = list(timeline_map.get("busy_intervals", []))
     chapter_words = list(timeline_map.get("chapter_words", []))
     last_movie_word_end = float(timeline_map.get("last_movie_word_end_sec", 0.0))
+    ending_cov_pct = timeline_map.get("ending_coverage_pct")
     ch_slice = ChapterSlice(
         part_number=act_plan.part_number,
         total_parts=act_plan.total_parts,
@@ -915,7 +924,7 @@ def run_chapter_commentary(
         script.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
 
-    # 5. Synthesize dynamic-prosody commentary + freeze-frame timeline expansion + clean 1-word pop captions (MarginV=755)
+    # 5. Synthesize dynamic-prosody commentary + freeze-frame timeline expansion + clean 1-word pop captions (MarginV=775)
     full_wav, timings_json, ass_path = chapter_commentator.synthesize_timed_commentary(
         script,
         assembled_dur,
@@ -939,7 +948,7 @@ def run_chapter_commentary(
         crop_box=crop_box,
     )
 
-    # 7. Render 1080x750 Kiko 2.0 reactive host overlay (RGB + grayscale Alpha dual-pipe for 3D pop-out)
+    # 7. Render 1080x810 Kiko 2.0 reactive host overlay (RGB + grayscale Alpha dual-pipe for unclipped 3D pop-out)
     host_mp4 = host_animator.render_host_booth_video(
         full_wav,
         timings,
@@ -975,7 +984,7 @@ def run_chapter_commentary(
         host_alpha_mp4=host_alpha_mp4,
     )
 
-    # 9. Hard QA gate (freezes >=2, share 35-65%, overlap <=0.45s, CTA <=2.5s, clean captions, LUFS, sync)
+    # 9. Hard QA gate (drift <=3.0s, gap <=16.0s, freezes >=2, share 35-65%, overlap <=0.45s, CTA tail >=0.35s)
     qa_rep = qa_gate.run_chapter_qa_gate(
         final_mp4=final_mp4,
         script=script,
@@ -989,6 +998,7 @@ def run_chapter_commentary(
         total_parts=act_plan.total_parts,
         ass_path=ass_path,
         bleeped_words=list(expansion_meta.get("bleeped_words", [])),
+        ending_coverage_pct=float(ending_cov_pct) if ending_cov_pct is not None else None,
     )
 
     # Export per-part artifacts for multi-part series upload

@@ -622,6 +622,27 @@ def _sanitize_headline(raw: str, part_number: int) -> str:
     return clean
 
 
+def required_final_end_sec(allowed_start: float, allowed_end: float) -> float:
+    """Return the minimum timestamp that the final part's last segment must reach (final 8% of usable film)."""
+    usable_dur = max(1.0, allowed_end - allowed_start)
+    margin = max(25.0, 0.08 * usable_dur) if usable_dur >= 60.0 else (0.08 * usable_dur)
+    return round(max(allowed_start + 1.0, allowed_end - margin), 2)
+
+
+def compute_ending_coverage_pct(
+    parts: list[ActChapterPlan],
+    allowed_start: float,
+    allowed_end: float,
+) -> float:
+    """Compute how far into the usable film [allowed_start, allowed_end] the final part reaches (0..100%)."""
+    if not parts or not parts[-1].segments:
+        return 0.0
+    usable_dur = max(1.0, allowed_end - allowed_start)
+    last_end = max(s.end_sec for s in parts[-1].segments)
+    pct = ((last_end - allowed_start) / usable_dur) * 100.0
+    return round(max(0.0, min(100.0, pct)), 2)
+
+
 def sanitize_three_act_plan(
     plan: ThreeActSeriesPlan,
     allowed_start: float,
@@ -630,7 +651,7 @@ def sanitize_three_act_plan(
     scene_cuts: list[float],
     dialogue_segments: list[dict[str, Any]],
 ) -> ThreeActSeriesPlan:
-    """Validate, enforce strict cross-part chronology, and snap all scene boundaries."""
+    """Validate, enforce strict cross-part chronology, final-8% ending coverage, and snap all scene boundaries."""
     parts = sorted(plan.parts, key=lambda p: p.part_number)[:total_parts]
     span = max(30.0, allowed_end - allowed_start)
     cursor = allowed_start
@@ -681,6 +702,68 @@ def sanitize_three_act_plan(
         )
         if not snapped:
             snapped = valid_segs
+
+        # Mandatory Final-Part Ending Coverage Guard: MUST reach within final 8% of allowed_end!
+        if p_num == total_parts and snapped:
+            min_final_end = required_final_end_sec(allowed_start, allowed_end)
+            last_end = snapped[-1].end_sec
+            if last_end < min_final_end:
+                log.warning(
+                    "Part %d/%d ended early at %.1fs (< required %.1fs for final 8%% of allowed_end=%.1fs); "
+                    "appending speech-safe final ending/epilogue block.",
+                    p_num,
+                    total_parts,
+                    last_end,
+                    min_final_end,
+                    allowed_end,
+                )
+                tail_start = round(max(last_end + 0.5, allowed_end - min(18.0, max(8.0, (allowed_end - last_end) * 0.45))), 2)
+                tail_end = round(allowed_end, 2)
+                if tail_end - tail_start < 4.0:
+                    # Extend the final segment directly to allowed_end
+                    snapped[-1] = SceneSegment(
+                        start_sec=snapped[-1].start_sec,
+                        end_sec=tail_end,
+                        why_kept=snapped[-1].why_kept + " (extended to complete final ending)",
+                    )
+                else:
+                    tail_seg = SceneSegment(
+                        start_sec=tail_start,
+                        end_sec=tail_end,
+                        why_kept="Final climax/epilogue ending resolution (auto-covered to reach end of story)",
+                    )
+                    snapped_tail = snap_scene_segments(
+                        [tail_seg],
+                        scene_cuts,
+                        dialogue_segments,
+                        last_end,
+                        allowed_end,
+                        min_seg_sec=min(6.0, max(2.0, tail_end - tail_start)),
+                    )
+                    if snapped_tail:
+                        if snapped_tail[-1].end_sec < min_final_end:
+                            snapped_tail[-1] = SceneSegment(
+                                start_sec=snapped_tail[-1].start_sec,
+                                end_sec=tail_end,
+                                why_kept=snapped_tail[-1].why_kept,
+                            )
+                        snapped.extend(snapped_tail)
+                    else:
+                        snapped.append(tail_seg)
+
+                # Keep final part runtime tight (<= 96s) by trimming excess from the longest earlier segment if needed
+                total_p_dur = sum(s.end_sec - s.start_sec for s in snapped)
+                if total_p_dur > 96.0 and len(snapped) >= 2:
+                    excess = total_p_dur - 92.0
+                    longest_i = max(range(len(snapped) - 1), key=lambda k: snapped[k].end_sec - snapped[k].start_sec)
+                    seg_len = snapped[longest_i].end_sec - snapped[longest_i].start_sec
+                    trim = min(excess, max(0.0, seg_len - 10.0))
+                    if trim >= 1.0:
+                        snapped[longest_i] = SceneSegment(
+                            start_sec=snapped[longest_i].start_sec,
+                            end_sec=round(snapped[longest_i].end_sec - trim, 2),
+                            why_kept=snapped[longest_i].why_kept,
+                        )
 
         cursor = snapped[-1].end_sec
         clean_parts.append(
@@ -750,6 +833,13 @@ def _mock_three_act_plan(
             )
             for b in range(n_blocks)
         ]
+        # Ensure final mock segment reaches allowed_end cleanly
+        if k == total_parts - 1 and segs:
+            segs[-1] = SceneSegment(
+                start_sec=round(max(segs[-1].start_sec, allowed_end - seg_dur), 2),
+                end_sec=round(allowed_end, 2),
+                why_kept=segs[-1].why_kept,
+            )
         parts.append(
             ActChapterPlan(
                 part_number=k + 1,
@@ -784,7 +874,7 @@ def plan_three_act_series(
     mock_llm: bool = False,
     force: bool = False,
 ) -> ThreeActSeriesPlan:
-    """Create or load the 3-Act Director's Cut plan with scene-cut and speech-safe snapping."""
+    """Create or load the 3-Act Director's Cut plan with scene-cut, speech-safe, and final-8% ending guarantees."""
     plan_path = project_dir / "three_act_plan.json"
     if plan_path.exists() and not force:
         try:
@@ -814,29 +904,72 @@ def plan_three_act_series(
         prompt_tmpl = _DIRECTOR_PROMPT.read_text(encoding="utf-8") if _DIRECTOR_PROMPT.exists() else ""
         prompt_tmpl = prompt_tmpl.replace("{TOTAL_PARTS}", str(total_parts))
         transcript_text = _format_dialogue_for_director(dialogue, allowed_start, allowed_end)
+        min_final_end = required_final_end_sec(allowed_start, allowed_end)
         meta = (
             f"WORK_TITLE: {work_title}\n"
             f"BASE_SLUG: {base_slug}\n"
             f"TOTAL_PARTS: {total_parts}\n"
             f"ALLOWED_START_SEC: {allowed_start:.1f}\n"
             f"ALLOWED_END_SEC: {allowed_end:.1f}\n"
+            f"REQUIRED_FINAL_PART_END_SEC: >= {min_final_end:.1f} (MUST cover final 8% ending/epilogue!)\n"
             f"USABLE_FILM_DURATION_SEC: {allowed_end - allowed_start:.1f}\n\n"
             f"FULL_FILM_DIALOGUE_TRANSCRIPT:\n{transcript_text[:14000]}"
         )
-        data = chapter_commentator.call_gemini_structured(
-            f"{prompt_tmpl}\n\n{meta}",
-            [],
-            _GeminiThreeActSeriesPlan,
-            config,
-            video_path=proxy_mp4,
-            label=f"three_act_director_{base_slug}",
-        )
-        data["base_slug"] = base_slug
-        data["work_title"] = work_title
-        data["total_parts"] = total_parts
-        raw_plan = ThreeActSeriesPlan(**data)
+        feedback = ""
+        raw_plan: ThreeActSeriesPlan | None = None
+        for attempt in range(1, 3):
+            data = chapter_commentator.call_gemini_structured(
+                f"{prompt_tmpl}\n\n{meta}{feedback}",
+                [],
+                _GeminiThreeActSeriesPlan,
+                config,
+                video_path=proxy_mp4,
+                label=f"three_act_director_{base_slug}_a{attempt}",
+            )
+            data["base_slug"] = base_slug
+            data["work_title"] = work_title
+            data["total_parts"] = total_parts
+            raw_plan = ThreeActSeriesPlan(**data)
+
+            # Validate Part 3 ending coverage & Part 1 real shock/conflict cliffhanger before accepting
+            issues: list[str] = []
+            sorted_raw = sorted(raw_plan.parts, key=lambda p: p.part_number)
+            if sorted_raw and sorted_raw[-1].segments:
+                raw_last_end = max(s.end_sec for s in sorted_raw[-1].segments)
+                if raw_last_end < min_final_end:
+                    issues.append(
+                        f"Part {total_parts} stops too early at {raw_last_end:.1f}s (must reach >= {min_final_end:.1f}s "
+                        f"within the final 8% of allowed_end={allowed_end:.1f}s so the true ending/epilogue is included!)."
+                    )
+            if total_parts >= 2 and sorted_raw and sorted_raw[0].segments:
+                p1_end = max(s.end_sec for s in sorted_raw[0].segments)
+                p1_tail_dlg = " ".join(
+                    str(d.get("text", "")).lower()
+                    for d in dialogue
+                    if p1_end - 8.0 <= float(d.get("end", 0.0)) <= p1_end + 1.5
+                )
+                p1_cliff = (sorted_raw[0].cliffhanger_summary or "").lower()
+                if ("welcome" in p1_tail_dlg or "friends" in p1_tail_dlg) and not any(
+                    tok in p1_cliff for tok in ("attack", "snap", "scream", "blood", "monster", "betray", "shock", "horror", "threat", "swarm", "kill", "trap")
+                ):
+                    issues.append(
+                        f"Part 1 ends too early/calmly around {p1_end:.1f}s on a friendly introduction ('{p1_tail_dlg[:80]}'); "
+                        "extend Part 1 past the inciting transgression to the FIRST genuine shock turn or threat!"
+                    )
+
+            if not issues or attempt == 2:
+                break
+            log.warning("Three-Act Director attempt %d/2 failed story-arc check: %s", attempt, issues)
+            feedback = (
+                "\n\nYOUR PREVIOUS 3-ACT PLAN HAD STORY-ARC COVERAGE GAPS. FIX EVERY ISSUE BELOW:\n- "
+                + "\n- ".join(issues)
+            )
+
+        assert raw_plan is not None
         plan = sanitize_three_act_plan(raw_plan, allowed_start, allowed_end, total_parts, cuts, dialogue)
 
+    cov_pct = compute_ending_coverage_pct(plan.parts, allowed_start, allowed_end)
+    log.info("ThreeActSeriesPlan finalized: %d parts, ending_coverage_pct=%.1f%%", len(plan.parts), cov_pct)
     project_dir.mkdir(parents=True, exist_ok=True)
     plan_path.write_text(plan.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return plan
@@ -995,6 +1128,8 @@ def assemble_condensed_chapter(
     config: dict[str, Any],
     *,
     mock_whisper: bool = False,
+    allowed_start: float | None = None,
+    allowed_end: float | None = None,
 ) -> tuple[Path, Path, dict[str, Any]]:
     """Cut and stitch ActChapterPlan.segments into chapter_raw.mp4 with 0.08s splice fades & word-level map."""
     fps = int(config.get("runtime", {}).get("fps", 30))
@@ -1166,12 +1301,17 @@ def assemble_condensed_chapter(
         default=max((float(d.get("end_sec", 0.0)) for d in mapped_dlg), default=0.0),
     )
 
+    ending_cov_pct: float | None = None
+    if allowed_start is not None and allowed_end is not None and allowed_end > allowed_start and act_plan.segments:
+        ending_cov_pct = compute_ending_coverage_pct([act_plan], allowed_start, allowed_end)
+
     timeline_map = {
         "part_number": act_plan.part_number,
         "total_parts": act_plan.total_parts,
         "top_headline": act_plan.top_headline,
         "assembled_duration_sec": assembled_dur,
         "last_movie_word_end_sec": round(last_word_end, 3),
+        "ending_coverage_pct": ending_cov_pct,
         "segments": mappings,
         "dialogue": mapped_dlg,
         "busy_intervals": busy_intervals,

@@ -136,36 +136,31 @@ MOUTH_DIRECTIONS: dict[str, str] = {
 
 BOOTH_PROMPTS: dict[str, str] = {
     "comedy": (
-        "3D Pixar animated film dark atmospheric movie-reaction podcast booth background (1080x700 widescreen). "
-        "Deep dark charcoal-walnut vertical acoustic slat walls heavily in shadow (dramatically darker than a movie screen), "
-        "very subtle dim warm amber tungsten corner rim glow and tiny soft out-of-focus warm practical accent light far right. "
-        "Empty shadowed dark center-left space where a bright ginger host sits. "
-        "STRICTLY dark moody low-key lighting (low overall brightness). NO bright walls, NO pastel/lavender colors, "
-        "NO tile grids, NO floating cartoon circles, NO desk, NO characters, NO cats, NO text, shallow depth of field."
+        "3D Pixar and DreamWorks animated film render of a cozy dark walnut-wood mini-cinema podcast studio room (1080x700 widescreen). "
+        "Warm golden brass rim wall sconces, a softly out-of-focus glowing warm-amber neon 'ON AIR' studio sign mounted on the upper-left "
+        "dark brick and walnut wall, plush out-of-focus crimson red velvet cinema curtains framing the far edges, warm cinema marquee bokeh bulbs "
+        "deep in the background, shallow depth-of-field Pixar 3D lighting. "
+        "Keep center-left wall cleanly darkened behind where the host sits; low overall dark cinema luminance so the movie above always pops. "
+        "NO characters, NO cats, NO people, NO flat uniform stripes, NO foreground desk, NO watermarks."
     ),
     "horror_comedy": (
-        "3D Pixar animated film dark atmospheric midnight cinema-commentary booth background (1080x700 widescreen). "
-        "Deep obsidian charcoal vertical acoustic slat walls in moody darkness (significantly darker than a movie screen), "
-        "subtle dim teal-emerald edge accent strip far right and a faint moody midnight-indigo shadow wash. "
-        "Empty dark shadowed center-left space where a bright ginger host sits. "
-        "STRICTLY dark moody low-key cinema lighting. NO bright purple/lavender walls, NO checkerboard tile grids, "
-        "NO floating circles or orbs, NO desk, NO characters, NO cats, NO text, shallow depth of field."
+        "3D Pixar and DreamWorks animated film render of an atmospheric dark obsidian and deep-slate midnight movie-screening podcast lounge (1080x700 widescreen). "
+        "Rich architectural coffered acoustic paneling in deep shadow, moody deep-violet and subtle emerald-teal edge backlights, "
+        "softly glowing out-of-focus mini framed vintage horror cinema posters along the right back wall, a subtle softly blurred glowing crimson 'REC' "
+        "studio indicator on the upper-left wall, plush dark plum cinema curtain edges, cinematic volumetric Pixar depth of field. "
+        "Dark and sleek overall cinema luminance — NEVER bright purple, NEVER plain flat vertical stripes, NO characters, NO cats, NO desk."
     ),
     "action_scifi": (
-        "3D Pixar animated film dark futuristic sci-fi cinema-commentary booth background (1080x700 widescreen). "
-        "Deep matte obsidian graphite architectural vertical paneling in dark shadow (significantly darker than a movie screen), "
-        "subtle thin dim electric-cyan recessed vertical accent line on the far right edge, soft cinematic dark haze. "
-        "Empty dark shadowed center-left space where a bright ginger host sits. "
-        "STRICTLY dark low-key lighting. NO bright walls, NO grid wall patterns, NO floating circles, "
-        "NO desk, NO characters, NO cats, NO text, shallow depth of field."
+        "3D Pixar and DreamWorks animated film render of a sleek dark obsidian cyber-screening cinema podcast studio (1080x700 widescreen). "
+        "Sculpted dark matte-graphite hexagonal 3D acoustic wall panels, subtle blurred electric cyan and crimson architectural LED accent ribs "
+        "receding in dramatic perspective, dark metallic studio console monitor glow softly out of focus on the far right, moody volumetric depth of field. "
+        "Keep center-left cleanly shadowed behind where the host sits; low moody luminance — NEVER flat vertical stripes, NO characters, NO cats, NO desk."
     ),
     "emotional_drama": (
-        "3D Pixar animated film dark intimate late-night cinema-commentary booth background (1080x700 widescreen). "
-        "Deep midnight charcoal-navy velvet acoustic drapery and dark wood slats in soft shadow (significantly darker than a movie screen), "
-        "one tiny dim warm golden practical tungsten edge highlight far right. "
-        "Empty dark shadowed center-left space where a bright ginger host sits. "
-        "STRICTLY dark low-key lighting. NO bright walls, NO grid tiles, NO floating circles, "
-        "NO desk, NO characters, NO cats, NO text, shallow depth of field."
+        "3D Pixar and DreamWorks animated film render of an intimate dark mahogany private movie-screening podcast booth (1080x700 widescreen). "
+        "Warm golden hanging Edison tungsten filament bulb bokeh at varying depths, plush midnight-navy velvet cinema curtains along the edges, "
+        "a cozy dark mahogany bookshelf and vintage 35mm cinema film-reel canisters softly blurred in deep shadow on the far right, warm intimate rim lighting. "
+        "Keep center-left cleanly shadowed behind where the host sits; low moody luminance — NEVER flat vertical stripes, NO characters, NO cats, NO desk."
     ),
 }
 
@@ -511,17 +506,28 @@ def _generate_valid_sprite(
     raise RuntimeError(f"Sprite '{label}' failed chroma-key validation (fg_ratio={fg_ratio:.3f}).")
 
 
-def _run_blender_3d_fallback(sprites_dir: Path, booths_dir: Path, samples: int = 28) -> None:
-    """Render full 32-sprite Kiko 2.0 + 4 dark 1080x700 booth pack in headless Blender Cycles."""
+def _run_blender_3d_fallback(
+    sprites_dir: Path,
+    booths_dir: Path,
+    samples: int = 28,
+    *,
+    booths_only: bool = False,
+) -> None:
+    """Render Kiko 2.0 sprites and/or 4 Studio 2.0 dark 1080x700 booths in headless Blender Cycles."""
     blender_bin = shutil.which("blender")
     if not blender_bin:
         raise RuntimeError(
             "All Gemini image models returned 0 quota / 404 AND 'blender' is not installed for 3D fallback."
         )
     script_path = Path(__file__).resolve().parent / "render_kiko_blender_3d.py"
+    target_desc = (
+        "4 Studio 2.0 dark 1080x700 cinema booths (preserving existing sprites)"
+        if booths_only
+        else "true 3D Pixar-style Kiko 2.0 10-pose pack + 4 Studio 2.0 dark 1080x700 booths"
+    )
     log.warning(
-        "Gemini image generation quota unavailable across configured keys -> "
-        "rendering true 3D Pixar-style Kiko 2.0 10-pose pack + 4 dark 1080x700 booths via headless Blender Cycles (%s)...",
+        "Gemini image generation quota unavailable across configured keys -> rendering %s via headless Blender Cycles (%s)...",
+        target_desc,
         blender_bin,
     )
     cmd = [
@@ -539,6 +545,8 @@ def _run_blender_3d_fallback(sprites_dir: Path, booths_dir: Path, samples: int =
         "--samples",
         str(samples),
     ]
+    if booths_only:
+        cmd.append("--booths-only")
     subprocess.run(cmd, check=True)
 
 
@@ -556,7 +564,7 @@ def _build_preview_sheet(sprites_dir: Path, booths_dir: Path, out_jpg: Path) -> 
 
     sheet = Image.new("RGB", (total_w, total_h), (14, 16, 22))
     draw = ImageDraw.Draw(sheet)
-    draw.text((16, 10), f"KIKO 2.0 3D ASSET PACK ({len(sprite_files)} sprites + {len(booth_files)} dark 1080x700 booths)", fill=(255, 216, 77))
+    draw.text((16, 10), f"KIKO 2.0 3D ASSET PACK ({len(sprite_files)} sprites + {len(booth_files)} Studio 2.0 1080x700 booths)", fill=(255, 216, 77))
 
     for idx, sp in enumerate(sprite_files):
         r, c = divmod(idx, cols)
@@ -594,11 +602,20 @@ def _needs_regen(path: Path, expected_size: tuple[int, int], force: bool) -> boo
         return True
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate 3D Pixar-style Kiko 2.0 sprites & dark 1080x700 booths.")
-    parser.add_argument("--force", action="store_true", help="Regenerate all sprites and booths even if present.")
-    parser.add_argument("--blender-samples", type=int, default=26, help="Cycles samples if Blender 3D renderer runs.")
-    args = parser.parse_args()
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate 3D Pixar-style Kiko 2.0 sprites & Studio 2.0 dark 1080x700 booths.")
+    parser.add_argument("--force", action="store_true", help="Regenerate targeted assets even if already present.")
+    parser.add_argument(
+        "--booths-only",
+        action="store_true",
+        help="Regenerate ONLY the 4 Studio 2.0 booths (1080x700) and preview sheet without touching Kiko 2.0 sprites.",
+    )
+    parser.add_argument("--blender-samples", type=int, default=32, help="Cycles samples if Blender 3D renderer runs.")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
 
     keys: list[tuple[str, str]] = []
     for env_name in ("GEMINI_API_KEY", "GEMINI_API_KEY1"):
@@ -632,114 +649,117 @@ def main() -> None:
         if not clients:
             raise RuntimeError("No GEMINI_API_KEY configured.")
 
-        if _needs_regen(master_path, (SPRITE_SIZE, SPRITE_SIZE), args.force) or not master_raw_cache.exists():
-            log.info("Generating Master 3D Pixar Kiko 2.0 portrait (neutral_closed) via Gemini...")
-            master_img, master_raw_bytes = _generate_valid_sprite(
-                clients,
-                MASTER_PORTRAIT_PROMPT,
-                gemini_models=gemini_models,
-                imagen_models=imagen_models,
-                dead_pairs=dead_pairs,
-                ref_png_bytes=None,
-                label="neutral_closed",
-            )
-            master_img.save(master_path, format="PNG")
-            master_raw_cache.write_bytes(master_raw_bytes)
-            time.sleep(1.5)
+        if args.booths_only:
+            log.info("--booths-only enabled: keeping existing Kiko 2.0 sprites untouched and regenerating 4 Studio 2.0 booths.")
         else:
-            master_raw_bytes = master_raw_cache.read_bytes()
-            log.info("Reusing existing 640x640 master sprite %s", master_path)
-
-        # 2. Generate all 10 emotions x closed/open consistently from Master Reference
-        for emotion in EMOTIONS:
-            for mouth in ("closed", "open"):
-                if emotion == "neutral" and mouth == "closed":
-                    continue
-                out_path = SPRITES_DIR / f"{emotion}_{mouth}.png"
-                if not _needs_regen(out_path, (SPRITE_SIZE, SPRITE_SIZE), args.force):
-                    log.info("Skipping existing 640x640 sprite %s", out_path.name)
-                    continue
-                edit_prompt = (
-                    "Using this EXACT same 3D Pixar-style ginger-amber tabby cat character Kiko 2.0 from the reference image, "
-                    "preserve the IDENTICAL camera distance, head scale, shoulder position, ginger-and-cream tabby fur pattern, "
-                    "messy ginger hair tuft between ears, dark charcoal streetwear hoodie with cyan/gold drawcord tips, "
-                    "matte-black over-ear headphones with cyan LED rings, black boom microphone, studio lighting, and "
-                    "100% solid flat shadowless pure chroma-key green (#00FF00) background. "
-                    f"Modify ONLY Kiko's facial expression, head tilt, fluffy cat paw pose, and mouth to match:\n"
-                    f"- Expression & Pose: {EMOTION_DIRECTIONS[emotion]}.\n"
-                    f"- Mouth: {MOUTH_DIRECTIONS[mouth]}.\n"
-                    "Keep clean fur silhouette against pure flat #00FF00 green with NO desk, NO props, NO text."
-                )
-                spr_img, _ = _generate_valid_sprite(
+            if _needs_regen(master_path, (SPRITE_SIZE, SPRITE_SIZE), args.force) or not master_raw_cache.exists():
+                log.info("Generating Master 3D Pixar Kiko 2.0 portrait (neutral_closed) via Gemini...")
+                master_img, master_raw_bytes = _generate_valid_sprite(
                     clients,
-                    edit_prompt,
+                    MASTER_PORTRAIT_PROMPT,
+                    gemini_models=gemini_models,
+                    imagen_models=imagen_models,
+                    dead_pairs=dead_pairs,
+                    ref_png_bytes=None,
+                    label="neutral_closed",
+                )
+                master_img.save(master_path, format="PNG")
+                master_raw_cache.write_bytes(master_raw_bytes)
+                time.sleep(1.5)
+            else:
+                master_raw_bytes = master_raw_cache.read_bytes()
+                log.info("Reusing existing 640x640 master sprite %s", master_path)
+
+            # 2. Generate all 10 emotions x closed/open consistently from Master Reference
+            for emotion in EMOTIONS:
+                for mouth in ("closed", "open"):
+                    if emotion == "neutral" and mouth == "closed":
+                        continue
+                    out_path = SPRITES_DIR / f"{emotion}_{mouth}.png"
+                    if not _needs_regen(out_path, (SPRITE_SIZE, SPRITE_SIZE), args.force):
+                        log.info("Skipping existing 640x640 sprite %s", out_path.name)
+                        continue
+                    edit_prompt = (
+                        "Using this EXACT same 3D Pixar-style ginger-amber tabby cat character Kiko 2.0 from the reference image, "
+                        "preserve the IDENTICAL camera distance, head scale, shoulder position, ginger-and-cream tabby fur pattern, "
+                        "messy ginger hair tuft between ears, dark charcoal streetwear hoodie with cyan/gold drawcord tips, "
+                        "matte-black over-ear headphones with cyan LED rings, black boom microphone, studio lighting, and "
+                        "100% solid flat shadowless pure chroma-key green (#00FF00) background. "
+                        f"Modify ONLY Kiko's facial expression, head tilt, fluffy cat paw pose, and mouth to match:\n"
+                        f"- Expression & Pose: {EMOTION_DIRECTIONS[emotion]}.\n"
+                        f"- Mouth: {MOUTH_DIRECTIONS[mouth]}.\n"
+                        "Keep clean fur silhouette against pure flat #00FF00 green with NO desk, NO props, NO text."
+                    )
+                    spr_img, _ = _generate_valid_sprite(
+                        clients,
+                        edit_prompt,
+                        gemini_models=gemini_models,
+                        imagen_models=imagen_models,
+                        dead_pairs=dead_pairs,
+                        ref_png_bytes=master_raw_bytes,
+                        label=f"{emotion}_{mouth}",
+                    )
+                    spr_img.save(out_path, format="PNG")
+                    time.sleep(1.5)
+
+            # 3. Generate natural blink sprite (saved as both neutral_blink.png and blink.png)
+            blink_path = SPRITES_DIR / "blink.png"
+            neutral_blink_path = SPRITES_DIR / "neutral_blink.png"
+            if _needs_regen(neutral_blink_path, (SPRITE_SIZE, SPRITE_SIZE), args.force) or _needs_regen(
+                blink_path, (SPRITE_SIZE, SPRITE_SIZE), args.force
+            ):
+                blink_prompt = (
+                    "Using this EXACT same 3D Pixar-style ginger tabby cat Kiko 2.0 from the reference image, keep the IDENTICAL "
+                    "pose, head position, dark charcoal hoodie, fur markings, headphones, boom mic, lighting, and solid flat #00FF00 green background. "
+                    "Change ONLY the eyes so BOTH eyes are softly gently closed in a natural mid-blink with soft curved dark lashes, "
+                    "and keep the relaxed friendly closed cat smile."
+                )
+                blink_img, _ = _generate_valid_sprite(
+                    clients,
+                    blink_prompt,
                     gemini_models=gemini_models,
                     imagen_models=imagen_models,
                     dead_pairs=dead_pairs,
                     ref_png_bytes=master_raw_bytes,
-                    label=f"{emotion}_{mouth}",
+                    label="neutral_blink",
                 )
-                spr_img.save(out_path, format="PNG")
+                blink_img.save(neutral_blink_path, format="PNG")
+                blink_img.save(blink_path, format="PNG")
                 time.sleep(1.5)
 
-        # 3. Generate natural blink sprite (saved as both neutral_blink.png and blink.png)
-        blink_path = SPRITES_DIR / "blink.png"
-        neutral_blink_path = SPRITES_DIR / "neutral_blink.png"
-        if _needs_regen(neutral_blink_path, (SPRITE_SIZE, SPRITE_SIZE), args.force) or _needs_regen(
-            blink_path, (SPRITE_SIZE, SPRITE_SIZE), args.force
-        ):
-            blink_prompt = (
-                "Using this EXACT same 3D Pixar-style ginger tabby cat Kiko 2.0 from the reference image, keep the IDENTICAL "
-                "pose, head position, dark charcoal hoodie, fur markings, headphones, boom mic, lighting, and solid flat #00FF00 green background. "
-                "Change ONLY the eyes so BOTH eyes are softly gently closed in a natural mid-blink with soft curved dark lashes, "
-                "and keep the relaxed friendly closed cat smile."
-            )
-            blink_img, _ = _generate_valid_sprite(
-                clients,
-                blink_prompt,
-                gemini_models=gemini_models,
-                imagen_models=imagen_models,
-                dead_pairs=dead_pairs,
-                ref_png_bytes=master_raw_bytes,
-                label="neutral_blink",
-            )
-            blink_img.save(neutral_blink_path, format="PNG")
-            blink_img.save(blink_path, format="PNG")
-            time.sleep(1.5)
+            # 4. Generate half-open talking mouth sprites for all 10 emotions
+            for emotion in EMOTIONS:
+                half_path = SPRITES_DIR / f"{emotion}_half.png"
+                if not _needs_regen(half_path, (SPRITE_SIZE, SPRITE_SIZE), args.force):
+                    continue
+                closed_p = SPRITES_DIR / f"{emotion}_closed.png"
+                open_p = SPRITES_DIR / f"{emotion}_open.png"
+                try:
+                    half_prompt = (
+                        "Using this EXACT same 3D Pixar-style ginger tabby cat Kiko 2.0 from the reference image, keep the IDENTICAL "
+                        "camera framing, head position, dark charcoal hoodie, fur markings, headphones, boom mic, lighting, and solid flat #00FF00 green background. "
+                        f"Match this expression & pose: {EMOTION_DIRECTIONS[emotion]}. "
+                        f"Mouth shape: {MOUTH_DIRECTIONS['half']}. "
+                        "Keep clean silhouette on pure flat #00FF00 green with NO text or props."
+                    )
+                    half_img, _ = _generate_valid_sprite(
+                        clients,
+                        half_prompt,
+                        gemini_models=gemini_models,
+                        imagen_models=imagen_models,
+                        dead_pairs=dead_pairs,
+                        ref_png_bytes=master_raw_bytes,
+                        label=f"{emotion}_half",
+                    )
+                    half_img.save(half_path, format="PNG")
+                    time.sleep(1.2)
+                except Exception as exc:
+                    log.warning("%s_half Gemini generation fell back to smooth blend (%s)", emotion, exc)
+                    c_im = Image.open(closed_p).convert("RGBA")
+                    o_im = Image.open(open_p).convert("RGBA")
+                    Image.blend(c_im, o_im, 0.5).save(half_path, format="PNG")
 
-        # 4. Generate half-open talking mouth sprites for all 10 emotions
-        for emotion in EMOTIONS:
-            half_path = SPRITES_DIR / f"{emotion}_half.png"
-            if not _needs_regen(half_path, (SPRITE_SIZE, SPRITE_SIZE), args.force):
-                continue
-            closed_p = SPRITES_DIR / f"{emotion}_closed.png"
-            open_p = SPRITES_DIR / f"{emotion}_open.png"
-            try:
-                half_prompt = (
-                    "Using this EXACT same 3D Pixar-style ginger tabby cat Kiko 2.0 from the reference image, keep the IDENTICAL "
-                    "camera framing, head position, dark charcoal hoodie, fur markings, headphones, boom mic, lighting, and solid flat #00FF00 green background. "
-                    f"Match this expression & pose: {EMOTION_DIRECTIONS[emotion]}. "
-                    f"Mouth shape: {MOUTH_DIRECTIONS['half']}. "
-                    "Keep clean silhouette on pure flat #00FF00 green with NO text or props."
-                )
-                half_img, _ = _generate_valid_sprite(
-                    clients,
-                    half_prompt,
-                    gemini_models=gemini_models,
-                    imagen_models=imagen_models,
-                    dead_pairs=dead_pairs,
-                    ref_png_bytes=master_raw_bytes,
-                    label=f"{emotion}_half",
-                )
-                half_img.save(half_path, format="PNG")
-                time.sleep(1.2)
-            except Exception as exc:
-                log.warning("%s_half Gemini generation fell back to smooth blend (%s)", emotion, exc)
-                c_im = Image.open(closed_p).convert("RGBA")
-                o_im = Image.open(open_p).convert("RGBA")
-                Image.blend(c_im, o_im, 0.5).save(half_path, format="PNG")
-
-        # 5. Generate 4 dark moody 3D cinema commentary booths (1080x700)
+        # 5. Generate 4 dark moody Studio 2.0 3D cinema commentary booths (1080x700)
         for genre, b_prompt in BOOTH_PROMPTS.items():
             b_path = BOOTHS_DIR / f"{genre}.png"
             if not _needs_regen(b_path, BOOTH_SIZE, args.force):
@@ -760,7 +780,12 @@ def main() -> None:
             time.sleep(1.5)
     except Exception as gemini_exc:
         log.warning("Tier-1 Gemini image pipeline unavailable: %s", gemini_exc)
-        _run_blender_3d_fallback(SPRITES_DIR, BOOTHS_DIR, samples=args.blender_samples)
+        _run_blender_3d_fallback(
+            SPRITES_DIR,
+            BOOTHS_DIR,
+            samples=args.blender_samples,
+            booths_only=args.booths_only,
+        )
         used_blender_fallback = True
 
     # 6. Build visual verification sheet & verify exact asset counts

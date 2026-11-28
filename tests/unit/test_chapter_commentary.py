@@ -272,8 +272,9 @@ def test_movie_stage_filter_16_9_and_cinemascope() -> None:
     lay_16 = chapter_composer.compute_vertical_layout(1920, 1080)
     assert lay_16["divider_y"] == 1220
     assert lay_16["booth_h"] == 700
-    assert lay_16["host_overlay_y"] == 1170
-    assert lay_16["host_overlay_h"] == 750
+    assert lay_16["popout_headroom"] == 110
+    assert lay_16["host_overlay_y"] == 1110
+    assert lay_16["host_overlay_h"] == 810
     assert lay_16["movie_y"] >= 200 and lay_16["movie_y"] + lay_16["movie_h"] <= 1050
 
     lay_scope = chapter_composer.compute_vertical_layout(2048, 858)
@@ -296,7 +297,7 @@ def test_movie_stage_filter_16_9_and_cinemascope() -> None:
     assert "crop=1080:1220,boxblur=24:6" in fc
     assert "[mc_rgba][mc_mask]alphamerge=shortest=1[mov_feathered]" in fc
     assert "[host_rgb][host_a]alphamerge=shortest=1[host_rgba]" in fc
-    assert "overlay=0:1170:shortest=1,ass='cap.ass'[out]" in fc
+    assert "overlay=0:1110:shortest=1,ass='cap.ass'[out]" in fc
 
 
 def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
@@ -304,10 +305,19 @@ def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
     script = chapter_commentator.generate_chapter_commentary(
         tmp_path / "sheet.jpg", ch, "Sprite Fright", {}, mock_llm=True
     )
+    # Place 6 cues cleanly with <=14s silent gaps and >=0.5s CTA tail pad
+    step = 80.0 / max(1, len(script.cues))
     timings = [
-        {"start_sec": c.start_sec, "end_sec": c.start_sec + 3.0, "emotion": c.emotion}
-        for c in script.cues
+        {
+            "start_sec": round(idx * step, 2),
+            "end_sec": round(min(82.8, idx * step + 3.0), 2),
+            "emotion": c.emotion,
+            "raw_drift_sec": 0.4,
+        }
+        for idx, c in enumerate(script.cues)
     ]
+    timings[-1]["start_sec"] = 79.8
+    timings[-1]["end_sec"] = 82.8
     probe_ok = {
         "streams": [
             {
@@ -317,7 +327,13 @@ def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
             {"codec_type": "audio", "duration": "84.0"},
         ]
     }
-    exp_meta = {"active_commentary_sec": 39.0, "commentary_share": 0.464, "freeze_count": 2}
+    exp_meta = {
+        "active_commentary_sec": 39.0,
+        "commentary_share": 0.464,
+        "freeze_count": 2,
+        "max_raw_drift_sec": 0.4,
+        "max_silent_gap_sec": 10.5,
+    }
     with (
         patch("pipeline.ffutil.probe", return_value=probe_ok),
         patch("pipeline.qa_gate._measure_lufs", return_value=-14.1),
@@ -327,7 +343,9 @@ def test_chapter_qa_gate_passes_valid_and_rejects_bad(tmp_path: Path) -> None:
             tmp_path / "final.mp4", script, timings, exp_meta, tmp_path, {}, strict=True, mock_llm=False
         )
         assert rep["passed"] is True
-        assert rep["metrics"]["cta_end_padding_sec"] > 0.20
+        assert rep["metrics"]["cta_end_padding_sec"] > 0.35
+        assert rep["metrics"]["max_raw_drift_sec"] <= 3.0
+        assert rep["metrics"]["max_silent_gap_sec"] <= 16.0
         assert (tmp_path / "qa_report.json").exists()
 
         # Inject placeholder text -> strict QA gate must exit code 7
@@ -343,7 +361,7 @@ def test_auto_bleep_profanity_preserves_length_and_bleeps_exact_span(tmp_path: P
     import wave
 
     sr = 48000
-    n_frames = sr * 2  # 2.0s stereo WAV
+    n_frames = sr * 3  # 3.0s stereo WAV
     src_wav = tmp_path / "movie.wav"
     silence = np.zeros((n_frames, 2), dtype=np.int16)
     with wave.open(str(src_wav), "wb") as wf:
@@ -355,25 +373,30 @@ def test_auto_bleep_profanity_preserves_length_and_bleeps_exact_span(tmp_path: P
     words = [
         {"word": "shiitake", "start": 0.2, "end": 0.55},  # Must NOT false-positive on "shit"!
         {"word": "bitches!", "start": 1.0, "end": 1.4},
+        {"word": "bastards,", "start": 2.0, "end": 2.35},
     ]
     out_wav = tmp_path / "movie_bleeped.wav"
     _, bleeped = chapter_composer.auto_bleep_profanity(src_wav, words, out_wav)
 
-    assert len(bleeped) == 1
+    assert len(bleeped) == 2
     assert bleeped[0]["word"] == "bitches!"
-    # Surgical timing [w.start + 0.03, w.end + 0.06]
-    assert bleeped[0]["start_sec"] == 1.03
-    assert bleeped[0]["end_sec"] == 1.46
+    # Surgical timing [w.start + 0.08, max(t_start + 0.12, w.end + 0.10)]
+    assert bleeped[0]["start_sec"] == 1.08
+    assert bleeped[0]["end_sec"] == 1.50
+    assert bleeped[1]["word"] == "bastards,"
+    assert bleeped[1]["start_sec"] == 2.08
+    assert bleeped[1]["end_sec"] == 2.45
     with wave.open(str(out_wav), "rb") as wf:
         assert wf.getnframes() == n_frames
         assert wf.getnchannels() == 2
         assert wf.getframerate() == sr
         pcm = np.frombuffer(wf.readframes(n_frames), dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
 
-    # Non-profanity and pre-word region stay silent; surgical profanity region carries strong 1000 Hz bleep
+    # Non-profanity and pre-word region stay silent; surgical profanity regions carry strong 1000 Hz bleep
     assert float(np.sqrt(np.mean(pcm[int(0.2 * sr) : int(0.55 * sr)] ** 2))) < 1e-5
-    assert float(np.sqrt(np.mean(pcm[int(0.97 * sr) : int(1.02 * sr)] ** 2))) < 1e-5
-    assert float(np.sqrt(np.mean(pcm[int(1.06 * sr) : int(1.43 * sr)] ** 2))) > 0.10
+    assert float(np.sqrt(np.mean(pcm[int(1.00 * sr) : int(1.07 * sr)] ** 2))) < 1e-5
+    assert float(np.sqrt(np.mean(pcm[int(1.12 * sr) : int(1.46 * sr)] ** 2))) > 0.10
+    assert float(np.sqrt(np.mean(pcm[int(2.12 * sr) : int(2.42 * sr)] ** 2))) > 0.10
 
 
 def test_shift_words_for_freezes() -> None:
@@ -415,10 +438,10 @@ def test_dialogue_collision_resolver_and_exact_end_cta() -> None:
             ),
         ],
     )
-    busy = [(15.0, 22.0), (73.0, 79.4)]
+    busy = [(15.0, 17.5), (73.0, 79.4)]
     open_gaps = [
         {"start_sec": 0.0, "end_sec": 15.0, "duration_sec": 15.0},
-        {"start_sec": 22.0, "end_sec": 73.0, "duration_sec": 51.0},
+        {"start_sec": 17.5, "end_sec": 73.0, "duration_sec": 55.5},
     ]
     resolved = chapter_commentator.resolve_dialogue_collisions_and_cta(
         script,
@@ -429,8 +452,9 @@ def test_dialogue_collision_resolver_and_exact_end_cta() -> None:
         total_parts=3,
         last_movie_word_end=79.65,
     )
-    # Cue 2 either moved cleanly outside [15, 22] or promoted to freeze_frame=True
+    # Cue 2 either moved cleanly within +-1.5s or promoted to bounded post-line freeze (<= 16.0 + 2.2s)
     c2 = resolved.cues[1]
+    assert abs(c2.start_sec - 16.0) <= 2.2
     assert c2.freeze_frame or chapter_commentator.compute_busy_overlap(c2.start_sec, c2.start_sec + 2.5, busy) <= 0.35
     # Final CTA anchored strictly AFTER final spoken movie word (max(79.88, 79.65 + 0.30) = 79.95)
     last = resolved.cues[-1]
@@ -462,18 +486,19 @@ def test_clean_1word_pop_captions_strip_periods_and_commas(tmp_path: Path) -> No
     assert "WOODS," not in ass_text
     assert "WE LEFT" not in ass_text
     assert "THE GREEN" not in ass_text
-    # Reconciled 63.5/36.5 caption band: 90pt font, Alignment=2, MarginV=755 (y=1065..1170)
+    # Studio 2.0 63.5/36.5 caption band: 90pt font, Alignment=2, MarginV=775 (y=1045..1145)
     assert ",90," in ass_text
-    assert ",2,40,40,755,1" in ass_text
+    assert ",2,40,40,775,1" in ass_text
 
 
 def test_sprite_normalization_and_63_5_36_5_layout() -> None:
-    # Reconciled 63.5/36.5 full-bleed layout with 50px pop-out headroom
+    # Studio 2.0 63.5/36.5 full-bleed layout with 110px transparent pop-out headroom
     lay = chapter_composer.compute_vertical_layout(1920, 804)
     assert lay["divider_y"] == 1220
     assert lay["booth_h"] == 700
-    assert lay["host_overlay_y"] == 1170
-    assert lay["host_overlay_h"] == 750
+    assert lay["popout_headroom"] == 110
+    assert lay["host_overlay_y"] == 1110
+    assert lay["host_overlay_h"] == 810
     assert lay["movie_y"] >= 200 and lay["movie_y"] + lay["movie_h"] <= 1050
 
     # Chest/shoulder anchor normalization aligns torso cleanly WITHOUT squishing raised paws
@@ -487,12 +512,12 @@ def test_sprite_normalization_and_63_5_36_5_layout() -> None:
     d_sh.ellipse([480, 40, 570, 160], fill=(230, 140, 60, 255))
 
     norm = host_animator.normalize_sprites_to_reference(
-        {"neutral_closed": ref, "hyped_open": shifted}, target_size=460
+        {"neutral_closed": ref, "hyped_open": shifted}, target_size=415
     )
     bb_ref = host_animator._opaque_bbox(norm["neutral_closed"])
     bb_hy = host_animator._opaque_bbox(norm["hyped_open"])
     assert bb_ref is not None and bb_hy is not None
-    assert bb_ref[3] == 460 and bb_hy[3] == 460
+    assert bb_ref[3] == 415 and bb_hy[3] == 415
 
 
 def test_hardened_chapter_qa_gate_catches_new_failures(tmp_path: Path) -> None:
@@ -501,7 +526,14 @@ def test_hardened_chapter_qa_gate_catches_new_failures(tmp_path: Path) -> None:
         tmp_path / "sheet.jpg", ch, "Sprite Fright", {}, mock_llm=True
     )
     timings = [
-        {"start_sec": c.start_sec, "end_sec": min(75.0, c.start_sec + 3.0), "emotion": c.emotion, "dialogue_overlap_sec": 0.72, "freeze_frame": False}
+        {
+            "start_sec": c.start_sec,
+            "end_sec": min(75.0, c.start_sec + 3.0),
+            "emotion": c.emotion,
+            "dialogue_overlap_sec": 0.72,
+            "raw_drift_sec": 4.2,
+            "freeze_frame": False,
+        }
         for c in script.cues
     ]
     bad_ass = tmp_path / "bad.ass"
@@ -516,7 +548,14 @@ def test_hardened_chapter_qa_gate_catches_new_failures(tmp_path: Path) -> None:
             {"codec_type": "audio", "duration": "84.0"},
         ]
     }
-    exp_meta = {"active_commentary_sec": 39.0, "commentary_share": 0.464, "freeze_count": 1, "max_dialogue_overlap_sec": 0.72}
+    exp_meta = {
+        "active_commentary_sec": 39.0,
+        "commentary_share": 0.464,
+        "freeze_count": 1,
+        "max_dialogue_overlap_sec": 0.72,
+        "max_raw_drift_sec": 4.2,
+        "max_silent_gap_sec": 19.5,
+    }
     with (
         patch("pipeline.ffutil.probe", return_value=probe_ok),
         patch("pipeline.qa_gate._measure_lufs", return_value=-14.1),
@@ -541,19 +580,23 @@ def test_hardened_chapter_qa_gate_catches_new_failures(tmp_path: Path) -> None:
         assert "busy_dialogue" in joined
         assert "ending cta" in joined
         assert "trailing '.' or ','" in joined
+        assert "raw cue timing drift" in joined
+        assert "silent commentary gap" in joined
 
 
 def test_qa_gate_hard_fails_on_chopped_ending_cta(tmp_path: Path) -> None:
-    """QA gate MUST hard fail if last_cue.end_sec > final_video_duration - 0.20."""
+    """QA gate MUST hard fail if last_cue.end_sec > final_video_duration - 0.35."""
     ch = ChapterSlice(part_number=1, total_parts=3, start_sec=0.0, end_sec=80.0, duration_sec=80.0)
     script = chapter_commentator.generate_chapter_commentary(
         tmp_path / "sheet.jpg", ch, "Sprite Fright", {}, mock_llm=True
     )
+    step = 80.0 / max(1, len(script.cues))
     timings = [
-        {"start_sec": c.start_sec, "end_sec": min(83.92, c.start_sec + 4.1), "emotion": c.emotion}
-        for c in script.cues
+        {"start_sec": round(i * step, 2), "end_sec": round(min(83.75, i * step + 3.0), 2), "emotion": c.emotion}
+        for i, c in enumerate(script.cues)
     ]
-    timings[-1]["end_sec"] = 83.92  # Only 0.08s before 84.0s EOF -> CHOPPED!
+    timings[-1]["start_sec"] = 80.5
+    timings[-1]["end_sec"] = 83.75  # Only 0.25s before 84.0s EOF (< 0.35s) -> CHOPPED!
     probe_ok = {
         "streams": [
             {
@@ -598,7 +641,7 @@ def test_kiko_v2_ten_emotions_prosody_and_reactive_rig() -> None:
     assert chapter_commentator.get_emotion_prosody("disgusted") == ("+6%", "-4Hz")
     assert chapter_commentator.get_emotion_prosody("suspicious") == ("+5%", "-3Hz")
 
-    # Reactive rig curves & stuck-facepalm auto-release (>2.2s silent pause)
+    # Reactive rig curves & stuck-facepalm auto-release (>2.2s) + >4.0s attentive watch cycle
     assert len(host_animator.ELASTIC_SNAP_SCALE_Y) == 6
     assert max(host_animator.ELASTIC_SNAP_SCALE_Y) == pytest.approx(1.09)
     assert host_animator.get_target_camera_zoom("neutral") == 1.00
@@ -609,12 +652,18 @@ def test_kiko_v2_ten_emotions_prosody_and_reactive_rig() -> None:
 
     cues = [
         {"start_sec": 0.0, "end_sec": 2.0, "emotion": "facepalm", "pause_emotion": "facepalm"},
-        {"start_sec": 8.0, "end_sec": 10.0, "emotion": "shocked", "pause_emotion": "neutral"},
+        {"start_sec": 8.0, "end_sec": 10.0, "emotion": "shocked", "pause_emotion": "laughing"},
     ]
     em_early, spk_early, _ = host_animator.resolve_frame_emotion_state(3.5, cues)
     assert em_early == "facepalm" and not spk_early
     em_late, spk_late, _ = host_animator.resolve_frame_emotion_state(4.8, cues)
     assert em_late == "shocked" and not spk_late  # Auto-released after >2.2s!
+
+    # After >4.0s of silence following a laughing pause_emotion, Kiko cycles out of grinning into attentive watch!
+    em_smile_hold, _, _ = host_animator.resolve_frame_emotion_state(12.5, cues)
+    assert em_smile_hold == "laughing"
+    em_watch, _, _ = host_animator.resolve_frame_emotion_state(14.5, cues)
+    assert em_watch in ("suspicious", "shocked", "neutral")
 
 
 def test_gemini_proxy_burned_in_mmss_timecode() -> None:
@@ -627,7 +676,7 @@ def test_gemini_proxy_burned_in_mmss_timecode() -> None:
 
 
 def test_freeze_cap_prevents_overfreezing_under_dense_dialogue(tmp_path: Path) -> None:
-    """Even under heavy dialogue density, total freezes stay <=4 and max overlap stays <=0.45s."""
+    """Even under heavy dialogue density, total freezes stay <=4, drift <=2.5s, and max overlap <=0.45s."""
     cues = [
         CommentaryCue(
             cue_id=i + 1,
@@ -660,13 +709,14 @@ def test_freeze_cap_prevents_overfreezing_under_dense_dialogue(tmp_path: Path) -
         resolved, 72.0, tmp_path, {}, mock_tts=True, busy_intervals=busy
     )
     exp = json.loads((tmp_path / "03_timeline_expansion.json").read_text(encoding="utf-8"))
-    assert exp["freeze_count"] <= 6
+    assert exp["freeze_count"] <= 4
     assert exp["max_dialogue_overlap_sec"] <= 0.45
-    assert exp["cta_end_padding_sec"] >= 0.30
+    assert exp["max_raw_drift_sec"] <= 2.5
+    assert exp["cta_end_padding_sec"] >= 0.40
 
 
 def test_long_ending_cta_never_chops_at_eof(tmp_path: Path) -> None:
-    """Even a long 5.1s ending CTA WAV must speed-fit + hold >= 0.38s before expanded EOF."""
+    """Even a long 5.1s ending CTA WAV must speed-fit + hold >= 0.42s before expanded EOF."""
     import wave
 
     script = ChapterCommentaryScript(
@@ -706,4 +756,123 @@ def test_long_ending_cta_never_chops_at_eof(tmp_path: Path) -> None:
             script, 30.0, tmp_path, {}, mock_tts=True
         )
     exp = json.loads((tmp_path / "03_timeline_expansion.json").read_text(encoding="utf-8"))
-    assert exp["cta_end_padding_sec"] >= 0.38
+    assert exp["cta_end_padding_sec"] >= 0.42
+
+
+def test_cue_cascade_hard_cap_drops_instead_of_pushing_30s_late(tmp_path: Path) -> None:
+    """A cue buried inside a 30s continuous dialogue wall MUST be dropped, NEVER pushed 30s late!"""
+    script = ChapterCommentaryScript(
+        genre="horror_comedy",
+        voice_name="en-US-ChristopherNeural",
+        voice_rate="+8%",
+        chapter_title="Sprite Fright Part 1",
+        top_headline="THEY WOKE UP THE FOREST",
+        cues=[
+            CommentaryCue(
+                cue_id=1, start_sec=0.0, max_duration_sec=2.2,
+                text="Look at this crew wandering right into the haunted woods!",
+                emphasis_word="HAUNTED", emotion="smug", pause_emotion="suspicious",
+            ),
+            CommentaryCue(
+                cue_id=2, start_sec=12.0, max_duration_sec=2.5,
+                text="He literally threw trash straight onto a glowing forest sprite!",
+                emphasis_word="TRASH", emotion="shocked", pause_emotion="shocked",
+            ),
+            CommentaryCue(
+                cue_id=3, start_sec=48.0, max_duration_sec=2.2,
+                text="Now those tiny mushrooms are forming an angry battle wall!",
+                emphasis_word="BATTLE", emotion="horrified", pause_emotion="shocked",
+            ),
+        ],
+    )
+    # Continuous dialogue from 10.0s to 44.0s -> no gap within +-1.5s and post-line is +32s away!
+    busy = [(10.0, 44.0)]
+    gaps = [
+        {"start_sec": 0.0, "end_sec": 10.0, "duration_sec": 10.0},
+        {"start_sec": 44.0, "end_sec": 60.0, "duration_sec": 16.0},
+    ]
+    resolved = chapter_commentator.resolve_dialogue_collisions_and_cta(
+        script, chapter_duration=60.0, busy_intervals=busy, open_gaps=gaps, part_number=3, total_parts=3
+    )
+    # Cue 2 (at 12.0s) MUST be dropped cleanly instead of pushed to 44s!
+    texts = [c.text for c in resolved.cues]
+    assert not any("threw trash" in t for t in texts)
+    assert len(resolved.cues) == 2
+
+    # Also test runtime drift guard directly during synthesize_timed_commentary
+    chapter_commentator.synthesize_timed_commentary(
+        script, 60.0, tmp_path, {}, mock_tts=True, busy_intervals=busy
+    )
+    timings = json.loads((tmp_path / "03_cue_timings.json").read_text(encoding="utf-8"))
+    exp = json.loads((tmp_path / "03_timeline_expansion.json").read_text(encoding="utf-8"))
+    assert exp["max_raw_drift_sec"] <= 2.5
+    assert all(float(t["raw_drift_sec"]) <= 2.5 for t in timings)
+    assert not any("threw trash" in t["text"] for t in timings)
+
+
+def test_paw_safe_draw_y_guarantees_8px_top_margin_at_max_zoom_snap() -> None:
+    """Even at 1.14x zoom + 1.09x snap peak on a raised-paw sprite, topmost opaque pixel stays >= 8px."""
+    anchor_bottom_y = 445 + int(415 * 0.145)  # 505
+    max_draw_h = round(415 * 1.14 * 1.09)  # 516
+    for top_pad in (0.0, 0.04, 0.10):
+        y0 = host_animator.compute_paw_safe_draw_y(
+            anchor_bottom_y, max_draw_h, dy_phys=-12.0, top_pad_ratio=top_pad, min_top_margin_px=8
+        )
+        topmost_px = y0 + int(top_pad * max_draw_h)
+        assert topmost_px >= 8
+
+
+def test_part3_ending_coverage_guard_enforces_final_8_percent() -> None:
+    """sanitize_three_act_plan MUST repair a Part 3 that ends prematurely before the final 8%."""
+    raw = ThreeActSeriesPlan(
+        base_slug="sprite_fright",
+        work_title="Sprite Fright",
+        genre="horror_comedy",
+        total_parts=3,
+        parts=[
+            ActChapterPlan(
+                part_number=1, total_parts=3, top_headline="THEY WOKE UP THE FOREST",
+                act_goal="Act 1", segments=[SceneSegment(start_sec=12.0, end_sec=95.0, why_kept="Setup")],
+                cliffhanger_summary="First shock turn.",
+            ),
+            ActChapterPlan(
+                part_number=2, total_parts=3, top_headline="THE TRAP JUST SNAPPED SHUT",
+                act_goal="Act 2", segments=[SceneSegment(start_sec=180.0, end_sec=265.0, why_kept="Escalation")],
+                cliffhanger_summary="Ambush peaks.",
+            ),
+            ActChapterPlan(
+                part_number=3, total_parts=3, top_headline="CAN ANYONE SURVIVE THIS NIGHT?",
+                act_goal="Act 3", segments=[SceneSegment(start_sec=360.0, end_sec=430.0, why_kept="Stops way too early!")],
+                cliffhanger_summary="",
+            ),
+        ],
+    )
+    clean = chapter_slicer.sanitize_three_act_plan(raw, 12.0, 570.0, 3, scene_cuts=[], dialogue_segments=[])
+    min_req = chapter_slicer.required_final_end_sec(12.0, 570.0)
+    assert clean.parts[-1].segments[-1].end_sec >= min_req
+    cov_pct = chapter_slicer.compute_ending_coverage_pct(clean.parts, 12.0, 570.0)
+    assert cov_pct >= 92.0
+
+
+def test_freeze_sfx_normalized_to_minus_8_dbfs(tmp_path: Path) -> None:
+    """Freeze record-scratch/pop SFX must hit audible -8 dBFS (~0.398 peak) without clipping."""
+    import wave
+
+    sfx_wav = tmp_path / "sfx.wav"
+    chapter_commentator._synth_freeze_sfx_track(
+        [{"expanded_start_sec": 1.0}], total_duration=3.0, out_wav=sfx_wav, sr=48000
+    )
+    with wave.open(str(sfx_wav), "rb") as wf:
+        pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    peak = float(np.max(np.abs(pcm)))
+    assert 0.36 <= peak <= 0.43
+
+
+def test_generate_host_assets_cli_booths_only_flag() -> None:
+    from scripts import generate_host_assets_ai
+
+    ns = generate_host_assets_ai.parse_args(["--booths-only", "--force"])
+    assert ns.booths_only is True
+    assert ns.force is True
+    ns_default = generate_host_assets_ai.parse_args([])
+    assert ns_default.booths_only is False

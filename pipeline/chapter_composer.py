@@ -25,6 +25,11 @@ _GENRE_ACCENTS: dict[str, tuple[int, int, int]] = {
     "emotional_drama": (255, 184, 92),
 }
 
+PROFANITY_RE = re.compile(
+    r"^(?:(?:mother)?fuck\w*|(?:bull)?shit\w*|bitch\w*|bastard\w*|asshole\w*|cunt\w*|dick\w*|whore\w*|slut\w*)$",
+    re.IGNORECASE,
+)
+
 PROFANITY_WORDS: frozenset[str] = frozenset(
     {
         "fuck",
@@ -61,16 +66,12 @@ PROFANITY_WORDS: frozenset[str] = frozenset(
     }
 )
 
-_PROFANITY_PREFIXES: tuple[str, ...] = ("fuck", "motherfuck", "bitch")
-
 
 def _is_profanity_word(word: str) -> bool:
     norm = re.sub(r"[^a-z]", "", str(word or "").lower())
     if not norm:
         return False
-    if norm in PROFANITY_WORDS:
-        return True
-    return any(norm.startswith(p) for p in _PROFANITY_PREFIXES)
+    return bool(PROFANITY_RE.match(norm) or norm in PROFANITY_WORDS)
 
 
 def shift_words_for_freezes(
@@ -102,7 +103,7 @@ def auto_bleep_profanity(
     chapter_words: list[dict[str, Any]],
     out_wav_path: Path,
 ) -> tuple[Path, list[dict[str, Any]]]:
-    """Replace matched profanity spans [w.start + 0.03, w.end + 0.06] with a clean 1000 Hz -14 dBFS bleep.
+    """Replace matched profanity spans [w.start + 0.08, max(t_start + 0.12, w.end + 0.10)] with a clean 1000 Hz -14 dBFS bleep.
 
     Preserves exact WAV sample count, sample rate, sample width, and channel count.
     """
@@ -130,11 +131,11 @@ def auto_bleep_profanity(
         raw_word = str(w.get("word", "")).strip()
         if not _is_profanity_word(raw_word):
             continue
-        # Surgical timing [w.start + 0.03, w.end + 0.06]: zero early bleep, zero tail leak
+        # Surgical timing [w.start + 0.08, max(t_start + 0.12, w.end + 0.10)]: protects prior word & seals tail
         raw_s = float(w.get("start", 0.0))
         raw_e = float(w.get("end", raw_s))
-        t_start = max(0.0, min(total_dur, raw_s + 0.03))
-        t_end = min(total_dur, max(t_start + 0.06, raw_e + 0.06))
+        t_start = max(0.0, min(total_dur, raw_s + 0.08))
+        t_end = min(total_dur, max(t_start + 0.12, raw_e + 0.10))
         s_idx = max(0, int(round(t_start * sr)))
         e_idx = min(n_frames, int(round(t_end * sr)))
         span = e_idx - s_idx
@@ -232,9 +233,9 @@ def compute_vertical_layout(active_w: int, active_h: int) -> dict[str, int]:
 
     - Upper Movie World (y=0..1220): full-bleed ambient blur, header at y=95..185, sharp movie
       centered inside y=200..1050 (<=26% crop for 2.39:1 cinemascope, <=18% for 16:9) with 18px
-      feathered top/bottom alpha edge, and 1-word pop captions at y=1065..1170 (MarginV=755).
-    - Compact Dark Booth (y=1220..1920): 1080x700 booth rendered inside a 1080x750 RGBA overlay
-      mapped to y=1170..1920 so Kiko's ears, raised paws & comic FX pop 15-30px above y=1220.
+      feathered top/bottom alpha edge, and 1-word pop captions at y=1045..1145 (MarginV=775).
+    - Compact Dark Booth (y=1220..1920): 1080x700 Studio 2.0 room rendered inside a 1080x810 RGBA overlay
+      mapped to y=1110..1920 (110px transparent headroom so raised paws/ears NEVER clip!).
     """
     aspect = active_w / max(1, active_h)
     is_cinemascope = aspect >= 2.1
@@ -248,9 +249,9 @@ def compute_vertical_layout(active_w: int, active_h: int) -> dict[str, int]:
     movie_y = (stage_top + max(0, (stage_bottom - stage_top - movie_h) // 2)) & ~1
     divider_y = 1220
     booth_h = 1920 - divider_y  # 700
-    popout_headroom = 50
-    host_overlay_y = divider_y - popout_headroom  # 1170
-    host_overlay_h = booth_h + popout_headroom  # 750
+    popout_headroom = 110
+    host_overlay_y = divider_y - popout_headroom  # 1110
+    host_overlay_h = booth_h + popout_headroom  # 810
 
     return {
         "movie_world_h": divider_y,
@@ -647,8 +648,8 @@ def build_chapter_composite_filter_complex(
     movie_h = int(layout["movie_h"])
     divider_y = int(layout["divider_y"])
     booth_h = int(layout["booth_h"])
-    host_overlay_y = int(layout.get("host_overlay_y", divider_y - 50))
-    host_overlay_h = int(layout.get("host_overlay_h", booth_h + 50))
+    host_overlay_y = int(layout.get("host_overlay_y", divider_y - 110))
+    host_overlay_h = int(layout.get("host_overlay_h", booth_h + 110))
 
     stage_filter = _build_movie_stage_filter(active_w, active_h, pre, stage_w=1080, stage_h=movie_h)
 

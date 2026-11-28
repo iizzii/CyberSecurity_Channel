@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Regenerate all 31+ Kiko 2.0 sprites and 4 dark cinema booths even if already 640x640 / 1080x700"
+        description: "Regenerate assets even if already 640x640 / 1080x700"
         required: false
         type: boolean
         default: true
+      booths_only:
+        description: "Upgrade ONLY the 4 Studio 2.0 booths (1080x700) without touching Kiko 2.0 sprites"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   generate-kiko-assets:
@@ -36,17 +41,21 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Generate 3D Pixar-style Kiko 2.0 sprites and dark cinema booths
+      - name: Generate 3D Pixar-style Kiko 2.0 sprites and Studio 2.0 booths
         env:
           FORCE_REGEN: ${{ inputs.force }}
+          BOOTHS_ONLY: ${{ inputs.booths_only }}
         run: |
-          FORCE_FLAG=""
+          EXTRA_FLAGS=""
           if [ "$FORCE_REGEN" = "true" ]; then
-            FORCE_FLAG="--force"
+            EXTRA_FLAGS="$EXTRA_FLAGS --force"
           fi
-          python scripts/generate_host_assets_ai.py $FORCE_FLAG
+          if [ "$BOOTHS_ONLY" = "true" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --booths-only"
+          fi
+          python scripts/generate_host_assets_ai.py $EXTRA_FLAGS
 
-      - name: Verify 31+ RGBA sprites (640x640) and 4 dark booths (1080x700)
+      - name: Verify 31+ RGBA sprites (640x640) and 4 Studio 2.0 booths (1080x700)
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -86,14 +95,18 @@ jobs:
           for bp in booths:
               with Image.open(bp) as im:
                   assert im.size == (1080, 700), f"{bp.name} size {im.size} != (1080, 700)"
-                  luma = float(np.array(im.convert("L"), dtype=np.float32).mean())
-                  assert luma < 95.0, f"{bp.name} too bright for dark cinema booth (mean luma={luma:.1f} >= 95)"
-                  print(f"Booth {bp.name}: {im.size}, mean_luma={luma:.1f}")
+                  arr = np.array(im.convert("RGB"), dtype=np.float32)
+                  luma = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+                  mean_l = float(luma.mean())
+                  vert_std = float(luma.mean(axis=1).std())
+                  assert mean_l < 95.0, f"{bp.name} too bright for dark cinema booth (mean luma={mean_l:.1f} >= 95)"
+                  assert vert_std > 4.0, f"{bp.name} looks like flat vertical stripes (vertical profile std={vert_std:.2f} <= 4.0)"
+                  print(f"Booth {bp.name}: {im.size}, mean_luma={mean_l:.1f}, vert_profile_std={vert_std:.1f}")
 
-          print(f"VERIFIED: {len(sprites)} Kiko 2.0 sprites (640x640 RGBA) + {len(booths)} dark booths (1080x700) + preview sheet OK.")
+          print(f"VERIFIED: {len(sprites)} Kiko 2.0 sprites (640x640 RGBA) + {len(booths)} Studio 2.0 booths (1080x700) + preview OK.")
           PY
 
-      - name: Upload Kiko 2.0 visual verification contact sheet
+      - name: Upload Kiko 2.0 + Studio 2.0 visual verification contact sheet
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -107,10 +120,11 @@ jobs:
           SPRITE_CNT=$(find assets/host/sprites -maxdepth 1 -name '*.png' | wc -l)
           BOOTH_CNT=$(find assets/host/booths -maxdepth 1 -name '*.png' | wc -l)
           {
-            echo "## 3D Pixar-Style Kiko 2.0 Host Asset Pack"
+            echo "## 3D Pixar-Style Kiko 2.0 & Studio 2.0 Host Asset Pack"
             echo ""
-            echo "- **Sprites generated (640x640 RGBA, 10 poses + blink):** ${SPRITE_CNT}"
-            echo "- **Dark compact cinema booths (1080x700):** ${BOOTH_CNT}"
+            echo "- **Booths-only mode:** \`${{ inputs.booths_only }}\`"
+            echo "- **Sprites present (640x640 RGBA, 10 poses + blink):** ${SPRITE_CNT}"
+            echo "- **Studio 2.0 cinema booths (1080x700):** ${BOOTH_CNT}"
             echo "- **Preview contact sheet artifact:** \`kiko-3d-host-preview\` (\`assets/host/host_preview_sheet.jpg\`)"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -119,4 +133,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/host/sprites/*.png assets/host/booths/*.png assets/host/host_preview_sheet.jpg
-          git diff --cached --quiet || (git commit -m "chore(assets): generate Kiko 2.0 10-pose sprite pack and dark 1080x700 booths [skip ci]" && git pull --rebase origin main && git push)
+          git diff --cached --quiet || (git commit -m "chore(assets): upgrade Studio 2.0 3D cinema podcast booths [skip ci]" && git pull --rebase origin main && git push)

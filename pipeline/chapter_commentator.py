@@ -357,7 +357,7 @@ def resolve_dialogue_collisions_and_cta(
     max_freezes: int = 4,
     last_movie_word_end: float = 0.0,
 ) -> ChapterCommentaryScript:
-    """Enforce zero dialogue interruption (>0.35s), max 4 freeze roasts, and post-dialogue end-of-clip CTA."""
+    """Enforce zero dialogue interruption (>0.35s), hard-capped +-1.5s nudge (drop instead of cascade), and post-dialogue CTA."""
     busy = normalize_busy_intervals(busy_intervals)
     gaps = sorted(open_gaps or [], key=lambda g: float(g.get("start_sec", 0.0)))
     cues = [c.model_copy(deep=True) for c in sorted(script.cues, key=lambda x: x.start_sec)]
@@ -381,11 +381,21 @@ def resolve_dialogue_collisions_and_cta(
         cta_cue.start_sec = round(max(0.0, min(chapter_duration, raw_cta_anchor)), 2)
         cta_cue.freeze_frame = True
         est_cta_dur = max(1.6, len(cta_cue.text.split()) / 4.05)
-        cta_cue.freeze_duration_sec = round(min(4.2, max(1.8, est_cta_dur + 0.45)), 2)
+        cta_cue.freeze_duration_sec = round(min(4.5, max(1.8, est_cta_dur + 0.55)), 2)
 
+        # Keep pre-CTA cues cleanly ahead of the final freeze (bounded shift <= 1.5s, else drop)
+        filtered_pre_cta: list[CommentaryCue] = []
         for c in cues:
-            if c.start_sec > chapter_duration - 2.2:
-                c.start_sec = round(max(0.5, chapter_duration - 2.8), 2)
+            if c.start_sec > chapter_duration - 2.0:
+                nudged = round(max(0.5, chapter_duration - 2.3), 2)
+                if abs(nudged - c.start_sec) <= 1.5:
+                    c.start_sec = nudged
+                    filtered_pre_cta.append(c)
+                else:
+                    log.warning("Dropping cue %d at %.2fs too close to ending CTA.", c.cue_id, c.start_sec)
+            else:
+                filtered_pre_cta.append(c)
+        cues = filtered_pre_cta
 
     # Reserve freeze budget: max 3 mid-chapter roasts + 1 CTA (=4), or max 3 on final part
     max_non_cta_freezes = min(3, max(1, max_freezes - (1 if cta_cue is not None else 0)))
@@ -400,9 +410,8 @@ def resolve_dialogue_collisions_and_cta(
                 c.freeze_frame = False
                 c.freeze_duration_sec = 0.0
 
-    # 2. Dialogue-collision resolver on all non-freeze cues (strictly respecting freeze cap & cue intervals)
+    # 2. Dialogue-collision resolver on all non-freeze cues (HARD CAP ±1.5s nudge -> <= +2.2s freeze -> DROP!)
     if busy:
-        # Derive open_gaps directly from busy_intervals if caller passed sparse/empty open_gaps
         eff_gaps: list[tuple[float, float]] = []
         if gaps:
             eff_gaps = [(float(g.get("start_sec", 0.0)), float(g.get("end_sec", 0.0))) for g in gaps]
@@ -421,83 +430,99 @@ def resolve_dialogue_collisions_and_cta(
         def _find_clean_gap_slot(target_t: float, est_d: float, max_dist: float) -> float | None:
             best_c: float | None = None
             best_d = 9999.0
+            lo_win = max(0.0, target_t - max_dist)
+            hi_win = min(chapter_duration - 1.5, target_t + max_dist)
             for gs, ge in eff_gaps:
-                if ge - gs < 0.7:
+                if ge - gs < 0.7 or ge < lo_win or gs > hi_win:
                     continue
                 cands: list[float] = [
                     gs + 0.05,
                     max(gs + 0.05, ge - est_d - 0.05),
                     min(ge - 0.5, max(gs + 0.05, target_t)),
                 ]
-                t_scan = gs + 0.05
-                while t_scan <= ge - 0.6:
+                t_scan = max(gs + 0.05, lo_win)
+                scan_end = min(ge - 0.5, hi_win)
+                while t_scan <= scan_end:
                     cands.append(t_scan)
-                    t_scan += 1.2
+                    t_scan += 0.25
                 for cand in cands:
-                    if cand < 0.0 or cand > chapter_duration - 1.5:
+                    if cand < lo_win or cand > hi_win:
                         continue
                     dist = abs(cand - target_t)
                     if dist > max_dist or dist >= best_d:
                         continue
-                    if any(cand < ue and (cand + est_d + 0.35) > us for us, ue in used_intervals):
+                    if any(cand < ue and (cand + est_d + 0.30) > us for us, ue in used_intervals):
                         continue
                     if compute_busy_overlap(cand, cand + est_d, busy) <= 0.30:
                         best_d = dist
                         best_c = cand
             return best_c
 
+        kept_cues: list[CommentaryCue] = []
         for idx, cue in enumerate(cues):
+            orig_t = float(cue.start_sec)
             est_dur = max(1.0, len(cue.text.split()) / 4.05)
             if cue.freeze_frame:
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                kept_cues.append(cue)
                 continue
 
-            overlap = compute_busy_overlap(cue.start_sec, cue.start_sec + est_dur, busy)
-            crashes_prev = any(cue.start_sec < ue and (cue.start_sec + est_dur + 0.30) > us for us, ue in used_intervals)
+            overlap = compute_busy_overlap(orig_t, orig_t + est_dur, busy)
+            crashes_prev = any(orig_t < ue and (orig_t + est_dur + 0.30) > us for us, ue in used_intervals)
             if overlap <= 0.30 and not crashes_prev:
-                used_intervals.append((cue.start_sec, cue.start_sec + est_dur + 0.35))
+                used_intervals.append((orig_t, orig_t + est_dur + 0.30))
+                kept_cues.append(cue)
                 continue
 
             # Opening hook colliding with 0.0s dialogue -> promote to 00:00 opening freeze if budget permits
-            if idx == 0 and cue.start_sec <= 0.6 and non_cta_freezes < max_non_cta_freezes:
+            if idx == 0 and orig_t <= 0.6 and non_cta_freezes < max_non_cta_freezes:
                 cue.start_sec = 0.05
                 cue.freeze_frame = True
-                cue.freeze_duration_sec = round(min(3.2, max(1.5, est_dur + 0.45)), 2)
+                cue.freeze_duration_sec = round(min(3.2, max(1.5, est_dur + 0.50)), 2)
                 non_cta_freezes += 1
                 freeze_times.append(cue.start_sec)
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                kept_cues.append(cue)
                 continue
 
-            # Pass 1: nearest unoccupied OPEN_GAP slot within ±10.0s
-            best_cand = _find_clean_gap_slot(cue.start_sec, est_dur, max_dist=10.0)
+            # Pass 1 (HARD CAP ±1.5s): nearest unoccupied OPEN_GAP slot within ±1.5s ONLY
+            best_cand = _find_clean_gap_slot(orig_t, est_dur, max_dist=1.5)
             if best_cand is not None:
                 cue.start_sec = round(best_cand, 2)
-                used_intervals.append((cue.start_sec, cue.start_sec + est_dur + 0.35))
+                used_intervals.append((cue.start_sec, cue.start_sec + est_dur + 0.30))
+                kept_cues.append(cue)
                 continue
 
-            # Pass 2: promote to crisp post-line freeze roast if freeze budget permits
-            ov_end = cue.start_sec
+            # Pass 2 (BOUNDED FREEZE <= orig_t + 2.2s): promote to crisp post-line freeze roast if budget permits
+            ov_end = orig_t
             for bs, be in busy:
-                if be > cue.start_sec and bs < cue.start_sec + est_dur:
+                if be > orig_t and bs < orig_t + est_dur:
                     ov_end = max(ov_end, be)
             target_t = round(max(0.2, min(chapter_duration - 1.5, ov_end + 0.06)), 2)
-            if non_cta_freezes < max_non_cta_freezes and all(abs(target_t - ft) >= 6.0 for ft in freeze_times):
+            if (
+                (target_t - orig_t) <= 2.2
+                and non_cta_freezes < max_non_cta_freezes
+                and all(abs(target_t - ft) >= 6.0 for ft in freeze_times)
+            ):
                 cue.start_sec = target_t
                 cue.freeze_frame = True
-                cue.freeze_duration_sec = round(min(3.2, max(1.5, est_dur + 0.45)), 2)
+                cue.freeze_duration_sec = round(min(3.2, max(1.5, est_dur + 0.50)), 2)
                 non_cta_freezes += 1
                 freeze_times.append(target_t)
                 used_intervals.append((cue.start_sec, cue.start_sec + 0.8))
+                kept_cues.append(cue)
                 continue
 
-            # Pass 3: freeze budget full -> find nearest unoccupied OPEN_GAP anywhere in chapter
-            any_cand = _find_clean_gap_slot(cue.start_sec, est_dur, max_dist=chapter_duration)
-            if any_cand is not None:
-                cue.start_sec = round(any_cand, 2)
-                used_intervals.append((cue.start_sec, cue.start_sec + est_dur + 0.35))
-            else:
-                cue.start_sec = target_t
-                used_intervals.append((cue.start_sec, cue.start_sec + est_dur + 0.35))
+            # Pass 3 (CLEAN DROP): NEVER push a cue >1.5s late or cascade into unrelated scenes!
+            log.warning(
+                "Dropping colliding cue %d at %.2fs (no open gap within ±1.5s; post-line %.2fs ineligible for freeze) "
+                "to prevent cue-cascade drift.",
+                cue.cue_id,
+                orig_t,
+                target_t,
+            )
+
+        cues = kept_cues
 
     if cta_cue is not None:
         cues.append(cta_cue)
@@ -511,6 +536,28 @@ def resolve_dialogue_collisions_and_cta(
     return updated
 
 
+def _estimate_max_silent_gap(cues: list[CommentaryCue], chapter_duration_sec: float) -> tuple[float, float]:
+    """Return (max_silent_gap_sec, gap_start_sec) across estimated cue placements."""
+    if not cues:
+        return round(chapter_duration_sec, 2), 0.0
+    ordered = sorted(cues, key=lambda c: c.start_sec)
+    max_gap = float(ordered[0].start_sec)
+    max_gap_at = 0.0
+    prev_end = 0.0
+    for c in ordered:
+        gap = float(c.start_sec) - prev_end
+        if gap > max_gap:
+            max_gap = gap
+            max_gap_at = prev_end
+        est_dur = 0.0 if c.freeze_frame else max(1.0, len(c.text.split()) / 4.05)
+        prev_end = max(prev_end, float(c.start_sec) + est_dur)
+    tail_gap = max(0.0, chapter_duration_sec - prev_end)
+    if tail_gap > max_gap:
+        max_gap = tail_gap
+        max_gap_at = prev_end
+    return round(max_gap, 2), round(max_gap_at, 1)
+
+
 def validate_chapter_commentary(
     script: ChapterCommentaryScript,
     *,
@@ -518,7 +565,7 @@ def validate_chapter_commentary(
     min_emotions: int = 6,
     require_freeze_frames: bool = False,
 ) -> list[str]:
-    """Validate a ChapterCommentaryScript against placeholder, repetition, cliché, and diversity rules."""
+    """Validate a ChapterCommentaryScript against placeholder, repetition, cliché, pacing gap, and diversity rules."""
     errors: list[str] = []
     cues = script.cues
     if not cues:
@@ -575,17 +622,24 @@ def validate_chapter_commentary(
     if first_start > 1.0:
         errors.append(f"Cue 1 starts at {first_start:.2f}s; must start near 0.0s for instant hook.")
 
-    # Freeze-frame & estimated presence checks on full-length chapters
+    # Freeze-frame, pacing gap & estimated presence checks on full-length chapters
     if chapter_duration_sec is not None and chapter_duration_sec >= 40.0:
         freeze_cues = [c for c in cues if c.freeze_frame]
         if require_freeze_frames and len(freeze_cues) < 2:
             errors.append(
                 f"Expected 2-3 freeze_frame=true roast cues, got {len(freeze_cues)}."
             )
-        if len(cues) < 11:
+        if len(cues) < 12:
             errors.append(
                 f"Too few cues ({len(cues)}) for a {chapter_duration_sec:.0f}s chapter; "
-                "need 13-16 cues totaling ~165-205 words so Kiko hits 43-53% active speaking time."
+                "write 14-18 punchy 7-13 word reaction cues placed cleanly inside OPEN_GAP windows so Kiko hits 40-53% active time."
+            )
+
+        max_gap, gap_at = _estimate_max_silent_gap(cues, chapter_duration_sec)
+        if max_gap > 14.5:
+            errors.append(
+                f"Max silent gap between cues is {max_gap:.1f}s (> 14.5s) starting around {gap_at:.1f}s; "
+                "keep silent gaps <= 12.0s by placing a crisp 7-13 word reaction in an OPEN_GAP there!"
             )
 
         total_words = sum(len(c.text.split()) for c in cues)
@@ -593,18 +647,17 @@ def validate_chapter_commentary(
         est_freeze = sum(min(3.5, max(1.5, c.freeze_duration_sec)) for c in freeze_cues)
         est_total = max(1.0, chapter_duration_sec + est_freeze)
         est_share = est_talk / est_total
-        if est_share < 0.39:
-            needed_words = round(0.47 * est_total * 4.05)
-            deficit = max(25, needed_words - total_words)
+        if est_share < 0.37:
+            needed_words = round(0.44 * est_total * 4.05)
+            deficit = max(20, needed_words - total_words)
             errors.append(
-                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<39%); "
-                f"CRITICAL: ADD AT LEAST {deficit} MORE WORDS to reach >= {needed_words} total words! "
-                "Write 14-16 cues and make EVERY SINGLE CUE 12-16 words long (two punchy comedy roast clauses each)."
+                f"Estimated commentary share {est_share:.0%} ({total_words} words) is too low (<37%); "
+                f"ADD ~{deficit} MORE WORDS across 14-18 crisp 7-13 word punchy reaction/roast cues (placed inside OPEN_GAPs!)."
             )
         elif est_share > 0.58:
             errors.append(
                 f"Estimated commentary share {est_share:.0%} ({total_words} words) is too high (>58%); "
-                "tighten cue lengths slightly so the movie breathes."
+                "tighten cue lengths to 7-13 words so the movie breathes."
             )
 
     return errors
@@ -732,7 +785,7 @@ def generate_chapter_commentary(
 
     timeline_block = dialogue_timeline.strip() or subtitles_text.strip() or "(Mostly visual / non-verbal audio)"
     headline_str = top_headline or chapter_slice.top_headline or ""
-    target_words = max(155, round(0.47 * (dur + 8.5) * 4.05))
+    target_words = max(145, round(0.45 * (dur + 8.5) * 4.05))
     cta_anchor = round(min(dur, max(dur - 0.12, last_movie_word_end + 0.30)), 2) if last_movie_word_end > 0.0 else round(dur - 0.12, 2)
     cta_rule = (
         f"MANDATORY ENDING CTA TIMESTAMP: {cta_anchor:.2f}s (freeze_frame=true, freeze_duration_sec=2.6) — strictly AFTER final movie dialogue!"
@@ -746,7 +799,7 @@ def generate_chapter_commentary(
         f"TOP_HEADLINE: {headline_str}\n"
         f"CHAPTER_DURATION_SEC: {dur:.2f}s\n"
         f"{cta_rule}\n"
-        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 13-16 cues (12-15 words each to hit 44-54% active time)\n"
+        f"TARGET_TOTAL_SPOKEN_WORDS: ~{target_words} words across 14-18 punchy 7-13 word cues (max silent gap <= 12.0s!)\n"
         f"PREVIOUS_CLIFFHANGER: {previous_cliffhanger or 'None (Part 1 opening)'}\n"
         f"NEXT_CLIFFHANGER_GOAL: {next_cliffhanger_goal or 'Deliver a sharp final twist/payoff'}\n"
         f"OPEN_GAPS (best windows for freeze_frame=false cues):\n{gaps_str or '  (see timeline below)'}\n\n"
@@ -964,29 +1017,29 @@ def _synth_freeze_sfx_track(
     out_wav: Path,
     sr: int = 48000,
 ) -> Path:
-    """Synthesize punchy 140ms vinyl record-scratch + camera-pop freeze SFX at -9 dBFS (zero clipping)."""
+    """Synthesize punchy 150ms vinyl record-scratch + camera-pop freeze SFX at -8 dBFS (zero clipping)."""
     total_samples = max(sr, round(total_duration * sr))
     track = np.zeros(total_samples, dtype=np.float32)
 
-    # 140ms crisp downward pitch-sweep (920Hz -> 82Hz) + vinyl scratch chirp + camera-pop transient
-    pop_dur = 0.14
+    # 150ms crisp downward pitch-sweep (980Hz -> 78Hz) + vinyl scratch chirp + camera-pop transient
+    pop_dur = 0.15
     n_pop = round(pop_dur * sr)
     t = np.linspace(0.0, pop_dur, n_pop, endpoint=False, dtype=np.float32)
-    freq = 838.0 * np.exp(-22.0 * t) + 82.0
+    freq = 902.0 * np.exp(-21.0 * t) + 78.0
     phase = 2.0 * np.pi * np.cumsum(freq) / sr
-    fade_in = np.minimum(t / 0.003, 1.0)
+    fade_in = np.minimum(t / 0.0025, 1.0)
     fade_out = np.clip((pop_dur - t) / 0.018, 0.0, 1.0)
-    sweep = np.sin(phase) * np.exp(-10.5 * t) * fade_in * fade_out
+    sweep = np.sin(phase) * np.exp(-9.5 * t) * fade_in * fade_out
 
-    # Crisp vinyl-scratch harmonic chirp (2.4kHz -> 620Hz over first 45ms) + punchy camera-pop click
-    scratch_f = 1780.0 * np.exp(-48.0 * t) + 620.0
+    # Crisp vinyl-scratch harmonic chirp (2.6kHz -> 620Hz over first 50ms) + punchy camera-pop click
+    scratch_f = 1980.0 * np.exp(-44.0 * t) + 620.0
     scratch_p = 2.0 * np.pi * np.cumsum(scratch_f) / sr
-    scratch = 0.36 * np.sin(scratch_p) * np.exp(-52.0 * t) * fade_in
-    click = 0.45 * np.sin(2.0 * np.pi * 1950.0 * t) * np.exp(-170.0 * t) * fade_in
+    scratch = 0.42 * np.sin(scratch_p) * np.exp(-46.0 * t) * fade_in
+    click = 0.50 * np.sin(2.0 * np.pi * 2050.0 * t) * np.exp(-155.0 * t) * fade_in
 
     raw_sfx = (sweep + scratch + click).astype(np.float32)
     peak = float(np.max(np.abs(raw_sfx))) or 1.0
-    target_peak = 10.0 ** (-9.0 / 20.0)  # Exact -9 dBFS peak (~0.3548)
+    target_peak = 10.0 ** (-8.0 / 20.0)  # Exact -8 dBFS peak (~0.3981) — clearly audible snap!
     pop = (raw_sfx / peak) * target_peak
 
     for ev in freeze_events:
@@ -1051,8 +1104,9 @@ def synthesize_timed_commentary(
 ) -> tuple[Path, Path, Path]:
     """Synthesize dynamic-prosody cues onto freeze-expanded timeline -> (full_wav, timings_json, ass_path).
 
-    Applies warm broadcast vocal EQ/compression, punchy -9 dBFS record-scratch/pop freeze SFX,
-    runtime dialogue-overlap protection, zero chopped-off ending CTAs, and writes ``03_timeline_expansion.json``.
+    Applies warm broadcast vocal EQ/compression, punchy -8 dBFS record-scratch/pop freeze SFX,
+    bounded +-1.5s collision nudge (hard 2.5s raw-drift drop guard — zero cue cascade!),
+    unclipped ending CTAs (+0.55s hold), and writes ``03_timeline_expansion.json``.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     cc_cfg = config.get("chapter_commentary", {})
@@ -1082,7 +1136,7 @@ def synthesize_timed_commentary(
         )
         synth_cues.append((cue, raw_wav, dur))
 
-    # 2. Compute freeze-frame timeline expansion & collision-free exact placement (soft cap 4, hard cap 6)
+    # 2. Compute freeze-frame timeline expansion & bounded drift-safe exact placement (ZERO cascade!)
     cumulative_shift = 0.0
     cursor_exp = 0.0
     last_freeze_raw = -999.0
@@ -1091,25 +1145,19 @@ def synthesize_timed_commentary(
     max_dialogue_overlap = 0.0
 
     soft_max_freezes = 4
-    hard_max_freezes = 6
     last_is_freeze = bool(synth_cues and synth_cues[-1][0].freeze_frame)
-    soft_before_last = max(1, soft_max_freezes - (1 if last_is_freeze else 0))
-    hard_before_last = max(2, hard_max_freezes - (1 if last_is_freeze else 0))
-
-    placed_talk_sec = 0.0
-    rem_talk_suffix: list[float] = [0.0] * (len(synth_cues) + 1)
-    for k in range(len(synth_cues) - 1, -1, -1):
-        rem_talk_suffix[k] = rem_talk_suffix[k + 1] + synth_cues[k][2]
+    max_mid_freezes = min(3, max(1, soft_max_freezes - (1 if last_is_freeze else 0)))
 
     for idx, (cue, wav_path, dur) in enumerate(synth_cues):
         is_last = idx == len(synth_cues) - 1
         max_raw_pos = chapter_duration if (is_last and cue.freeze_frame) else (chapter_duration - 0.5)
-        t_raw = max(0.0, min(max(0.0, max_raw_pos), float(cue.start_sec)))
+        orig_start_sec = round(max(0.0, min(max(0.0, max_raw_pos), float(cue.start_sec))), 3)
+        t_raw = orig_start_sec
 
         want_freeze = (
             cue.freeze_frame
             and chapter_duration >= 10.0
-            and (is_last or (len(freeze_events) < soft_before_last and (t_raw - last_freeze_raw) >= 4.0))
+            and (is_last or (len(freeze_events) < max_mid_freezes and (t_raw - last_freeze_raw) >= 4.0))
         )
         skip_cue = False
 
@@ -1118,7 +1166,7 @@ def synthesize_timed_commentary(
             raw_eff_start = max(0.0, t_exp_tent - cumulative_shift)
             ov = compute_busy_overlap(raw_eff_start, raw_eff_start + dur, busy)
             if ov > 0.35:
-                # 1. Try slight speedup <= max_speed at current timestamp
+                # 1. Try slight speedup <= max_speed at current timestamp (zero start drift!)
                 fixed = False
                 for test_spd in (1.08, max_speed):
                     if compute_busy_overlap(raw_eff_start, raw_eff_start + (dur / test_spd), busy) <= 0.35:
@@ -1127,18 +1175,18 @@ def synthesize_timed_commentary(
                         fixed = True
                         break
 
-                # 1b. Try pulling slightly earlier (between cursor_exp and raw_eff_start) so cue finishes BEFORE dialogue
+                # 1b. Bounded early pull strictly within ±1.5s of orig_start_sec
                 if not fixed:
                     min_raw = max(0.0, cursor_exp - cumulative_shift)
-                    lo_raw = max(min_raw, raw_eff_start - 5.0)
-                    if lo_raw < raw_eff_start - 0.15:
+                    lo_raw = max(min_raw, orig_start_sec - 1.5)
+                    if lo_raw < raw_eff_start - 0.10:
                         first_bs = next((bs for bs, be in busy if be > raw_eff_start and bs < raw_eff_start + dur), None)
                         pull_cands = [lo_raw]
                         if first_bs is not None:
                             pull_cands.insert(0, max(lo_raw, first_bs - dur - 0.05))
                             pull_cands.append(max(lo_raw, first_bs - (dur / max_speed) - 0.05))
                         for cand_e in pull_cands:
-                            if cand_e < min_raw or cand_e >= raw_eff_start:
+                            if cand_e < min_raw or cand_e >= raw_eff_start or abs(cand_e - orig_start_sec) > 1.5:
                                 continue
                             if compute_busy_overlap(cand_e, cand_e + dur, busy) <= 0.35:
                                 t_raw = round(cand_e, 3)
@@ -1151,7 +1199,7 @@ def synthesize_timed_commentary(
                                 fixed = True
                                 break
 
-                # 2. Else wait cleanly until right after the overlapping dialogue finishes (no extra freeze!)
+                # 2. Bounded post-dialogue wait strictly within <= orig_start_sec + 1.5s (NEVER 16s!)
                 if not fixed:
                     search_t = raw_eff_start
                     for bs, be in busy:
@@ -1160,7 +1208,7 @@ def synthesize_timed_commentary(
                         if bs >= search_t + dur:
                             break
                         cand_t = be + 0.05
-                        if cand_t - raw_eff_start > 16.0 or cand_t + (dur / max_speed) > chapter_duration - 0.5:
+                        if (cand_t - orig_start_sec) > 1.5 or cand_t + (dur / max_speed) > chapter_duration - 0.5:
                             break
                         if compute_busy_overlap(cand_t, cand_t + dur, busy) <= 0.35:
                             t_raw = round(cand_t, 3)
@@ -1174,28 +1222,31 @@ def synthesize_timed_commentary(
                             break
                         search_t = cand_t
 
-                # 3. Else promote to freeze roast (soft cap 4, or hard cap 6 if skipping risks <44% commentary share)
+                # 3. Else promote to bounded freeze roast (<= orig_start_sec + 2.2s, max 3 mid freezes) OR DROP!
                 if not fixed:
-                    proj_if_skipped = (placed_talk_sec + rem_talk_suffix[idx + 1]) / max(
-                        1.0, chapter_duration + cumulative_shift + 2.2
-                    )
-                    allowed_before_last = hard_before_last if proj_if_skipped < 0.44 else soft_before_last
+                    ov_end = raw_eff_start
+                    for bs, be in busy:
+                        if be > raw_eff_start and bs < raw_eff_start + dur:
+                            ov_end = max(ov_end, be)
+                    frz_target = round(min(chapter_duration - 0.5, ov_end + 0.05), 3)
                     if (
                         chapter_duration >= 10.0
-                        and len(freeze_events) < allowed_before_last
-                        and (raw_eff_start - last_freeze_raw) >= 3.5
+                        and (frz_target - orig_start_sec) <= 2.2
+                        and len(freeze_events) < max_mid_freezes
+                        and (frz_target - last_freeze_raw) >= 4.0
                     ):
                         want_freeze = True
-                        t_raw = round(min(chapter_duration - 0.12, raw_eff_start), 3)
+                        t_raw = frz_target
                     else:
                         log.warning(
-                            "Skipping colliding cue %d at %.2fs (freeze budget %d/%d, proj_share=%.1f%%, overlap=%.2fs)",
+                            "Dropping colliding cue %d at orig=%.2fs (eff=%.2fs, overlap=%.2fs, freeze budget %d/%d) "
+                            "to keep zero cue-cascade drift.",
                             cue.cue_id,
+                            orig_start_sec,
                             raw_eff_start,
-                            len(freeze_events),
-                            allowed_before_last + (1 if last_is_freeze else 0),
-                            proj_if_skipped * 100.0,
                             ov,
+                            len(freeze_events),
+                            max_mid_freezes,
                         )
                         skip_cue = True
 
@@ -1205,7 +1256,7 @@ def synthesize_timed_commentary(
         # Protect the FINAL non-freeze cue from EVER overflowing the video end (zero chopped-off endings!)
         if is_last and not want_freeze:
             tent_exp = max(cursor_exp, t_raw + cumulative_shift)
-            max_end_allowed = chapter_duration + cumulative_shift - 0.30
+            max_end_allowed = chapter_duration + cumulative_shift - 0.45
             if tent_exp + dur > max_end_allowed:
                 avail_end = max(0.5, max_end_allowed - tent_exp)
                 if dur / max_speed <= avail_end:
@@ -1227,23 +1278,35 @@ def synthesize_timed_commentary(
                 elif not is_last:
                     want_freeze = False
 
+            # Hard drift guard for non-CTA freezes (<= 2.5s from orig_start_sec)
+            if want_freeze and not is_last and abs(t_raw - orig_start_sec) > 2.5:
+                log.warning(
+                    "Dropping late freeze cue %d (orig=%.2fs -> t_raw=%.2fs, drift=%.2fs > 2.5s).",
+                    cue.cue_id,
+                    orig_start_sec,
+                    t_raw,
+                    abs(t_raw - orig_start_sec),
+                )
+                continue
+
         if want_freeze:
-            # Speed up overly long freeze cues BEFORE computing freeze hold so full audio + >=0.42s pad ALWAYS fits
-            pre_target = 3.65 if is_last else 2.75
+            # Speed up overly long freeze cues BEFORE computing freeze hold so full audio + >=0.45s pad ALWAYS fits
+            pre_target = 3.85 if is_last else 2.75
             if dur > pre_target:
                 pre_spd = min(1.28 if is_last else 1.22, dur / max(1.0, pre_target - 0.10))
                 if pre_spd > 1.01:
                     sped_wav = out_dir / f"cue_{cue.cue_id:03d}_sped.wav"
                     wav_path, dur = _speed_up_wav(wav_path, pre_spd, sped_wav, sr=sr, mock_tts=mock_tts)
 
-            # Dynamic freeze hold: max(1.5, actual_wav_dur + 0.50); ending CTA allows up to 5.2s to guarantee ZERO chop
-            max_hold = 5.2 if is_last else 3.4
-            raw_hold = min(max_hold, max(1.5, dur + 0.50))
-            freeze_frames = max(int(round(1.5 * fps)), min(int(round(max_hold * fps)), round(raw_hold * fps)))
+            # Dynamic freeze hold: ending CTA max(1.8, dur + 0.55) capped at 4.5s -> guarantees >=0.45s tail pad!
+            max_hold = 4.5 if is_last else 3.4
+            min_hold = 1.8 if is_last else 1.5
+            raw_hold = min(max_hold, max(min_hold, dur + 0.55))
+            freeze_frames = max(int(round(min_hold * fps)), min(int(round(max_hold * fps)), round(raw_hold * fps)))
             freeze_dur = round(freeze_frames / fps, 6)
 
-            # Final safety speedup if a huge cue still leaves < 0.38s breathing room inside freeze_dur
-            usable_window = max(0.9, freeze_dur - 0.44)
+            # Final safety speedup if a huge cue still leaves < 0.45s breathing room inside freeze_dur
+            usable_window = max(0.9, freeze_dur - 0.52)
             if dur > usable_window:
                 needed_speed = min(1.35, dur / usable_window)
                 if needed_speed > 1.01:
@@ -1251,13 +1314,15 @@ def synthesize_timed_commentary(
                     wav_path, dur = _speed_up_wav(wav_path, needed_speed, sped_wav, sr=sr, mock_tts=mock_tts)
 
             t_exp = round(t_raw + cumulative_shift, 3)
+            placed_raw_sec = round(t_raw, 3)
+            raw_drift_sec = round(abs(placed_raw_sec - orig_start_sec), 3)
             voice_start = round(t_exp + 0.06, 3)
             voice_end = round(min(t_exp + freeze_dur - 0.05, voice_start + dur), 3)
 
             freeze_events.append(
                 {
                     "cue_id": cue.cue_id,
-                    "raw_time_sec": round(t_raw, 3),
+                    "raw_time_sec": placed_raw_sec,
                     "expanded_start_sec": t_exp,
                     "expanded_end_sec": round(t_exp + freeze_dur, 3),
                     "freeze_dur_sec": round(freeze_dur, 3),
@@ -1267,13 +1332,15 @@ def synthesize_timed_commentary(
             cumulative_shift = round(cumulative_shift + freeze_dur, 6)
             last_freeze_raw = t_raw
             cursor_exp = t_exp + freeze_dur + min_gap
-            placed_talk_sec += max(0.0, voice_end - voice_start)
 
             placed_entries.append(
                 (
                     {
                         "cue_id": cue.cue_id,
-                        "raw_start_sec": round(t_raw, 3),
+                        "orig_start_sec": orig_start_sec,
+                        "placed_raw_sec": placed_raw_sec,
+                        "raw_drift_sec": raw_drift_sec,
+                        "raw_start_sec": placed_raw_sec,
                         "start_sec": voice_start,
                         "end_sec": voice_end,
                         "text": cue.text,
@@ -1289,9 +1356,22 @@ def synthesize_timed_commentary(
             )
         else:
             t_exp = max(cursor_exp, t_raw + cumulative_shift)
-            hard_end_cap = (
-                chapter_duration - (0.35 if (last_is_freeze and not is_last) else 0.30)
-            ) + cumulative_shift
+            placed_raw_sec = round(max(0.0, t_exp - cumulative_shift), 3)
+            raw_drift_sec = round(abs(placed_raw_sec - orig_start_sec), 3)
+
+            # HARD DRIFT GUARD: NEVER allow any non-freeze cue to drift > 2.5s from its visual moment!
+            if raw_drift_sec > 2.5:
+                log.warning(
+                    "Dropping drifted non-freeze cue %d (orig=%.2fs -> placed_raw=%.2fs, drift=%.2fs > 2.5s) "
+                    "to kill cue cascade.",
+                    cue.cue_id,
+                    orig_start_sec,
+                    placed_raw_sec,
+                    raw_drift_sec,
+                )
+                continue
+
+            hard_end_cap = (chapter_duration - 0.45) + cumulative_shift
             if t_exp + (dur / max_speed) > hard_end_cap:
                 log.warning(
                     "Skipping late overflowing non-freeze cue %d at %.2fs (cap=%.2fs) to protect clean ending.",
@@ -1317,17 +1397,18 @@ def synthesize_timed_commentary(
             voice_start = round(t_exp, 3)
             voice_end = round(voice_start + dur, 3)
             cursor_exp = voice_end + min_gap
-            placed_talk_sec += max(0.0, voice_end - voice_start)
 
-            raw_eff_s = max(0.0, voice_start - cumulative_shift)
-            ov = compute_busy_overlap(raw_eff_s, raw_eff_s + dur, busy)
+            ov = compute_busy_overlap(placed_raw_sec, placed_raw_sec + dur, busy)
             max_dialogue_overlap = max(max_dialogue_overlap, ov)
 
             placed_entries.append(
                 (
                     {
                         "cue_id": cue.cue_id,
-                        "raw_start_sec": round(t_raw, 3),
+                        "orig_start_sec": orig_start_sec,
+                        "placed_raw_sec": placed_raw_sec,
+                        "raw_drift_sec": raw_drift_sec,
+                        "raw_start_sec": placed_raw_sec,
                         "start_sec": voice_start,
                         "end_sec": voice_end,
                         "text": cue.text,
@@ -1399,17 +1480,36 @@ def synthesize_timed_commentary(
 
     last_cue_end = max((float(t["end_sec"]) for t in placed_timings), default=0.0)
     cta_end_offset = round(max(0.0, expanded_duration - last_cue_end), 3)
+    max_raw_drift = round(max((float(t.get("raw_drift_sec", 0.0)) for t in placed_timings), default=0.0), 3)
+
+    # Measure actual max silent gap on the placed expanded timeline
+    silent_gaps: list[float] = []
+    if placed_timings:
+        ordered_p = sorted(placed_timings, key=lambda x: float(x["start_sec"]))
+        silent_gaps.append(max(0.0, float(ordered_p[0]["start_sec"])))
+        prev_e = float(ordered_p[0]["end_sec"])
+        for pt in ordered_p[1:]:
+            silent_gaps.append(max(0.0, float(pt["start_sec"]) - prev_e))
+            prev_e = max(prev_e, float(pt["end_sec"]))
+        silent_gaps.append(max(0.0, expanded_duration - prev_e))
+    else:
+        silent_gaps.append(expanded_duration)
+    max_silent_gap = round(max(silent_gaps, default=0.0), 3)
+    freeze_ts_list = [round(float(e["expanded_start_sec"]), 2) for e in freeze_events]
 
     expansion_meta = {
         "raw_duration_sec": round(chapter_duration, 3),
         "expanded_duration_sec": expanded_duration,
         "voice_used": chosen_voice,
         "freeze_events": freeze_events,
-        "freeze_timestamps": [round(float(e["expanded_start_sec"]), 2) for e in freeze_events],
+        "freeze_timestamps": freeze_ts_list,
+        "freeze_sfx_timestamps": freeze_ts_list,
         "freeze_count": len(freeze_events),
         "active_commentary_sec": round(active_commentary_sec, 3),
         "commentary_share": round(active_commentary_sec / max(0.1, expanded_duration), 4),
         "max_dialogue_overlap_sec": round(max_dialogue_overlap, 3),
+        "max_raw_drift_sec": max_raw_drift,
+        "max_silent_gap_sec": max_silent_gap,
         "cta_end_offset_sec": cta_end_offset,
         "cta_end_padding_sec": cta_end_offset,
         "distinct_emotions": sorted({t["emotion"] for t in placed_timings}),

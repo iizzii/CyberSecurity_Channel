@@ -295,6 +295,7 @@ def run_chapter_qa_gate(
     total_parts: int = 1,
     ass_path: Path | None = None,
     bleeped_words: list[dict[str, Any]] | None = None,
+    ending_coverage_pct: float | None = None,
 ) -> dict[str, Any]:
     """Run hard QA checks for chapter_commentary mode, write qa_report.json, exit 7 on failure."""
     from pipeline import chapter_commentator
@@ -374,6 +375,7 @@ def run_chapter_qa_gate(
     share = active_sec / max(0.1, v_dur) if v_dur > 0 else float(expansion_meta.get("commentary_share", 0.0))
     freeze_count = int(expansion_meta.get("freeze_count", 0))
     freeze_timestamps = list(expansion_meta.get("freeze_timestamps", []))
+    freeze_sfx_timestamps = list(expansion_meta.get("freeze_sfx_timestamps", freeze_timestamps))
     distinct_emotions = sorted({str(t.get("emotion", "neutral")) for t in timings})
 
     non_freeze_overlaps = [
@@ -386,6 +388,25 @@ def run_chapter_qa_gate(
         default=0.0,
     )
 
+    cue_drifts = [float(t.get("raw_drift_sec", 0.0)) for t in timings]
+    max_raw_drift = round(
+        max([float(expansion_meta.get("max_raw_drift_sec", 0.0)), *cue_drifts], default=0.0),
+        3,
+    )
+
+    measured_gap = 0.0
+    if timings:
+        ordered_t = sorted(timings, key=lambda x: float(x.get("start_sec", 0.0)))
+        gaps_t = [max(0.0, float(ordered_t[0].get("start_sec", 0.0)))]
+        prev_e = float(ordered_t[0].get("end_sec", 0.0))
+        for item in ordered_t[1:]:
+            gaps_t.append(max(0.0, float(item.get("start_sec", 0.0)) - prev_e))
+            prev_e = max(prev_e, float(item.get("end_sec", 0.0)))
+        if v_dur > 0:
+            gaps_t.append(max(0.0, v_dur - prev_e))
+        measured_gap = max(gaps_t, default=0.0)
+    max_silent_gap = round(max(measured_gap, float(expansion_meta.get("max_silent_gap_sec", 0.0))), 3)
+
     last_cue_end = max((float(t.get("end_sec", 0.0)) for t in timings), default=0.0)
     cta_end_padding = (v_dur - last_cue_end) if v_dur > 0 else float(expansion_meta.get("cta_end_padding_sec", 0.0))
     cta_end_offset = max(0.0, cta_end_padding)
@@ -393,6 +414,9 @@ def run_chapter_qa_gate(
     bad_cap_tokens = _find_trailing_punct_caption_tokens(ass_path) if ass_path is not None else []
     bleeped_list = list(
         bleeped_words if bleeped_words is not None else expansion_meta.get("bleeped_words", [])
+    )
+    eff_ending_cov = (
+        ending_coverage_pct if ending_coverage_pct is not None else expansion_meta.get("ending_coverage_pct")
     )
 
     if not mock_llm:
@@ -408,9 +432,17 @@ def run_chapter_qa_gate(
             failures.append(
                 f"Non-freeze commentary cue overlaps BUSY_DIALOGUE by {max_dlg_overlap:.2f}s (>0.45s limit)."
             )
-        if v_dur > 0 and last_cue_end > v_dur - 0.20:
+        if max_raw_drift > 3.0:
             failures.append(
-                f"Final commentary cue ends at {last_cue_end:.2f}s (> final_video_duration - 0.20s = {v_dur - 0.20:.2f}s); ending CTA/audio is chopped off!"
+                f"Max raw cue timing drift {max_raw_drift:.2f}s > 3.0s limit (cue-cascade drift detected!)."
+            )
+        if max_silent_gap > 16.0:
+            failures.append(
+                f"Max silent commentary gap {max_silent_gap:.2f}s > 16.0s limit."
+            )
+        if v_dur > 0 and last_cue_end > v_dur - 0.35:
+            failures.append(
+                f"Final commentary cue ends at {last_cue_end:.2f}s (> final_video_duration - 0.35s = {v_dur - 0.35:.2f}s); ending CTA/audio tail is chopped off!"
             )
         if part_number < total_parts and cta_end_offset > 2.5:
             failures.append(
@@ -419,6 +451,10 @@ def run_chapter_qa_gate(
         if bad_cap_tokens:
             failures.append(
                 f"Caption tokens contain forbidden trailing '.' or ',': {bad_cap_tokens[:6]}"
+            )
+        if part_number == total_parts and eff_ending_cov is not None and float(eff_ending_cov) < 90.0:
+            warnings.append(
+                f"Final part ending_coverage_pct={float(eff_ending_cov):.1f}% (< 90.0%)."
             )
 
     report = {
@@ -435,9 +471,13 @@ def run_chapter_qa_gate(
             "cues_count": len(timings),
             "freeze_count": freeze_count,
             "freeze_timestamps": freeze_timestamps,
+            "freeze_sfx_timestamps": freeze_sfx_timestamps,
             "active_commentary_sec": round(active_sec, 2),
             "commentary_share": round(share, 4),
             "max_dialogue_overlap_sec": round(max_dlg_overlap, 3),
+            "max_raw_drift_sec": max_raw_drift,
+            "max_silent_gap_sec": max_silent_gap,
+            "ending_coverage_pct": eff_ending_cov,
             "cta_end_offset_sec": round(cta_end_offset, 3),
             "cta_end_padding_sec": round(cta_end_padding, 3),
             "bleeped_words": bleeped_list,

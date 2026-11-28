@@ -382,7 +382,7 @@ def build_chapter_pop_captions(
     mock_tts: bool = False,
     seam_y: int | None = None,
 ) -> Path:
-    """Build crisp 1-word pop captions at y=1065..1170 (MarginV=755) with gold emphasis."""
+    """Build crisp 1-word pop captions at y=1045..1145 (MarginV=775) with gold emphasis."""
     cap_cfg = config.get("captions", {})
     font_name = _resolve_font(
         str(cap_cfg.get("font_name", "Montserrat ExtraBold")),
@@ -394,7 +394,7 @@ def build_chapter_pop_captions(
     margin_v = (
         max(160, min(1400, 1920 - int(seam_y) - int(font_size * 0.46)))
         if seam_y is not None
-        else int(cap_cfg.get("chapter_margin_v", 755))
+        else int(cap_cfg.get("chapter_margin_v", 775))
     )
     white_ass = _hex_to_ass_bgr(str(cap_cfg.get("active_color", "#FFFFFF")))
     white_tag = _hex_to_ass_tag_bgr(str(cap_cfg.get("active_color", "#FFFFFF")))

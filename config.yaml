@@ -26,19 +26,19 @@ host:
   fps: 30
   booth_width: 1080
   booth_height: 700
-  overlay_height: 750
-  popout_headroom_px: 50
-  sprite_size: 460
-  desk_top_rel_y: 385
-  desk_bottom_rel_y: 495
+  overlay_height: 810
+  popout_headroom_px: 110
+  sprite_size: 415
+  desk_top_rel_y: 445
+  desk_bottom_rel_y: 555
   desk_y_ratio: 0.55
   rms_open_threshold: 0.085
   rms_half_threshold: 0.028
   blink_interval_sec: [2.8, 4.6]
   blink_duration_ms: 120
   character_x_ratio: 0.36
-  screen_glow_strength: 0.06
-  emotion_crossfade_frames: 4
+  screen_glow_strength: 0.05
+  emotion_crossfade_frames: 0
   max_head_tilt_deg: 4.0
 
 runtime:
@@ -176,7 +176,7 @@ captions:
   emphasis_color: "#FFD84D"
   alignment: 2
   margin_v: 500
-  chapter_margin_v: 755
+  chapter_margin_v: 775
   accent_rotation: ["#FFFFFF"]
 
 audio:

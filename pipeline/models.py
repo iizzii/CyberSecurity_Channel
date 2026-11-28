@@ -179,6 +179,9 @@ class RunReport(BaseModel):
     deinterlace_applied: bool = False
     bgm_mood: Optional[str] = None
     bleeped_words: list[dict] = Field(default_factory=list)
+    max_raw_drift_sec: float = 0.0
+    max_silent_gap_sec: float = 0.0
+    freeze_sfx_timestamps: list[float] = Field(default_factory=list)
 
 
 class PlatformStatus(BaseModel):
