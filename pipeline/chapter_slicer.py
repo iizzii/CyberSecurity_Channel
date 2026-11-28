@@ -1284,17 +1284,58 @@ def assemble_condensed_chapter(
         except Exception as exc:
             log.warning("Fallback chapter word transcription skipped (%s).", exc)
 
-    # Exact merged BUSY_DIALOGUE spans for collision resolver & QA gate
+    # Exact merged BUSY_DIALOGUE spans & OPEN_GAPs (prefer word-level phrases when available so natural pauses show up!)
     busy_intervals: list[list[float]] = []
-    for item in mapped_dlg:
-        bs = max(0.0, float(item["start_sec"]))
-        be = min(assembled_dur, float(item["end_sec"]))
-        if be <= bs:
-            continue
-        if busy_intervals and bs <= busy_intervals[-1][1] + 0.15:
-            busy_intervals[-1][1] = round(max(busy_intervals[-1][1], be), 3)
-        else:
-            busy_intervals.append([round(bs, 3), round(be, 3)])
+    if chapter_words:
+        for w in chapter_words:
+            ws = max(0.0, float(w.get("start", 0.0)) - 0.05)
+            we = min(assembled_dur, float(w.get("end", ws)) + 0.05)
+            if we <= ws:
+                continue
+            if busy_intervals and ws <= busy_intervals[-1][1] + 0.45:
+                busy_intervals[-1][1] = round(max(busy_intervals[-1][1], we), 3)
+            else:
+                busy_intervals.append([round(ws, 3), round(we, 3)])
+        # Recompute crisp OPEN_GAPs from exact word-level busy spans
+        word_gaps: list[dict[str, float]] = []
+        cur_g = 0.0
+        for bs, be in busy_intervals:
+            if bs - cur_g >= 0.75:
+                word_gaps.append(
+                    {"start_sec": round(cur_g, 2), "end_sec": round(bs, 2), "duration_sec": round(bs - cur_g, 2)}
+                )
+            cur_g = max(cur_g, be)
+        if assembled_dur - cur_g >= 0.75:
+            word_gaps.append(
+                {"start_sec": round(cur_g, 2), "end_sec": round(assembled_dur, 2), "duration_sec": round(assembled_dur - cur_g, 2)}
+            )
+        if word_gaps:
+            open_gaps = word_gaps
+            events: list[tuple[float, str]] = [
+                (
+                    item["start_sec"],
+                    f"[{item['start_sec']:05.1f}s-{item['end_sec']:05.1f}s] BUSY_DIALOGUE: \"{item['text']}\"",
+                )
+                for item in mapped_dlg
+            ] + [
+                (
+                    gap["start_sec"],
+                    f"[{gap['start_sec']:05.1f}s-{gap['end_sec']:05.1f}s] OPEN_GAP ({gap['duration_sec']:.1f}s — ideal for normal commentary)",
+                )
+                for gap in open_gaps
+            ]
+            events.sort(key=lambda x: x[0])
+            timeline_str = "\n".join(line for _, line in events)
+    else:
+        for item in mapped_dlg:
+            bs = max(0.0, float(item["start_sec"]))
+            be = min(assembled_dur, float(item["end_sec"]))
+            if be <= bs:
+                continue
+            if busy_intervals and bs <= busy_intervals[-1][1] + 0.15:
+                busy_intervals[-1][1] = round(max(busy_intervals[-1][1], be), 3)
+            else:
+                busy_intervals.append([round(bs, 3), round(be, 3)])
 
     last_word_end = max(
         (float(w.get("end", 0.0)) for w in chapter_words),
