@@ -703,11 +703,11 @@ def sanitize_three_act_plan(
         if not snapped:
             snapped = valid_segs
 
-        # Healthy Act Duration Guard: on full-length films (>=240s), prevent cramped <76s dialogue-only acts
+        # Healthy Act Duration Lower Floor: on full-length films (>=240s), prevent cramped <76s dialogue-only acts
         if span >= 240.0 and snapped:
             cur_act_dur = sum(s.end_sec - s.start_sec for s in snapped)
             if cur_act_dur < 76.0:
-                deficit = min(26.0, 82.0 - cur_act_dur)
+                deficit = min(40.0, 82.0 - cur_act_dur)
                 max_ext_end = min(allowed_end, part_ceiling)
                 room_after = max(0.0, max_ext_end - snapped[-1].end_sec)
                 if room_after >= 4.0:
@@ -722,13 +722,32 @@ def sanitize_three_act_plan(
                     )
                     if ext_snapped:
                         snapped[-1] = ext_snapped[-1]
-                        log.info(
-                            "Extended short Part %d/%d from %.1fs to %.1fs for healthy pacing & OPEN_GAPs.",
-                            p_num,
-                            total_parts,
-                            cur_act_dur,
-                            sum(s.end_sec - s.start_sec for s in snapped),
+                # If still short (e.g. Part 3 already anchored near allowed_end), extend first segment backward!
+                cur_after_fwd = sum(s.end_sec - s.start_sec for s in snapped)
+                if cur_after_fwd < 76.0:
+                    rem_def = 82.0 - cur_after_fwd
+                    room_before = max(0.0, snapped[0].start_sec - part_floor)
+                    if room_before >= 4.0:
+                        new_start = round(max(part_floor, snapped[0].start_sec - min(rem_def, room_before)), 2)
+                        ext_back = snap_scene_segments(
+                            [SceneSegment(start_sec=new_start, end_sec=snapped[0].end_sec, why_kept=snapped[0].why_kept)],
+                            scene_cuts,
+                            dialogue_segments,
+                            part_floor,
+                            snapped[1].start_sec if len(snapped) >= 2 else allowed_end,
+                            min_seg_sec=min(6.0, max(2.0, snapped[0].end_sec - new_start)),
                         )
+                        if ext_back:
+                            snapped[0] = ext_back[0]
+                new_act_dur = sum(s.end_sec - s.start_sec for s in snapped)
+                if new_act_dur > cur_act_dur + 0.5:
+                    log.info(
+                        "Extended short Part %d/%d from %.1fs to %.1fs for healthy pacing & OPEN_GAPs.",
+                        p_num,
+                        total_parts,
+                        cur_act_dur,
+                        new_act_dur,
+                    )
 
         # Mandatory Final-Part Ending Coverage Guard: MUST reach within final 8% of allowed_end!
         if p_num == total_parts and snapped:
@@ -747,7 +766,6 @@ def sanitize_three_act_plan(
                 tail_start = round(max(last_end + 0.5, allowed_end - min(18.0, max(8.0, (allowed_end - last_end) * 0.45))), 2)
                 tail_end = round(allowed_end, 2)
                 if tail_end - tail_start < 4.0:
-                    # Extend the final segment directly to allowed_end
                     snapped[-1] = SceneSegment(
                         start_sec=snapped[-1].start_sec,
                         end_sec=tail_end,
@@ -778,19 +796,82 @@ def sanitize_three_act_plan(
                     else:
                         snapped.append(tail_seg)
 
-                # Keep final part runtime tight (<= 96s) by trimming excess from the longest earlier segment if needed
-                total_p_dur = sum(s.end_sec - s.start_sec for s in snapped)
-                if total_p_dur > 96.0 and len(snapped) >= 2:
-                    excess = total_p_dur - 92.0
-                    longest_i = max(range(len(snapped) - 1), key=lambda k: snapped[k].end_sec - snapped[k].start_sec)
-                    seg_len = snapped[longest_i].end_sec - snapped[longest_i].start_sec
-                    trim = min(excess, max(0.0, seg_len - 10.0))
-                    if trim >= 1.0:
-                        snapped[longest_i] = SceneSegment(
-                            start_sec=snapped[longest_i].start_sec,
-                            end_sec=round(snapped[longest_i].end_sec - trim, 2),
-                            why_kept=snapped[longest_i].why_kept,
+        # Universal Act Upper Cap (<= 94.0s raw -> <= ~112s with freezes, ALWAYS <= 140s Shorts QA limit!)
+        if snapped:
+            orig_total_dur = sum(s.end_sec - s.start_sec for s in snapped)
+            if orig_total_dur > 94.0:
+                target_cap = 90.0
+                for _ in range(12):
+                    cur_tot = sum(s.end_sec - s.start_sec for s in snapped)
+                    if cur_tot <= 94.0:
+                        break
+                    excess = cur_tot - target_cap
+                    # For final part, preserve final segment's end_sec (>= min_final_end); trim earlier segments first
+                    cand_indices = (
+                        list(range(len(snapped) - 1))
+                        if (p_num == total_parts and len(snapped) >= 2)
+                        else list(range(len(snapped)))
+                    )
+                    trimmable = [k for k in cand_indices if (snapped[k].end_sec - snapped[k].start_sec) > 12.0]
+                    if trimmable:
+                        longest_i = max(trimmable, key=lambda k: snapped[k].end_sec - snapped[k].start_sec)
+                        seg_len = snapped[longest_i].end_sec - snapped[longest_i].start_sec
+                        trim = min(excess, max(0.0, seg_len - 12.0))
+                        if trim < 0.5:
+                            break
+                        if p_num == total_parts and longest_i == len(snapped) - 1:
+                            new_s = round(snapped[longest_i].start_sec + trim, 2)
+                            snapped[longest_i] = SceneSegment(
+                                start_sec=new_s,
+                                end_sec=snapped[longest_i].end_sec,
+                                why_kept=snapped[longest_i].why_kept,
+                            )
+                        else:
+                            new_e = round(snapped[longest_i].end_sec - trim, 2)
+                            snapped[longest_i] = SceneSegment(
+                                start_sec=snapped[longest_i].start_sec,
+                                end_sec=new_e,
+                                why_kept=snapped[longest_i].why_kept,
+                            )
+                    elif p_num == total_parts and len(snapped) == 1 and (snapped[0].end_sec - snapped[0].start_sec) > 94.0:
+                        snapped[0] = SceneSegment(
+                            start_sec=round(snapped[0].end_sec - target_cap, 2),
+                            end_sec=snapped[0].end_sec,
+                            why_kept=snapped[0].why_kept,
                         )
+                        break
+                    elif len(snapped) > 2:
+                        # Drop shortest non-final segment if all segments are already <= 12s
+                        drop_i = min(range(len(snapped) - 1), key=lambda k: snapped[k].end_sec - snapped[k].start_sec)
+                        snapped.pop(drop_i)
+                    else:
+                        break
+
+                # Re-snap trimmed boundaries speech-safely while preserving Part 3's ending anchor
+                saved_final_end = snapped[-1].end_sec if p_num == total_parts else None
+                resnapped = snap_scene_segments(
+                    snapped,
+                    scene_cuts,
+                    dialogue_segments,
+                    part_floor,
+                    allowed_end,
+                    min_seg_sec=6.0,
+                )
+                if resnapped:
+                    if saved_final_end is not None and resnapped[-1].end_sec < required_final_end_sec(allowed_start, allowed_end):
+                        resnapped[-1] = SceneSegment(
+                            start_sec=resnapped[-1].start_sec,
+                            end_sec=saved_final_end,
+                            why_kept=resnapped[-1].why_kept,
+                        )
+                    snapped = resnapped
+                log.info(
+                    "Trimmed oversized Part %d/%d from %.1fs to %.1fs (<= 94s raw cap for Shorts QA compliance).",
+                    p_num,
+                    total_parts,
+                    orig_total_dur,
+                    sum(s.end_sec - s.start_sec for s in snapped),
+                )
 
         cursor = snapped[-1].end_sec
         clean_parts.append(
@@ -999,6 +1080,11 @@ def plan_three_act_series(
                         issues.append(
                             f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 64s); "
                             "select 78-90s of intact visual+dialogue story beats per act!"
+                        )
+                    elif p_dur > 98.0:
+                        issues.append(
+                            f"Part {p.part_number}/{total_parts} total segment duration is {p_dur:.1f}s (> 98s limit); "
+                            "keep each act to 78-90s so the rendered Short stays under 140s!"
                         )
             if sorted_raw and sorted_raw[-1].segments:
                 raw_last_end = max(s.end_sec for s in sorted_raw[-1].segments)
