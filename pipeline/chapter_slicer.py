@@ -703,6 +703,33 @@ def sanitize_three_act_plan(
         if not snapped:
             snapped = valid_segs
 
+        # Healthy Act Duration Guard: on full-length films (>=240s), prevent cramped <68s dialogue-only acts
+        if span >= 240.0 and snapped:
+            cur_act_dur = sum(s.end_sec - s.start_sec for s in snapped)
+            if cur_act_dur < 68.0:
+                deficit = min(24.0, 72.0 - cur_act_dur)
+                max_ext_end = min(allowed_end, part_ceiling)
+                room_after = max(0.0, max_ext_end - snapped[-1].end_sec)
+                if room_after >= 4.0:
+                    new_end = round(min(max_ext_end, snapped[-1].end_sec + min(deficit, room_after)), 2)
+                    ext_snapped = snap_scene_segments(
+                        [SceneSegment(start_sec=snapped[-1].start_sec, end_sec=new_end, why_kept=snapped[-1].why_kept)],
+                        scene_cuts,
+                        dialogue_segments,
+                        snapped[-2].end_sec if len(snapped) >= 2 else part_floor,
+                        max_ext_end,
+                        min_seg_sec=min(6.0, max(2.0, new_end - snapped[-1].start_sec)),
+                    )
+                    if ext_snapped:
+                        snapped[-1] = ext_snapped[-1]
+                        log.info(
+                            "Extended short Part %d/%d from %.1fs to %.1fs for healthy pacing & OPEN_GAPs.",
+                            p_num,
+                            total_parts,
+                            cur_act_dur,
+                            sum(s.end_sec - s.start_sec for s in snapped),
+                        )
+
         # Mandatory Final-Part Ending Coverage Guard: MUST reach within final 8% of allowed_end!
         if p_num == total_parts and snapped:
             min_final_end = required_final_end_sec(allowed_start, allowed_end)
@@ -931,9 +958,17 @@ def plan_three_act_series(
             data["total_parts"] = total_parts
             raw_plan = ThreeActSeriesPlan(**data)
 
-            # Validate Part 3 ending coverage & Part 1 real shock/conflict cliffhanger before accepting
+            # Validate Part 3 ending coverage, healthy act durations, & Part 1 real shock/conflict cliffhanger
             issues: list[str] = []
             sorted_raw = sorted(raw_plan.parts, key=lambda p: p.part_number)
+            if (allowed_end - allowed_start) >= 240.0:
+                for p in sorted_raw:
+                    p_dur = sum(max(0.0, s.end_sec - s.start_sec) for s in p.segments)
+                    if p_dur < 68.0:
+                        issues.append(
+                            f"Part {p.part_number}/{total_parts} total segment duration is only {p_dur:.1f}s (< 68s); "
+                            "select 74-88s of intact visual+dialogue story beats per act!"
+                        )
             if sorted_raw and sorted_raw[-1].segments:
                 raw_last_end = max(s.end_sec for s in sorted_raw[-1].segments)
                 if raw_last_end < min_final_end:

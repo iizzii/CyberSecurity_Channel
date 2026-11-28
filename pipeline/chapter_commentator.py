@@ -888,6 +888,7 @@ def generate_chapter_commentary(
         script.voice_rate = v_rate
 
         # Deterministic post-generation dialogue collision resolver + exact post-dialogue ending CTA placement
+        pre_drop_cues = [(c.start_sec, c.text[:45]) for c in script.cues]
         script = resolve_dialogue_collisions_and_cta(
             script,
             chapter_duration=dur,
@@ -897,6 +898,8 @@ def generate_chapter_commentary(
             total_parts=chapter_slice.total_parts,
             last_movie_word_end=last_movie_word_end,
         )
+        kept_texts = {c.text[:45] for c in script.cues}
+        dropped_ts = [f"{t:.1f}s" for t, snip in pre_drop_cues if snip not in kept_texts]
 
         errs = validate_chapter_commentary(
             script,
@@ -906,6 +909,15 @@ def generate_chapter_commentary(
         )
         if not errs:
             return script
+
+        # Show Gemini the POST-resolver surviving JSON & exact dropped timestamps so it places new cues cleanly!
+        prev_json = script.model_dump_json(indent=2)
+        if dropped_ts:
+            errs.append(
+                f"{len(dropped_ts)} of your cues were DROPPED for colliding with BUSY_DIALOGUE at {', '.join(dropped_ts[:8])}. "
+                "DO NOT place non-freeze cues inside BUSY_DIALOGUE! Place multiple crisp cues sequentially inside the long OPEN_GAP windows "
+                "(spaced ~2.6s apart, e.g. 2-4 cues inside a 10s OPEN_GAP!) OR set freeze_frame=true right after a spoken line."
+            )
         last_errors = errs
         log.warning(
             "Chapter commentary attempt %d/5 failed validation: %s",
