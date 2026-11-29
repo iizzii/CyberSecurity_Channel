@@ -13,6 +13,14 @@ on:
         description: "Render without uploading"
         type: boolean
         default: true
+      privacy:
+        description: "YouTube upload privacy (when dry_run=false)"
+        type: choice
+        default: private
+        options:
+          - private
+          - unlisted
+          - public
 
 permissions:
   contents: write
@@ -37,24 +45,33 @@ jobs:
 
       - name: Install FFmpeg and Python dependencies
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-core
           pip install -r requirements.txt
-          pip install feedparser trafilatura lxml_html_clean
 
       - name: Run daily news Short pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.G_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          IN_CHANNEL: ${{ github.event.inputs.channel }}
+          IN_DRY_RUN: ${{ github.event.inputs.dry_run }}
+          IN_PRIVACY: ${{ github.event.inputs.privacy }}
+          PYTHONUNBUFFERED: "1"
         run: |
-          DRY_FLAG=""
-          if [ "${{ github.event.inputs.dry_run }}" != "false" ]; then
-            DRY_FLAG="--dry-run"
+          CHANNEL="${IN_CHANNEL:-global}"
+          PRIVACY="${IN_PRIVACY:-private}"
+          ARGS=(-m src.run_daily --channel "$CHANNEL" --privacy "$PRIVACY")
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            ARGS+=(--respect-schedule)
+          elif [ "$IN_DRY_RUN" != "false" ]; then
+            ARGS+=(--dry-run)
           fi
-          python -m src.run_daily --channel "${{ github.event.inputs.channel || 'global' }}" $DRY_FLAG
+          python "${ARGS[@]}"
 
       - name: Upload rendered Short artifact
         if: always()
@@ -64,3 +81,13 @@ jobs:
           path: output/**/*.mp4
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Persist channel state
+        if: success()
+        run: |
+          if [ -d state ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/ || true
+            git diff --cached --quiet || (git commit -m "chore(state): update published news state [skip ci]" && git pull --rebase origin main && git push)
+          fi

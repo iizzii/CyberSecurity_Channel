@@ -28,6 +28,9 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - name: Ensure FFmpeg and fonts are available
+        run: command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core)
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 
@@ -35,7 +38,7 @@ jobs:
         run: ruff check .
 
       - name: Compile-check all Python files
-        run: python -m compileall pipeline scripts tests main.py
+        run: python -m compileall pipeline scripts src tests main.py
 
       - name: Run unit tests
         run: python -m pytest tests/unit -v
@@ -103,7 +106,7 @@ jobs:
     permissions:
       contents: read
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.G_API_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Checkout repository

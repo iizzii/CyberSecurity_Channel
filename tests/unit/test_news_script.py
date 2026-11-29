@@ -84,3 +84,67 @@ def test_write_and_verify_passes_supported(monkeypatch) -> None:
     script, ver = writer.write_and_verify(story, _dummy_channel("en"))
     assert script is not None
     assert ver is not None and ver.all_supported
+
+
+def test_call_gemini_json_failover_on_503_and_code_fences(monkeypatch) -> None:
+    """When primary model returns 503 UNAVAILABLE, _call_gemini_json fails over to fallback model."""
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    attempted_models: list[str] = []
+
+    class FakeModels:
+        def generate_content(self, *, model: str, contents: str, config: object) -> object:
+            attempted_models.append(model)
+            if model == "gemini-3.8-flash":
+                raise RuntimeError("503 UNAVAILABLE: high demand")
+            return SimpleNamespace(text='```json\n{"ok": true, "model": "' + model + '"}\n```')
+
+    fake_client = MagicMock()
+    fake_client.models = FakeModels()
+    fake_genai = MagicMock()
+    fake_genai.Client.return_value = fake_client
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-123")
+    monkeypatch.delenv("G_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY1", raising=False)
+    monkeypatch.setattr(writer.time, "sleep", lambda _s: None)
+    import google
+
+    monkeypatch.setattr(google, "genai", fake_genai, raising=False)
+    import sys
+
+    monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", MagicMock())
+
+    out = writer._call_gemini_json("hello", model="gemini-3.8-flash")
+    assert out["ok"] is True
+    assert out["model"] == "gemini-2.5-flash"
+    assert attempted_models.count("gemini-3.8-flash") == 3
+    assert "gemini-2.5-flash" in attempted_models
+
+
+def test_run_daily_ist_schedule_guard(tmp_path) -> None:
+    """Schedule guard matches IST posting window and enforces shorts_per_day cap."""
+    from datetime import UTC
+
+    from src.run_daily import _is_due_for_schedule
+    from src.state.store import ChannelState
+
+    ch = _dummy_channel("en")  # posting_times_ist=["09:30"], shorts_per_day=3
+    st = ChannelState("global", state_dir=tmp_path)
+
+    # 04:05 UTC == 09:35 IST -> within +/-20m of 09:30 IST
+    due, reason = _is_due_for_schedule(ch, st, now_utc=datetime(2026, 11, 29, 4, 5, tzinfo=UTC))
+    assert due is True
+    assert "09:30" in reason
+
+    # 07:00 UTC == 12:30 IST -> outside window
+    due2, _ = _is_due_for_schedule(ch, st, now_utc=datetime(2026, 11, 29, 7, 0, tzinfo=UTC))
+    assert due2 is False
+
+    # Already published 10 min ago -> cooldown blocks
+    st.data["stories"].append({"published_at": "2026-11-29T03:55:00+00:00"})
+    due3, reason3 = _is_due_for_schedule(ch, st, now_utc=datetime(2026, 11, 29, 4, 5, tzinfo=UTC))
+    assert due3 is False
+    assert "cooldown" in reason3

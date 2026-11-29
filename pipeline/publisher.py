@@ -293,11 +293,12 @@ def _publish_youtube(
     )
     yt = build("youtube", "v3", credentials=creds)
     yt_cfg = config.get("publishing", {}).get("youtube", {})
+    raw_tags = meta.get("hashtags") or meta.get("tags") or []
     body = {
         "snippet": {
             "title": meta["title"][:100],
             "description": meta["description"][:5000],
-            "tags": [t.lstrip("#") for t in meta["hashtags"]],
+            "tags": [str(t).lstrip("#") for t in raw_tags if str(t).strip()],
             "categoryId": str(yt_cfg.get("category_id", "1")),
         },
         "status": {

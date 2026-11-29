@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
 from PIL import Image, ImageDraw, ImageFont
 
 ALLOWED_LICENSES = {"cc0", "public domain", "cc by", "cc-by", "cc by-sa", "cc-by-sa"}
+_ALLOWED_IMAGE_HOSTS = ("upload.wikimedia.org", "commons.wikimedia.org")
 
 
 @dataclass
@@ -26,6 +28,21 @@ class VerifiedImage:
 def _is_allowed_license(lic: str) -> bool:
     low = lic.lower()
     return any(tok in low for tok in ALLOWED_LICENSES)
+
+
+def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for candidate in (
+        Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+    ):
+        if candidate.exists():
+            try:
+                return ImageFont.truetype(str(candidate), size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
 
 
 def search_wikimedia_commons(
@@ -62,20 +79,34 @@ def search_wikimedia_commons(
             meta = info.get("extmetadata") or {}
             lic = (meta.get("LicenseShortName") or {}).get("value", "")
             author = (meta.get("Artist") or {}).get("value", "Wikimedia Commons")
-            img_url = info.get("thumburl") or info.get("url")
-            if not img_url or not _is_allowed_license(lic):
+            img_url = str(info.get("thumburl") or info.get("url") or "").strip()
+            parsed = urlparse(img_url)
+            if (
+                not img_url
+                or parsed.scheme != "https"
+                or parsed.hostname not in _ALLOWED_IMAGE_HOSTS
+                or not _is_allowed_license(lic)
+            ):
                 continue
             h = hashlib.sha256(img_url.encode("utf-8")).hexdigest()[:16]
             out_path = cache_dir / f"{h}.jpg"
             if not out_path.exists():
                 img_req = Request(img_url, headers={"User-Agent": "News246Bot/1.0"})
                 with urlopen(img_req, timeout=timeout) as r:
-                    out_path.write_bytes(r.read())
+                    raw = r.read(15 * 1024 * 1024)
+                out_path.write_bytes(raw)
+                # Verify downloaded bytes decode as a real image (guards FFmpeg against HTML error pages)
+                try:
+                    with Image.open(out_path) as im:
+                        im.convert("RGB").save(out_path, format="JPEG", quality=92)
+                except Exception:
+                    out_path.unlink(missing_ok=True)
+                    continue
             results.append(VerifiedImage(path=out_path, source_url=img_url, author=author[:80], license_name=lic))
             if len(results) >= limit:
                 break
     except Exception:
-        pass
+        return results
     return results
 
 
@@ -90,10 +121,15 @@ def generate_data_card(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img = Image.new("RGB", size, (15, 20, 32))
     draw = ImageDraw.Draw(img)
-    font = ImageFont.load_default()
-    draw.rectangle([80, 360, size[0] - 80, 372], fill=accent_hex)
-    draw.text((80, 420), headline[:60], fill=(255, 255, 255), font=font)
-    draw.text((80, 500), f"Source: {source_name}", fill=(180, 195, 215), font=font)
+    title_font = _load_font(56)
+    sub_font = _load_font(32)
+    draw.rectangle([80, 340, size[0] - 80, 354], fill=accent_hex)
+    lines = textwrap.wrap(headline[:120], width=24)[:4]
+    y = 400
+    for line in lines:
+        draw.text((80, y), line, fill=(255, 255, 255), font=title_font)
+        y += 72
+    draw.text((80, y + 28), f"Source: {source_name}", fill=(180, 195, 215), font=sub_font)
     img.save(out_path, quality=92)
     return VerifiedImage(
         path=out_path,
