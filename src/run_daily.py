@@ -74,6 +74,20 @@ def run_channel_daily(channel_id: str, dry_run: bool = True, privacy: str = "pri
     )
     print(f"[{ch.id}] Rendered Short: {out_mp4}")
 
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if bot_token and chat_id:
+        import requests
+
+        with out_mp4.open("rb") as f:
+            resp = requests.post(
+                f"https://api.telegram.org/bot{bot_token}/sendVideo",
+                data={"chat_id": chat_id, "caption": f"{ch.name}: {script.headline}"},
+                files={"video": f},
+                timeout=60,
+            )
+        print(f"[{ch.id}] Telegram sendVideo status: {resp.status_code}")
+
     if dry_run:
         print(f"[{ch.id}] Dry run enabled — skipping upload.")
         return 0
