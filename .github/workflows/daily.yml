@@ -1,0 +1,53 @@
+name: Daily News Shorts Dispatcher
+
+on:
+  schedule:
+    - cron: "15,45 * * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel id (global, india, tech, or all)"
+        required: true
+        default: "global"
+      dry_run:
+        description: "Render without uploading"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: daily-${{ github.event.inputs.channel || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  run-daily:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          pip install -r requirements.txt
+          pip install feedparser trafilatura lxml_html_clean
+
+      - name: Run news fetcher smoke check
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m src.news.fetcher --channel "${{ github.event.inputs.channel || 'global' }}" --limit 3

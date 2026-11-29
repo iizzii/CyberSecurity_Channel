@@ -1,0 +1,34 @@
+id: global
+name: "News246 Global"
+language: en
+focus: "World news, geopolitics, and global events"
+anchor_name: nova
+voice: "en-US-AndrewNeural"
+voice_fallback: "en-GB-RyanNeural"
+accent_color: "#3B82F6"
+category_id: 25
+shorts_per_day: 3
+posting_times_ist:
+  - "09:30"
+  - "15:30"
+  - "21:30"
+hashtags:
+  - "#WorldNews"
+  - "#GlobalNews"
+  - "#News246"
+  - "#Shorts"
+secrets:
+  client_id: YT_GLOBAL_CLIENT_ID
+  client_secret: YT_GLOBAL_CLIENT_SECRET
+  refresh_token: YT_GLOBAL_REFRESH_TOKEN
+rss_feeds:
+  - name: "BBC World"
+    url: "https://feeds.bbci.co.uk/news/world/rss.xml"
+  - name: "Al Jazeera"
+    url: "https://www.aljazeera.com/xml/rss/all.xml"
+  - name: "NPR World"
+    url: "https://feeds.npr.org/1004/rss.xml"
+  - name: "The Guardian World"
+    url: "https://www.theguardian.com/world/rss"
+  - name: "DW World"
+    url: "https://rss.dw.com/rdf/rss-en-world"

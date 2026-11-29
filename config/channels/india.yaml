@@ -1,0 +1,32 @@
+id: india
+name: "News247 India"
+language: hi
+focus: "Latest national news from India"
+anchor_name: simha
+voice: "hi-IN-MadhurNeural"
+voice_fallback: "hi-IN-SwaraNeural"
+accent_color: "#F97316"
+category_id: 25
+shorts_per_day: 3
+posting_times_ist:
+  - "08:30"
+  - "14:30"
+  - "20:30"
+hashtags:
+  - "#IndiaNews"
+  - "#HindiNews"
+  - "#News247"
+  - "#Shorts"
+secrets:
+  client_id: YT_INDIA_CLIENT_ID
+  client_secret: YT_INDIA_CLIENT_SECRET
+  refresh_token: YT_INDIA_REFRESH_TOKEN
+rss_feeds:
+  - name: "BBC Hindi"
+    url: "https://feeds.bbci.co.uk/hindi/rss.xml"
+  - name: "NDTV India"
+    url: "https://feeds.feedburner.com/ndtvnews-india-news"
+  - name: "The Hindu National"
+    url: "https://www.thehindu.com/news/national/feeder/default.rss"
+  - name: "Aaj Tak"
+    url: "https://www.aajtak.in/rssfeeds/?id=home"
