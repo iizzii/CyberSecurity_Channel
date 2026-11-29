@@ -24,14 +24,17 @@ def _ffmpeg() -> str:
 
 
 def _load_font(size: int, *, prefer_devanagari: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = [
+    deva_fonts = [
         Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+        Path("/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"),
+    ]
+    latin_fonts = [
         Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
         Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
     ]
-    if not prefer_devanagari:
-        candidates = [candidates[1], candidates[2], candidates[0], candidates[3]]
+    candidates = [*deva_fonts, *latin_fonts] if prefer_devanagari else [*latin_fonts, *deva_fonts]
     for candidate in candidates:
         if candidate.exists():
             try:

@@ -30,13 +30,19 @@ def _is_allowed_license(lic: str) -> bool:
     return any(tok in low for tok in ALLOWED_LICENSES)
 
 
-def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for candidate in (
-        Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
+def _load_font(size: int, *, prefer_devanagari: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    deva_fonts = [
         Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+        Path("/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"),
+    ]
+    latin_fonts = [
+        Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
         Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
-    ):
+    ]
+    candidates = [*deva_fonts, *latin_fonts] if prefer_devanagari else [*latin_fonts, *deva_fonts]
+    for candidate in candidates:
         if candidate.exists():
             try:
                 return ImageFont.truetype(str(candidate), size)
@@ -121,8 +127,9 @@ def generate_data_card(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img = Image.new("RGB", size, (15, 20, 32))
     draw = ImageDraw.Draw(img)
-    title_font = _load_font(56)
-    sub_font = _load_font(32)
+    use_hi = any("\u0900" <= ch <= "\u097f" for ch in headline)
+    title_font = _load_font(56, prefer_devanagari=use_hi)
+    sub_font = _load_font(32, prefer_devanagari=False)
     draw.rectangle([80, 340, size[0] - 80, 354], fill=accent_hex)
     lines = textwrap.wrap(headline[:120], width=24)[:4]
     y = 400
