@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: "Channel id (global, india, tech, or all)"
+        description: "Channel id (india, global, tech, or all)"
         required: true
-        default: "global"
+        default: "india"
       dry_run:
         description: "Render without uploading"
         type: boolean
@@ -27,7 +27,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: daily-${{ github.event.inputs.channel || 'all' }}
+  group: daily-${{ github.event.inputs.channel || 'india' }}
   cancel-in-progress: false
 
 jobs:
@@ -63,7 +63,7 @@ jobs:
           IN_PRIVACY: ${{ github.event.inputs.privacy }}
           PYTHONUNBUFFERED: "1"
         run: |
-          CHANNEL="${IN_CHANNEL:-global}"
+          CHANNEL="${IN_CHANNEL:-india}"
           PRIVACY="${IN_PRIVACY:-private}"
           ARGS=(-m src.run_daily --channel "$CHANNEL" --privacy "$PRIVACY")
           if [ "$EVENT_NAME" = "schedule" ]; then
@@ -77,7 +77,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: news-short-${{ github.event.inputs.channel || 'global' }}
+          name: news-short-${{ github.event.inputs.channel || 'india' }}
           path: output/**/*.mp4
           retention-days: 7
           if-no-files-found: ignore
