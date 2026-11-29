@@ -41,7 +41,7 @@ jobs:
           pip install -r requirements.txt
           pip install feedparser trafilatura lxml_html_clean
 
-      - name: Run news fetcher smoke check
+      - name: Run daily news Short pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -50,4 +50,17 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -m src.news.fetcher --channel "${{ github.event.inputs.channel || 'global' }}" --limit 3
+          DRY_FLAG=""
+          if [ "${{ github.event.inputs.dry_run }}" != "false" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          python -m src.run_daily --channel "${{ github.event.inputs.channel || 'global' }}" $DRY_FLAG
+
+      - name: Upload rendered Short artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: news-short-${{ github.event.inputs.channel || 'global' }}
+          path: output/**/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore
