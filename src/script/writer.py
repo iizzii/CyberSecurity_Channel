@@ -16,12 +16,13 @@ from src.news.fetcher import NewsStory
 
 log = logging.getLogger(__name__)
 
-_DEFAULT_MODEL = "gemini-3.5-flash"
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 _DEFAULT_FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
     "gemini-3.8-flash",
 )
+_DEGRADED_MODELS: set[str] = set()
 _VALID_ENTITY_TYPES: frozenset[str] = frozenset({"person", "organization", "place", "product"})
 
 
@@ -84,7 +85,7 @@ def _collect_gemini_api_keys() -> list[tuple[str, str]]:
 
 
 def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any]:
-    """Call Gemini with automatic 503/429 backoff and multi-model / multi-key failover."""
+    """Call Gemini with automatic 503/429 backoff, per-run degraded-model demotion, and multi-model failover."""
     api_keys = _collect_gemini_api_keys()
     if not api_keys:
         raise RuntimeError("GEMINI_API_KEY (or G_API_KEY) is not set")
@@ -92,15 +93,19 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
     from google import genai
     from google.genai import types
 
-    models_to_try: list[str] = []
+    deduped: list[str] = []
     for candidate in (model, *_DEFAULT_FALLBACK_MODELS):
         name = str(candidate or "").strip()
-        if name and name not in models_to_try:
-            models_to_try.append(name)
+        if name and name not in deduped:
+            deduped.append(name)
+    # Try healthy models before ones that already hit 503/504/404 in this run
+    models_to_try = [m for m in deduped if m not in _DEGRADED_MODELS] + [
+        m for m in deduped if m in _DEGRADED_MODELS
+    ]
 
     last_exc: Exception | None = None
     for key_label, api_key in api_keys:
-        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=25_000))
         for model_name in models_to_try:
             for attempt in range(2):
                 try:
@@ -112,6 +117,7 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
                     raw_text = (resp.text or "").strip()
                     if not raw_text:
                         raise ValueError(f"Empty response text from {model_name}")
+                    _DEGRADED_MODELS.discard(model_name)
                     return _parse_json_payload(raw_text)
                 except Exception as exc:
                     last_exc = exc
@@ -123,11 +129,13 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
                         attempt + 1,
                         err_str[:220],
                     )
-                    # Model not found / invalid model -> immediately fail over to next model
                     if "404" in err_str or "NOT_FOUND" in err_str:
+                        _DEGRADED_MODELS.add(model_name)
                         break
                     if attempt == 0:
-                        time.sleep(2.0)
+                        time.sleep(1.5)
+                    else:
+                        _DEGRADED_MODELS.add(model_name)
 
     raise RuntimeError(f"All Gemini models failed: {last_exc}") from last_exc
 

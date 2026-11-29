@@ -117,11 +117,13 @@ def test_call_gemini_json_failover_on_503_and_code_fences(monkeypatch) -> None:
     monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
     monkeypatch.setitem(sys.modules, "google.genai.types", MagicMock())
 
+    writer._DEGRADED_MODELS.clear()
     out = writer._call_gemini_json("hello", model="gemini-3.8-flash")
     assert out["ok"] is True
-    assert out["model"] == "gemini-3.5-flash"
+    assert out["model"] == "gemini-3.5-flash-lite"
     assert attempted_models.count("gemini-3.8-flash") == 2
-    assert "gemini-3.5-flash" in attempted_models
+    assert "gemini-3.8-flash" in writer._DEGRADED_MODELS
+    writer._DEGRADED_MODELS.clear()
 
 
 def test_run_daily_ist_schedule_guard(tmp_path) -> None:
