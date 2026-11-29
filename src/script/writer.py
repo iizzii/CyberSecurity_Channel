@@ -16,10 +16,11 @@ from src.news.fetcher import NewsStory
 
 log = logging.getLogger(__name__)
 
+_DEFAULT_MODEL = "gemini-3.8-flash"
 _DEFAULT_FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
 )
 _VALID_ENTITY_TYPES: frozenset[str] = frozenset({"person", "organization", "place", "product"})
 
@@ -82,7 +83,7 @@ def _collect_gemini_api_keys() -> list[tuple[str, str]]:
     return keys
 
 
-def _call_gemini_json(prompt: str, model: str = "gemini-2.5-flash") -> dict[str, Any]:
+def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any]:
     """Call Gemini with automatic 503/429 backoff and multi-model / multi-key failover."""
     api_keys = _collect_gemini_api_keys()
     if not api_keys:
@@ -135,7 +136,7 @@ def generate_script(
     story: NewsStory,
     channel: ChannelConfig,
     previous_hooks: list[str] | None = None,
-    model: str = "gemini-2.5-flash",
+    model: str = _DEFAULT_MODEL,
 ) -> NewsScript:
     """Generate a 45-60s neutral newsroom script JSON from `story.full_text`."""
     lang_note = (
@@ -199,7 +200,7 @@ SOURCE TEXT:
     return NewsScript.model_validate(data)
 
 
-def verify_script(script: NewsScript, story: NewsStory, model: str = "gemini-2.5-flash") -> VerificationResult:
+def verify_script(script: NewsScript, story: NewsStory, model: str = _DEFAULT_MODEL) -> VerificationResult:
     """Second LLM pass: verify every claim in `spoken_script` against `story.full_text`."""
     prompt = f"""Compare the SPOKEN SCRIPT against the SOURCE TEXT.
 List every factual claim in the script and mark it "supported" ONLY if it is directly supported by the SOURCE TEXT, otherwise "unsupported".
@@ -228,7 +229,7 @@ def write_and_verify(
     story: NewsStory,
     channel: ChannelConfig,
     previous_hooks: list[str] | None = None,
-    model: str = "gemini-2.5-flash",
+    model: str = _DEFAULT_MODEL,
 ) -> tuple[NewsScript | None, VerificationResult | None]:
     """Generate script, enforce high-risk multi-source rule, and verify (1 rewrite max)."""
     script = generate_script(story, channel, previous_hooks=previous_hooks, model=model)
