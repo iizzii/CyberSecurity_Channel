@@ -6,8 +6,8 @@ import argparse
 import hashlib
 import logging
 import re
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, UTC
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
@@ -46,11 +46,11 @@ def _parse_pub_date(entry: Any) -> datetime:
             try:
                 dt = parsedate_to_datetime(val)
                 if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                return dt.astimezone(timezone.utc)
+                    dt = dt.replace(tzinfo=UTC)
+                return dt.astimezone(UTC)
             except Exception:
                 pass
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _norm_tokens(text: str) -> set[str]:
@@ -71,7 +71,7 @@ def fetch_and_rank(
     extract_text: bool = True,
 ) -> tuple[list[NewsStory], list[str]]:
     """Fetch RSS feeds for `channel`, dedupe, rank, and return `(top_stories, dead_feeds)`."""
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    cutoff = datetime.now(UTC) - timedelta(hours=hours)
     seen_ids = seen_ids or set()
     raw_items: list[tuple[str, str, str, str, datetime]] = []
     dead_feeds: list[str] = []
@@ -122,7 +122,7 @@ def fetch_and_rank(
                 )
             )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for c in clusters:
         age_hours = max(0.0, (now - c.published_at).total_seconds() / 3600.0)
         recency_score = max(0.0, 24.0 - age_hours) / 24.0
