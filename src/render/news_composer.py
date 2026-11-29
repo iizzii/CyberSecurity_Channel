@@ -177,11 +177,12 @@ def compose_news_short(
         draw_static_anchor=not animate_rex,
     )
 
+    stderr_log = out_mp4.with_suffix(".ffmpeg.log")
     try:
         if animate_rex and rex_frames is not None:
             rms_seq = _wav_frame_rms(audio_wav, fps=30)
             cmd = [
-                _ffmpeg(), "-y",
+                _ffmpeg(), "-y", "-loglevel", "error",
                 "-loop", "1", "-framerate", "30", "-i", str(bg_image),
                 "-loop", "1", "-framerate", "30", "-i", str(overlay_png),
                 "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "420x420", "-r", "30", "-i", "pipe:0",
@@ -195,38 +196,37 @@ def compose_news_short(
                 "-c:a", "aac", "-b:a", "128k",
                 "-movflags", "+faststart", "-shortest", str(out_mp4),
             ]
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
-            )
-            assert proc.stdin is not None
-            try:
-                with contextlib.suppress(BrokenPipeError):
-                    for idx, rms in enumerate(rms_seq):
-                        if rms > 0.065:
-                            buf = rex_frames["open"]
-                        elif rms > 0.022:
-                            buf = rex_frames["half"]
-                        elif (idx % 105) in (0, 1, 2, 3):
-                            buf = rex_frames["blink"]
-                        else:
-                            buf = rex_frames["closed"]
-                        proc.stdin.write(buf)
-            finally:
-                with contextlib.suppress(OSError):
-                    proc.stdin.close()
-            stderr_bytes = proc.stderr.read() if proc.stderr else b""
-            rc = proc.wait()
-            if rc != 0:
-                raise RuntimeError(
-                    f"FFmpeg animated news render failed (rc={rc}): {stderr_bytes.decode('utf-8', 'ignore')[-500:]}"
+            with stderr_log.open("wb") as err_fh:
+                proc = subprocess.Popen(
+                    cmd,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=err_fh,
                 )
+                assert proc.stdin is not None
+                try:
+                    with contextlib.suppress(BrokenPipeError):
+                        for idx, rms in enumerate(rms_seq):
+                            if rms > 0.065:
+                                buf = rex_frames["open"]
+                            elif rms > 0.022:
+                                buf = rex_frames["half"]
+                            elif (idx % 105) in (0, 1, 2, 3):
+                                buf = rex_frames["blink"]
+                            else:
+                                buf = rex_frames["closed"]
+                            proc.stdin.write(buf)
+                finally:
+                    with contextlib.suppress(OSError):
+                        proc.stdin.close()
+                rc = proc.wait()
+            if rc != 0:
+                err_tail = stderr_log.read_text(encoding="utf-8", errors="ignore")[-500:] if stderr_log.exists() else ""
+                raise RuntimeError(f"FFmpeg animated news render failed (rc={rc}): {err_tail}")
         else:
             res = subprocess.run(
                 [
-                    _ffmpeg(), "-y",
+                    _ffmpeg(), "-y", "-loglevel", "error",
                     "-loop", "1", "-framerate", "30", "-i", str(bg_image),
                     "-i", str(overlay_png),
                     "-i", str(audio_wav),
@@ -246,4 +246,5 @@ def compose_news_short(
                 raise RuntimeError(f"FFmpeg static news render failed (rc={res.returncode}): {res.stderr[-500:]}")
     finally:
         overlay_png.unlink(missing_ok=True)
+        stderr_log.unlink(missing_ok=True)
     return out_mp4

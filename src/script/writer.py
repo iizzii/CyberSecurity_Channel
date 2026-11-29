@@ -16,11 +16,11 @@ from src.news.fetcher import NewsStory
 
 log = logging.getLogger(__name__)
 
-_DEFAULT_MODEL = "gemini-3.8-flash"
+_DEFAULT_MODEL = "gemini-3.5-flash"
 _DEFAULT_FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-3.8-flash",
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
 )
 _VALID_ENTITY_TYPES: frozenset[str] = frozenset({"person", "organization", "place", "product"})
 
@@ -100,9 +100,9 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
 
     last_exc: Exception | None = None
     for key_label, api_key in api_keys:
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
         for model_name in models_to_try:
-            for attempt in range(3):
+            for attempt in range(2):
                 try:
                     resp = client.models.generate_content(
                         model=model_name,
@@ -117,7 +117,7 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
                     last_exc = exc
                     err_str = str(exc)
                     log.warning(
-                        "Gemini call failed (key=%s, model=%s, attempt=%d/3): %s",
+                        "Gemini call failed (key=%s, model=%s, attempt=%d/2): %s",
                         key_label,
                         model_name,
                         attempt + 1,
@@ -126,8 +126,8 @@ def _call_gemini_json(prompt: str, model: str = _DEFAULT_MODEL) -> dict[str, Any
                     # Model not found / invalid model -> immediately fail over to next model
                     if "404" in err_str or "NOT_FOUND" in err_str:
                         break
-                    if attempt < 2:
-                        time.sleep(2 ** (attempt + 1))
+                    if attempt == 0:
+                        time.sleep(2.0)
 
     raise RuntimeError(f"All Gemini models failed: {last_exc}") from last_exc
 

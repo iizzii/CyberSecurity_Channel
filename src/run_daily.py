@@ -136,6 +136,7 @@ def run_channel_daily(
     if not stories:
         print(f"[{ch.id}] No new stories found.")
         return 0
+    print(f"[{ch.id}] Fetched {len(stories)} candidate stories; writing & verifying script...")
 
     prev_hooks = [str(s.get("headline") or "") for s in state.data.get("stories", [])[-5:] if s.get("headline")]
     story = None
@@ -152,6 +153,7 @@ def run_channel_daily(
         print(f"[{ch.id}] All {len(stories)} candidate stories failed verification.")
         state.record_failure()
         return 1
+    print(f"[{ch.id}] Verified script: {script.headline}")
 
     imgs = []
     if script.image_queries:
@@ -171,12 +173,14 @@ def run_channel_daily(
 
     out_dir = Path("output") / ch.id
     out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[{ch.id}] Synthesizing voiceover ({ch.voice})...")
     wav_path, _ = synthesize_voice(
         text=script.spoken_script,
         voice=ch.voice,
         out_wav=out_dir / f"{story.id}.wav",
         fallback_voice=ch.voice_fallback,
     )
+    print(f"[{ch.id}] Composing 1080x1920 Short with animated Rex...")
     out_mp4 = compose_news_short(
         bg_image=bg_img,
         audio_wav=wav_path,

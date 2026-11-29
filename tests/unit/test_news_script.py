@@ -120,7 +120,7 @@ def test_call_gemini_json_failover_on_503_and_code_fences(monkeypatch) -> None:
     out = writer._call_gemini_json("hello", model="gemini-3.8-flash")
     assert out["ok"] is True
     assert out["model"] == "gemini-3.5-flash"
-    assert attempted_models.count("gemini-3.8-flash") == 3
+    assert attempted_models.count("gemini-3.8-flash") == 2
     assert "gemini-3.5-flash" in attempted_models
 
 
