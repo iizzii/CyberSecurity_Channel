@@ -45,7 +45,7 @@ class VerificationResult(BaseModel):
         return bool(self.claims) and all(c.status == "supported" for c in self.claims)
 
 
-def _call_gemini_json(prompt: str, model: str = "gemini-2.5-flash") -> dict:
+def _call_gemini_json(prompt: str, model: str = "gemini-3.8-flash") -> dict:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
@@ -65,7 +65,7 @@ def generate_script(
     story: NewsStory,
     channel: ChannelConfig,
     previous_hooks: list[str] | None = None,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.8-flash",
 ) -> NewsScript:
     """Generate a 45-60s neutral newsroom script JSON from `story.full_text`."""
     lang_note = (
@@ -106,7 +106,7 @@ SOURCE TEXT:
     return NewsScript.model_validate(data)
 
 
-def verify_script(script: NewsScript, story: NewsStory, model: str = "gemini-2.5-flash") -> VerificationResult:
+def verify_script(script: NewsScript, story: NewsStory, model: str = "gemini-3.8-flash") -> VerificationResult:
     """Second LLM pass: verify every claim in `spoken_script` against `story.full_text`."""
     prompt = f"""Compare the SPOKEN SCRIPT against the SOURCE TEXT.
 List every factual claim in the script and mark it "supported" ONLY if it is directly supported by the SOURCE TEXT, otherwise "unsupported".
@@ -126,7 +126,7 @@ def write_and_verify(
     story: NewsStory,
     channel: ChannelConfig,
     previous_hooks: list[str] | None = None,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.8-flash",
 ) -> tuple[NewsScript | None, VerificationResult | None]:
     """Generate script, enforce high-risk multi-source rule, and verify (1 rewrite max)."""
     script = generate_script(story, channel, previous_hooks=previous_hooks, model=model)
