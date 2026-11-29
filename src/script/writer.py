@@ -53,12 +53,22 @@ def _call_gemini_json(prompt: str, model: str = "gemini-3.8-flash") -> dict:
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    resp = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
-    return json.loads(resp.text)
+    import time
+
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            resp = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            return json.loads(resp.text)
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+    raise last_exc  # type: ignore[misc]
 
 
 def generate_script(
