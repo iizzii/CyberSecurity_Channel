@@ -521,21 +521,118 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   rightHand.position.y = -0.82;
   rightArmPivot.add(rightHand);
 
-  // Small held smartphone attached to right hand (toggled on phone animations)
+  const accentHex = role === "scammer" ? 0xff2e4c : 0x38bdf8;
+  const deviceShell = role === "scammer" ? 0x0b0f19 : 0x334155;
+
+  // Held smartphone attached to right hand (for answering_call against ear)
   const heldPhone = new THREE.Group();
-  const phoneBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.24, 0.42, 0.05),
-    makeToonMaterial(0x0f172a)
-  );
+  const phoneBody = makeOutlinedBox(0.28, 0.5, 0.06, 0x0f172a, { outlineOpacity: 0.5 });
   const phoneScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.2, 0.36),
-    makeGlowMaterial(role === "scammer" ? 0xff2e4c : 0x38bdf8)
+    new THREE.PlaneGeometry(0.23, 0.43),
+    makeGlowMaterial(accentHex)
   );
-  phoneScreen.position.z = 0.028;
-  heldPhone.add(phoneBody, phoneScreen);
+  phoneScreen.position.z = 0.034;
+  const phoneCam = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.12, 0.02),
+    makeToonMaterial(0x020617)
+  );
+  phoneCam.position.set(-0.06, 0.15, -0.036);
+  heldPhone.add(phoneBody, phoneScreen, phoneCam);
   heldPhone.position.set(0, -0.92, 0.12);
   heldPhone.visible = false;
   rightArmPivot.add(heldPhone);
+
+  // Two-handed chunky smartphone held in front of chest (for staring_at_phone — unmistakable at 3/4 & close-up!)
+  const frontPhone = new THREE.Group();
+  const fpBody = makeOutlinedBox(0.4, 0.66, 0.075, deviceShell, { outlineOpacity: 0.55 });
+  const fpRim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.68, 0.03),
+    makeGlowMaterial(accentHex, 0.7)
+  );
+  fpRim.position.z = -0.022;
+  // Inner glowing screen faces character (-Z local); visible on every 3/4 side angle
+  const fpScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.34, 0.58),
+    makeGlowMaterial(accentHex, 0.95)
+  );
+  fpScreen.rotation.y = Math.PI;
+  fpScreen.position.z = -0.041;
+  // Back camera island & glowing lens rings face camera (+Z local) so phone reads instantly from front
+  const fpCamIsland = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.2, 0.025),
+    makeToonMaterial(0x090d16)
+  );
+  fpCamIsland.position.set(-0.08, 0.19, 0.045);
+  for (const ly of [0.24, 0.14]) {
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036, 0.036, 0.02, 10),
+      makeGlowMaterial(0x94a3b8, 0.85)
+    );
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(-0.08, ly, 0.056);
+    frontPhone.add(lens);
+  }
+  const fpLogo = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.11, 0.015),
+    makeGlowMaterial(accentHex, 0.85)
+  );
+  fpLogo.position.set(0.02, -0.04, 0.042);
+  frontPhone.add(fpBody, fpRim, fpScreen, fpCamIsland, fpLogo);
+  frontPhone.position.set(0, 1.48, 0.78);
+  frontPhone.rotation.x = -0.32;
+  frontPhone.visible = false;
+  root.add(frontPhone);
+
+  // Chunky backlit laptop placed directly beneath typing hands (stays below chin y=1.88 so face is 100% clear)
+  const heldLaptop = new THREE.Group();
+  const lapBase = makeOutlinedBox(1.18, 0.08, 0.66, deviceShell, { outlineOpacity: 0.55 });
+  const lapKeys = new THREE.Mesh(
+    new THREE.BoxGeometry(0.98, 0.02, 0.36),
+    makeToonMaterial(0x090d16, { emissive: accentHex, emissiveIntensity: 0.38 })
+  );
+  lapKeys.position.set(0, 0.046, -0.04);
+  // Subtle key row strips so the keyboard clearly reads as keys from 3/4 angles
+  for (let row = 0; row < 3; row++) {
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 0.012, 0.055),
+      makeGlowMaterial(accentHex, 0.65)
+    );
+    strip.position.set(0, 0.058, -0.14 + row * 0.1);
+    heldLaptop.add(strip);
+  }
+  const lapTrackpad = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.012, 0.14),
+    makeToonMaterial(0x1e293b)
+  );
+  lapTrackpad.position.set(0, 0.048, -0.24);
+  // Hinged screen lid on the far (+Z) edge facing character (-Z), top stays at world y ≈ 1.72 (< chin y=1.88)
+  const lapLidPivot = new THREE.Group();
+  lapLidPivot.position.set(0, 0.04, 0.31);
+  lapLidPivot.rotation.x = 0.24;
+  const lapLid = makeOutlinedBox(1.18, 0.54, 0.055, deviceShell, { outlineOpacity: 0.55 });
+  lapLid.position.set(0, 0.27, 0);
+  const lapInnerScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.06, 0.44),
+    makeGlowMaterial(accentHex, 0.92)
+  );
+  lapInnerScreen.rotation.y = Math.PI;
+  lapInnerScreen.position.set(0, 0.27, -0.032);
+  // Glowing emblem on outer lid facing the camera (+Z) so it reads unmistakably as a laptop
+  const lapOuterBadge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.14, 0.018),
+    makeGlowMaterial(accentHex, 0.95)
+  );
+  lapOuterBadge.position.set(0, 0.28, 0.032);
+  const lapOuterAccent = new THREE.Mesh(
+    new THREE.BoxGeometry(0.62, 0.025, 0.014),
+    makeGlowMaterial(role === "scammer" ? 0xffe600 : 0xbae6fd, 0.7)
+  );
+  lapOuterAccent.position.set(0, 0.13, 0.032);
+  lapLidPivot.add(lapLid, lapInnerScreen, lapOuterBadge, lapOuterAccent);
+  heldLaptop.add(lapBase, lapKeys, lapTrackpad, lapLidPivot);
+  heldLaptop.position.set(0, 1.18, 0.8);
+  heldLaptop.visible = false;
+  root.add(heldLaptop);
 
   // Legs (pivoted at hip)
   const leftLegPivot = new THREE.Group();
@@ -588,6 +685,8 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
     leftLegPivot,
     rightLegPivot,
     heldPhone,
+    frontPhone,
+    heldLaptop,
     faceCanvas,
     faceCtx,
     faceTex,
@@ -625,23 +724,30 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
   rig.root.rotation.y = rig.baseRotY;
   rig.heldPhone.visible = false;
   rig.heldPhone.rotation.set(0, 0, 0);
+  rig.frontPhone.visible = false;
+  rig.heldLaptop.visible = false;
 
   switch (anim) {
     case "typing": {
+      rig.heldLaptop.visible = true;
+      rig.heldLaptop.position.set(0, 1.18, 0.8);
       rig.hips.rotation.x = 0.16;
       rig.hips.position.y = 0.90 + Math.sin(t * 14) * 0.015;
       rig.headGroup.rotation.x = 0.18 + Math.sin(t * 9) * 0.04;
-      rig.leftArmPivot.rotation.set(-1.05 + Math.sin(t * 24) * 0.18, 0, 0.15);
-      rig.rightArmPivot.rotation.set(-1.05 - Math.sin(t * 24) * 0.18, 0, -0.15);
+      // Angle both arms slightly inward so hands tap directly onto the glowing laptop keyboard
+      rig.leftArmPivot.rotation.set(-1.05 + Math.sin(t * 24) * 0.14, 0, 0.26);
+      rig.rightArmPivot.rotation.set(-1.05 - Math.sin(t * 24) * 0.14, 0, -0.26);
       break;
     }
     case "staring_at_phone": {
-      rig.heldPhone.visible = true;
-      rig.heldPhone.rotation.set(-0.85, Math.PI, 0);
+      rig.frontPhone.visible = true;
+      rig.frontPhone.position.set(0, 1.52 + Math.sin(t * 3.5) * 0.02, 0.72);
+      rig.frontPhone.rotation.set(0.34 + Math.sin(t * 2.8) * 0.03, 0, 0);
       rig.hips.position.y = 0.92 + Math.sin(t * 3.5) * 0.02;
-      rig.headGroup.rotation.x = 0.22 + Math.sin(t * 2.8) * 0.04;
-      rig.rightArmPivot.rotation.set(-1.08 + Math.sin(t * 6) * 0.04, 0.35, -0.18);
-      rig.leftArmPivot.rotation.set(-0.98, -0.35, 0.18);
+      rig.headGroup.rotation.x = 0.2 + Math.sin(t * 2.8) * 0.04;
+      // Both hands grip the left & right bezels of the chunky glowing smartphone (x ≈ ±0.32, y ≈ 1.57, z ≈ 0.70)
+      rig.rightArmPivot.rotation.set(-1.18 + Math.sin(t * 6) * 0.03, 0, -0.4);
+      rig.leftArmPivot.rotation.set(-1.18, 0, 0.4);
       break;
     }
     case "answering_call": {
