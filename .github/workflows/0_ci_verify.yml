@@ -189,13 +189,17 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
-      - name: Install Playwright Chromium & system libraries
+      - name: Install Playwright Chromium, system libraries & FFmpeg
         working-directory: renderer
         run: |
           if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
             npx playwright install chromium
           fi
           npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Render 5.4s 3-shot deterministic smoke MP4 (360x640 @ 15fps + procedural SFX)
         run: |
