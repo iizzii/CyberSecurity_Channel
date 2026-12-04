@@ -66,7 +66,8 @@ _DOMAIN_RE = re.compile(
     r"\b(?P<host>[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9-]+)*)(?P<tld>\.(?:com|org|gov|net|edu|io|co|xyz|top|info|vip|shop|app|ru|cn|tk))\b",
     re.IGNORECASE,
 )
-_STRIP_MARKDOWN_RE = re.compile(r"[*_`~]+")
+_STRIP_MARKDOWN_RE = re.compile(r"(?:[*`~]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9]))")
+_SNAKE_SEP_RE = re.compile(r"(?<=[A-Za-z0-9])_+(?=[A-Za-z0-9])")
 _MULTI_SPACE_RE = re.compile(r"\s+")
 
 
@@ -181,6 +182,7 @@ class PronunciationSanitizer:
         for pattern, replacement in self._ci_rules:
             out = pattern.sub(replacement, out)
 
+        out = _SNAKE_SEP_RE.sub(" ", out)
         out = out.replace(" ,", ",").replace(" .", ".")
         out = _MULTI_SPACE_RE.sub(" ", out).strip()
         return out
