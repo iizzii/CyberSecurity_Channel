@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.render_episode import render_episode
-from src.audio.mixer import normalize_loudness_two_pass
+from src.audio.mixer import _apply_two_pass_loudnorm
 from src.director.schema import EPISODE_ID_PATTERN
 
 CHAPTER_CARD_SEC = 3.0
@@ -424,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
         ],
         check=True,
     )
-    loud = normalize_loudness_two_pass(raw_wav, norm_wav, target_lufs=-14.0, true_peak=-1.5)
+    loud = _apply_two_pass_loudnorm(raw_wav, norm_wav, target_lufs=-14.0, true_peak=-1.5)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
