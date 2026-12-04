@@ -2,8 +2,11 @@ name: 1 - Scan Feeds & Draft Preview (TrapBlock)
 
 on:
   schedule:
-    # Run automatically every 8 hours UTC (00:00, 08:00, 16:00 UTC)
-    - cron: "0 */8 * * *"
+    # Off-peak staggered UTC crons (avoids congested :00/:30 drops):
+    # - 04:17 UTC (9:47 AM IST): morning story scan & preview draft
+    # - 09:23 UTC (2:53 PM IST): afternoon backup scan (almost 2h before 4:43 PM IST daily prerender)
+    - cron: "17 4 * * *"
+    - cron: "23 9 * * *"
   workflow_dispatch:
     inputs:
       topic_hint:
@@ -45,7 +48,31 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Check queued draft buffer (skip scheduled scan if >= 2 drafts ready)
+        id: queue
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          hist_p = Path("data/published_history.json")
+          pub_ids = set()
+          if hist_p.is_file():
+              pub_ids = {str(e.get("episode_id") or "") for e in json.loads(hist_p.read_text(encoding="utf-8")).get("episodes", [])}
+          ready = sorted(p.stem for p in Path("drafts").glob("*.json") if p.stem not in pub_ids) if Path("drafts").is_dir() else []
+          should_scan = "true"
+          if event_name == "schedule" and len(ready) >= 2:
+              should_scan = "false"
+              print(f"SKIP: {len(ready)} unpublished draft(s) already buffered ({ready}).")
+          else:
+              print(f"PROCEED: {len(ready)} unpublished draft(s) currently buffered ({ready}).")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"should_scan={should_scan}\n")
+              fh.write(f"buffered_count={len(ready)}\n")
+          PY
+
       - name: Set up Python 3.11
+        if: steps.queue.outputs.should_scan == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -53,10 +80,12 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Install Python dependencies
+        if: steps.queue.outputs.should_scan == 'true'
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Fetch verified primary feeds & score with gemini-3.5-flash-lite
         id: ingest
+        if: steps.queue.outputs.should_scan == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |

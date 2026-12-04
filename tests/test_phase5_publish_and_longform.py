@@ -30,6 +30,9 @@ def test_youtube_metadata_validation_and_secret_redaction() -> None:
     assert meta["status"]["privacyStatus"] == "unlisted"
     assert meta["status"]["selfDeclaredMadeForKids"] is False
     assert all("shorts" not in t.lower() for t in meta["snippet"]["tags"])
+    assert any(t.lower() == "trapblock" for t in meta["snippet"]["tags"])
+    assert "#trapblock" in meta["snippet"]["description"].lower()
+    assert "#shorts" not in meta["snippet"]["description"].lower()
 
     bad = dict(sample)
     bad["description"] = "Check https://evil.example for details. Sources: FTC"
@@ -54,7 +57,10 @@ def test_instagram_caption_and_guaranteed_release_cleanup_on_error(
     cap = build_instagram_caption(sample)
     assert sample["title"] in cap
     assert "Sources:" in cap
+    assert "@trapblockhq" in cap
+    assert "#trapblock" in cap
     assert "#shorts" not in cap.lower()
+    assert cap.count("#") <= 5
     assert len(cap) <= 2200
 
     fake_mp4 = tmp_path / "reel.mp4"

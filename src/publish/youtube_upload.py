@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,18 @@ YOUTUBE_COMMENTS_URL = "https://www.googleapis.com/youtube/v3/commentThreads"
 ALLOWED_PRIVACY = frozenset({"public", "unlisted", "private"})
 DEFAULT_CATEGORY_ID = "28"  # Science & Technology
 CHUNK_SIZE_BYTES = 8 * 1024 * 1024  # 8 MiB (must be multiple of 256 KiB per YouTube API spec)
+HASHTAG_SLUG_RE = re.compile(r"[^a-z0-9]+")
+EVERGREEN_YOUTUBE_TAGS: tuple[str, ...] = (
+    "TrapBlock",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "hacking explained",
+    "tech news",
+    "internet scams",
+    "digital safety",
+)
+MAX_DESCRIPTION_HASHTAGS = 5
 
 
 def redact_secrets(text: str, *secrets: str) -> str:
@@ -46,6 +59,23 @@ def _assert_google_https(url: str) -> None:
         host == "googleapis.com" or host.endswith(".googleapis.com")
     ):
         raise ValueError(f"Refusing non-Google or insecure upload URL host: {host!r}")
+
+
+def _build_topic_hashtags(tags: list[str], *, limit: int = MAX_DESCRIPTION_HASHTAGS) -> list[str]:
+    """Select up to ``limit`` focused topic hashtags (always excluding ``#shorts``)."""
+    hashtags: list[str] = []
+    for raw_tag in tags:
+        slug = HASHTAG_SLUG_RE.sub("", str(raw_tag).lower())
+        if not slug or "shorts" in slug or len(slug) > 28:
+            continue
+        ht = f"#{slug}"
+        if ht not in hashtags:
+            hashtags.append(ht)
+        if len(hashtags) >= max(1, limit - 1):
+            break
+    if "#trapblock" not in hashtags and len(hashtags) < limit:
+        hashtags.append("#trapblock")
+    return hashtags[:limit]
 
 
 def build_youtube_metadata(
@@ -77,10 +107,10 @@ def build_youtube_metadata(
     if "Sources:" not in description:
         raise ValueError("YouTube description must include a plain-text 'Sources:' credit line.")
 
-    raw_tags = episode.get("tags") or []
+    raw_tags = list(episode.get("tags") or [])
     clean_tags: list[str] = []
     total_chars = 0
-    for tag in raw_tags:
+    for tag in [*raw_tags, *EVERGREEN_YOUTUBE_TAGS]:
         t = str(tag).strip().lstrip("#")
         if not t or "shorts" in t.lower():
             continue
@@ -93,10 +123,23 @@ def build_youtube_metadata(
         clean_tags.append(t)
         total_chars += len(t) + 2
 
+    enriched_desc = description
+    if not allow_long_title:
+        cta_line = (
+            "Subscribe to TrapBlock for one real scam or hack decoded in 45 seconds every day "
+            "— share this with someone who needs to see it."
+        )
+        if "trapblock" not in enriched_desc.lower() and len(enriched_desc) + len(cta_line) + 2 <= 4750:
+            enriched_desc = f"{enriched_desc}\n\n{cta_line}"
+        topic_tags = _build_topic_hashtags(clean_tags, limit=MAX_DESCRIPTION_HASHTAGS)
+        tag_line = " ".join(topic_tags)
+        if topic_tags and "#" not in enriched_desc and len(enriched_desc) + len(tag_line) + 2 <= 4900:
+            enriched_desc = f"{enriched_desc}\n\n{tag_line}"
+
     return {
         "snippet": {
             "title": title,
-            "description": description,
+            "description": enriched_desc,
             "tags": clean_tags,
             "categoryId": str(category_id),
             "defaultLanguage": "en",
@@ -298,10 +341,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.post_comment and pinned:
         comment_id = post_top_level_comment(video_id, pinned, access_token=access_token)
 
+    actual_privacy = str((uploaded.get("status") or {}).get("privacyStatus") or args.privacy)
     result = {
         "video_id": video_id,
         "url": watch_url,
-        "privacy_status": args.privacy,
+        "requested_privacy": args.privacy,
+        "privacy_status": actual_privacy,
         "title": metadata["snippet"]["title"],
         "comment_id": comment_id,
     }
@@ -309,7 +354,16 @@ def main(argv: list[str] | None = None) -> int:
         args.result_out.parent.mkdir(parents=True, exist_ok=True)
         args.result_out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
-    print(f"OK: Uploaded YouTube video id={video_id} ({args.privacy}) -> {watch_url}")
+    print(
+        f"OK: Uploaded YouTube video id={video_id} "
+        f"(requested={args.privacy}, actual={actual_privacy}) -> {watch_url}"
+    )
+    if args.privacy == "public" and actual_privacy != "public":
+        print(
+            "  NOTE: YouTube set visibility to "
+            f"{actual_privacy!r} (normal for new unverified Google Cloud OAuth apps — "
+            "flip to Public in YouTube Studio or submit Google's free YouTube API audit form)."
+        )
     return 0
 
 

@@ -36,8 +36,12 @@ IG_ID_RE = re.compile(r"^\d{5,32}$")
 HASHTAG_CLEAN_RE = re.compile(r"[^a-z0-9]+")
 
 
+MAX_IG_HASHTAGS = 5
+DEFAULT_REEL_THUMB_OFFSET_MS = 1200
+
+
 def build_instagram_caption(episode: dict[str, Any]) -> str:
-    """Format a clean, URL-free Instagram Reels caption (<= 2200 chars) with <= 8 hashtags."""
+    """Format a high-retention, SEO-structured, URL-free Instagram Reels caption (<= 2200 chars)."""
     title = str(episode.get("title") or "").strip()
     description = str(episode.get("description") or "").strip()
     pinned = str(episode.get("pinned_comment") or "").strip()
@@ -50,21 +54,33 @@ def build_instagram_caption(episode: dict[str, Any]) -> str:
     hashtags: list[str] = []
     for raw_tag in episode.get("tags") or []:
         slug = HASHTAG_CLEAN_RE.sub("", str(raw_tag).lower())
-        if not slug or "shorts" in slug or len(slug) > 30:
+        if not slug or "shorts" in slug or len(slug) > 28:
             continue
         ht = f"#{slug}"
         if ht not in hashtags:
             hashtags.append(ht)
-        if len(hashtags) >= 8:
+        if len(hashtags) >= MAX_IG_HASHTAGS - 1:
             break
+    for fallback_ht in ("#trapblock", "#cybersecurity", "#onlinesafety"):
+        if len(hashtags) >= MAX_IG_HASHTAGS:
+            break
+        if fallback_ht not in hashtags:
+            hashtags.append(fallback_ht)
 
-    parts = [title]
+    share_cta = (
+        "📩 Send this to a friend so they don't fall for it.\n"
+        "🔖 Save this to spot the red flag fast.\n"
+        "➕ Follow @trapblockhq for 1 real scam decoded every day."
+    )
+
+    parts = [f"🚨 {title}"] if title else []
+    if pinned and not find_banned_terms(pinned, check_shorts_tag=True):
+        parts.append(f"💬 {pinned}")
     if description:
         parts.append(description)
-    if pinned and not find_banned_terms(pinned, check_shorts_tag=True):
-        parts.append(pinned)
+    parts.append(share_cta)
     if hashtags:
-        parts.append(" ".join(hashtags))
+        parts.append(" ".join(hashtags[:MAX_IG_HASHTAGS]))
 
     caption = "\n\n".join(p for p in parts if p)
     return caption[:MAX_IG_CAPTION_LEN].rstrip()
@@ -165,18 +181,22 @@ def _create_ig_reel_container(
     caption: str,
     *,
     share_to_feed: bool = True,
+    thumb_offset_ms: int = DEFAULT_REEL_THUMB_OFFSET_MS,
 ) -> str:
     if not IG_ID_RE.match(ig_user_id):
         raise ValueError("INSTAGRAM_BUSINESS_ACCOUNT_ID must be a numeric account ID.")
+    payload: dict[str, str] = {
+        "media_type": "REELS",
+        "video_url": video_url,
+        "caption": caption,
+        "share_to_feed": "true" if share_to_feed else "false",
+    }
+    if thumb_offset_ms > 0:
+        payload["thumb_offset"] = str(int(thumb_offset_ms))
     resp = requests.post(
         f"{GRAPH_API_BASE}/{ig_user_id}/media",
-        data={
-            "media_type": "REELS",
-            "video_url": video_url,
-            "caption": caption,
-            "share_to_feed": "true" if share_to_feed else "false",
-            "access_token": access_token,
-        },
+        headers={"Authorization": f"Bearer {access_token}"},
+        data=payload,
         timeout=45.0,
     )
     if resp.status_code >= 400:
@@ -200,7 +220,8 @@ def _poll_ig_container(
     while time.monotonic() < deadline:
         resp = requests.get(
             f"{GRAPH_API_BASE}/{container_id}",
-            params={"fields": "status_code,status", "access_token": access_token},
+            headers={"Authorization": f"Bearer {access_token}"},
+            params={"fields": "status_code,status"},
             timeout=30.0,
         )
         if resp.status_code >= 400:
@@ -221,7 +242,8 @@ def _poll_ig_container(
 def _publish_ig_container(ig_user_id: str, container_id: str, access_token: str) -> str:
     resp = requests.post(
         f"{GRAPH_API_BASE}/{ig_user_id}/media_publish",
-        data={"creation_id": container_id, "access_token": access_token},
+        headers={"Authorization": f"Bearer {access_token}"},
+        data={"creation_id": container_id},
         timeout=45.0,
     )
     if resp.status_code >= 400:
@@ -231,6 +253,22 @@ def _publish_ig_container(ig_user_id: str, container_id: str, access_token: str)
     if not media_id:
         raise RuntimeError("Instagram media_publish response missing 'id'.")
     return media_id
+
+
+def _fetch_ig_permalink(media_id: str, access_token: str) -> str | None:
+    """Best-effort lookup of the published Reel permalink URL (never fails publish)."""
+    with contextlib.suppress(Exception):
+        resp = requests.get(
+            f"{GRAPH_API_BASE}/{media_id}",
+            headers={"Authorization": f"Bearer {access_token}"},
+            params={"fields": "permalink"},
+            timeout=20.0,
+        )
+        if resp.status_code == 200:
+            link = str(resp.json().get("permalink") or "").strip()
+            if link.startswith("https://"):
+                return link
+    return None
 
 
 def publish_reel_with_staging(
@@ -243,6 +281,7 @@ def publish_reel_with_staging(
     github_repo: str | None = None,
     github_token: str | None = None,
     share_to_feed: bool = True,
+    thumb_offset_ms: int = DEFAULT_REEL_THUMB_OFFSET_MS,
 ) -> dict[str, Any]:
     """Publish a Reel to Instagram, guaranteeing cleanup of any temporary GitHub Release."""
     caption = build_instagram_caption(episode)
@@ -269,15 +308,23 @@ def publish_reel_with_staging(
             )
 
         container_id = _create_ig_reel_container(
-            ig_user_id, access_token, hosted_url, caption, share_to_feed=share_to_feed
+            ig_user_id,
+            access_token,
+            hosted_url,
+            caption,
+            share_to_feed=share_to_feed,
+            thumb_offset_ms=thumb_offset_ms,
         )
         _poll_ig_container(container_id, access_token)
         media_id = _publish_ig_container(ig_user_id, container_id, access_token)
+        permalink = _fetch_ig_permalink(media_id, access_token)
         return {
             "media_id": media_id,
+            "permalink": permalink,
             "container_id": container_id,
             "staged_via_github_release": bool(tag_name),
             "caption_len": len(caption),
+            "thumb_offset_ms": int(thumb_offset_ms),
         }
     finally:
         if tag_name and github_repo and github_token:

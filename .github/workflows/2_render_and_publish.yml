@@ -1,11 +1,26 @@
 name: 2 - Render Master & Publish (TrapBlock)
 
 on:
+  schedule:
+    # Off-peak staggered UTC crons targeting 1 Reel/Short EVERY DAY at 5:30 PM IST (12:00 UTC):
+    # - 11:13 UTC (4:43 PM IST): primary early prerender (~15m) -> holds ready until 5:29:15 PM IST (11:59:15 UTC)
+    # - 11:33 UTC (5:03 PM IST): backup prerender #1 if 4:43 PM IST was dropped by GitHub
+    # - 11:48 UTC (5:18 PM IST): backup prerender #2 if earlier triggers were dropped
+    # - 12:17 UTC (5:47 PM IST): catch-up #1 (publishes immediately if today IST is still unpublished)
+    # - 12:53 UTC (6:23 PM IST): final same-day rescue (publishes immediately if still unpublished)
+    # Subsequent triggers exit cleanly in ~3s once today's IST date is logged in data/published_history.json.
+    - cron: "13 11 * * *"
+    - cron: "33 11 * * *"
+    - cron: "48 11 * * *"
+    - cron: "17 12 * * *"
+    - cron: "53 12 * * *"
+
   workflow_dispatch:
     inputs:
       episode_id:
-        description: "Exact episode_id from drafts/<episode_id>.json (or published/<episode_id>.json)"
-        required: true
+        description: "Optional episode_id from drafts/ or published/ (leave blank to auto-pick next queued draft)"
+        required: false
+        default: ""
         type: string
       render_mode:
         description: "Output resolution & frame rate"
@@ -18,7 +33,7 @@ on:
       publish_target:
         description: "Where to publish after 6/6 QA Gate passes"
         required: false
-        default: "artifact_only"
+        default: "both"
         type: choice
         options:
           - artifact_only
@@ -41,31 +56,196 @@ on:
         type: boolean
 
 concurrency:
-  group: render-publish-${{ inputs.episode_id }}
+  group: render-publish-${{ github.event_name == 'schedule' && 'daily-530pm-ist' || (inputs.episode_id || 'manual') }}
   cancel-in-progress: false
 
 jobs:
   render-and-publish:
     name: Render 1080p Master, QA Gate & Publish
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 85
     permissions:
       contents: write
     steps:
+      - name: Resolve run configuration (schedule vs manual dispatch)
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IN_EPISODE_ID: ${{ inputs.episode_id }}
+          IN_RENDER_MODE: ${{ inputs.render_mode }}
+          IN_PUBLISH_TARGET: ${{ inputs.publish_target }}
+          IN_YT_PRIVACY: ${{ inputs.youtube_privacy }}
+          IN_NOTIFY: ${{ inputs.notify_telegram }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            RENDER_MODE="shorts"
+            PUBLISH_TARGET="both"
+            YT_PRIVACY="public"
+            NOTIFY_TG="true"
+            EP_ID=""
+          else
+            RENDER_MODE="${IN_RENDER_MODE:-shorts}"
+            PUBLISH_TARGET="${IN_PUBLISH_TARGET:-both}"
+            YT_PRIVACY="${IN_YT_PRIVACY:-public}"
+            NOTIFY_TG="${IN_NOTIFY:-true}"
+            EP_ID="$(printf '%s' "${IN_EPISODE_ID:-}" | tr -d '[:space:]')"
+          fi
+          {
+            echo "render_mode=${RENDER_MODE}"
+            echo "publish_target=${PUBLISH_TARGET}"
+            echo "youtube_privacy=${YT_PRIVACY}"
+            echo "notify_telegram=${NOTIFY_TG}"
+            echo "requested_episode_id=${EP_ID}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Config: event=${EVENT_NAME} mode=${RENDER_MODE} target=${PUBLISH_TARGET} yt_privacy=${YT_PRIVACY} notify=${NOTIFY_TG} ep='${EP_ID:-auto}'"
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
 
-      - name: Validate episode_id & locate storyboard JSON
-        id: locate
+      - name: Daily idempotency guard (skip scheduled run if already published today IST)
+        id: guard
         env:
-          RAW_EPISODE_ID: ${{ inputs.episode_id }}
-          RENDER_MODE: ${{ inputs.render_mode }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          EP_ID="$(printf '%s' "$RAW_EPISODE_ID" | tr -d '[:space:]')"
+          git fetch --no-tags --depth=1 origin main >/dev/null 2>&1 || true
+          HIST_JSON="$(git show FETCH_HEAD:data/published_history.json 2>/dev/null || cat data/published_history.json)"
+          HIST_JSON="$HIST_JSON" python3 - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime, timedelta, timezone
+
+          IST = timezone(timedelta(hours=5, minutes=30))
+          today_ist = datetime.now(tz=IST).strftime("%Y-%m-%d")
+          event_name = os.environ.get("EVENT_NAME", "")
+          hist = json.loads(os.environ["HIST_JSON"])
+          published_today = []
+          for ep in hist.get("episodes", []):
+              target = str(ep.get("publish_target") or "")
+              if target not in ("both", "youtube", "instagram"):
+                  continue
+              raw_ts = str(ep.get("published_at_utc") or "").strip()
+              if not raw_ts:
+                  continue
+              try:
+                  dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=UTC)
+                  if dt.astimezone(IST).strftime("%Y-%m-%d") == today_ist:
+                      published_today.append(str(ep.get("episode_id") or "?"))
+              except ValueError:
+                  continue
+
+          should_run = "true"
+          if event_name == "schedule" and published_today:
+              should_run = "false"
+              print(f"SKIP: Already published for {today_ist} IST -> {published_today}")
+          else:
+              print(f"PROCEED: event={event_name}, today_ist={today_ist}, published_today={published_today}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"should_run={should_run}\n")
+              fh.write(f"today_ist={today_ist}\n")
+          PY
+
+      - name: Set up Python 3.11
+        if: steps.guard.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        if: steps.guard.outputs.should_run == 'true'
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Locate storyboard JSON (or auto-draft fresh story if drafts/ is empty)
+        id: locate
+        if: steps.guard.outputs.should_run == 'true'
+        env:
+          RAW_EPISODE_ID: ${{ steps.config.outputs.requested_episode_id }}
+          RENDER_MODE: ${{ steps.config.outputs.render_mode }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          EP_ID="$RAW_EPISODE_ID"
+          if [ -z "$EP_ID" ]; then
+            EP_ID="$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          hist_p = Path("data/published_history.json")
+          pub_ids = set()
+          if hist_p.is_file():
+              pub_ids = {
+                  str(e.get("episode_id") or "")
+                  for e in json.loads(hist_p.read_text(encoding="utf-8")).get("episodes", [])
+              }
+          candidates = []
+          for p in sorted(Path("drafts").glob("*.json")):
+              if p.stem in pub_ids:
+                  continue
+              try:
+                  d = json.loads(p.read_text(encoding="utf-8"))
+                  pub_date = str(d.get("published_date") or "9999-99-99")
+                  threat = int(d.get("threat_level") or 0)
+                  candidates.append((pub_date, -threat, p.stem))
+              except Exception:
+                  continue
+          candidates.sort()
+          print(candidates[0][2] if candidates else "")
+          PY
+            )"
+          fi
+
+          if [ -z "$EP_ID" ]; then
+            echo "INFO: No queued unpublished draft found in drafts/. Auto-scanning verified feeds..."
+            python -m src.ingest.feeds \
+              --out out/selected_story.json \
+              --candidates-out out/scored_candidates.json \
+              --history data/published_history.json \
+              --drafts-dir drafts \
+              --published-dir published \
+              --brand config/brand.json \
+              --min-score 40
+            if [ ! -f "out/selected_story.json" ]; then
+              echo "INFO: Relaxing min-score to 20 so today's daily episode is not missed..."
+              python -m src.ingest.feeds \
+                --out out/selected_story.json \
+                --candidates-out out/scored_candidates.json \
+                --history data/published_history.json \
+                --drafts-dir drafts \
+                --published-dir published \
+                --brand config/brand.json \
+                --min-score 20
+            fi
+            if [ ! -f "out/selected_story.json" ]; then
+              echo "ERROR: No eligible new consumer scam/hack story found in primary feeds." >&2
+              exit 1
+            fi
+            python -m src.director.generate_director \
+              --story out/selected_story.json \
+              --drafts-dir drafts \
+              --published-dir published \
+              --brand config/brand.json \
+              --pronunciation config/pronunciation.json
+            EP_ID="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          pub_ids = {
+              str(e.get("episode_id") or "")
+              for e in json.loads(Path("data/published_history.json").read_text(encoding="utf-8")).get("episodes", [])
+          }
+          drafts = sorted((p for p in Path("drafts").glob("*.json") if p.stem not in pub_ids), key=lambda p: p.stat().st_mtime, reverse=True)
+          print(drafts[0].stem if drafts else "")
+          PY
+            )"
+          fi
+
           if [[ ! "$EP_ID" =~ ^[a-z0-9][a-z0-9_-]{2,63}$ ]]; then
             echo "ERROR: Invalid episode_id '$EP_ID' (must match ^[a-z0-9][a-z0-9_-]{2,63}$)." >&2
             exit 1
@@ -102,18 +282,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "OK: Located ${JSON_PATH} (mode=${RENDER_MODE}, ${OUT_W}x${OUT_H})."
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements.txt
-
-      - name: Install Python dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
-
       - name: Cache procedural CC0 SFX & BGM bank
         id: cache-sfx
+        if: steps.guard.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -122,6 +293,7 @@ jobs:
           key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
 
       - name: Ensure procedural CC0 SFX/BGM bank
+        if: steps.guard.outputs.should_run == 'true'
         run: |
           if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
             python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
@@ -131,36 +303,43 @@ jobs:
 
       - name: Cache renderer node_modules
         id: cache-node-modules
+        if: steps.guard.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: renderer/node_modules
           key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
       - name: Install Node renderer dependencies
-        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.cache-node-modules.outputs.cache-hit != 'true'
         working-directory: renderer
         run: npm install --no-audit --no-fund
 
       - name: Cache Playwright Chromium browser
         id: cache-playwright
+        if: steps.guard.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
       - name: Cache Kokoro ONNX int8 weights
+        id: cache-kokoro
+        if: steps.guard.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: models/kokoro
           key: kokoro-onnx-v1.0-int8-${{ runner.os }}
 
       - name: Cache faster-whisper base.en model
+        id: cache-whisper
+        if: steps.guard.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface/hub
           key: faster-whisper-base-en-v1-${{ runner.os }}
 
       - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        if: steps.guard.outputs.should_run == 'true'
         working-directory: renderer
         run: |
           if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
@@ -172,11 +351,12 @@ jobs:
           fi
 
       - name: Render episode + Kokoro TTS + Whisper captions + -14 LUFS mix + 6-check QA Gate
+        if: steps.guard.outputs.should_run == 'true'
         env:
           EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
-          RENDER_MODE: ${{ inputs.render_mode }}
+          RENDER_MODE: ${{ steps.config.outputs.render_mode }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
@@ -188,22 +368,91 @@ jobs:
             --whisper-model base.en \
             --notify-telegram-on-qa-fail
 
+      - name: Hold prerendered master until 5:30 PM IST (11:59:15 UTC) release gate
+        id: release_gate
+        if: steps.guard.outputs.should_run == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TODAY_IST: ${{ steps.guard.outputs.today_ist }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            python3 - <<'PY'
+          import time
+          from datetime import UTC, datetime
+
+          now = datetime.now(tz=UTC)
+          target = now.replace(hour=11, minute=59, second=15, microsecond=0)
+          remaining = (target - now).total_seconds()
+          if remaining > 3600:
+              print(f"Release gate skipped: remaining={remaining:.0f}s > 3600s safety cap (now={now.isoformat()}).")
+          elif remaining > 0:
+              print(f"Prerender finished early! Holding {remaining:.0f}s until 11:59:15 UTC (5:29:15 PM IST)...")
+              while True:
+                  left = (target - datetime.now(tz=UTC)).total_seconds()
+                  if left <= 0:
+                      break
+                  time.sleep(min(180.0, left))
+              print(f"Release gate opened at {datetime.now(tz=UTC).isoformat()} (~5:30 PM IST).")
+          else:
+              print(f"Past 11:59:15 UTC ({now.isoformat()}); releasing immediately.")
+          PY
+            # Post-wake remote double-publish re-check (prevents duplicates if a manual publish happened while waiting)
+            git fetch --no-tags --depth=1 origin main >/dev/null 2>&1 || true
+            HIST_JSON="$(git show FETCH_HEAD:data/published_history.json 2>/dev/null || cat data/published_history.json)"
+            STILL_NEEDED="$(HIST_JSON="$HIST_JSON" TODAY_IST="$TODAY_IST" python3 - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime, timedelta, timezone
+
+          IST = timezone(timedelta(hours=5, minutes=30))
+          today_ist = os.environ["TODAY_IST"]
+          hist = json.loads(os.environ["HIST_JSON"])
+          for ep in hist.get("episodes", []):
+              if str(ep.get("publish_target") or "") not in ("both", "youtube", "instagram"):
+                  continue
+              raw_ts = str(ep.get("published_at_utc") or "").strip()
+              if not raw_ts:
+                  continue
+              try:
+                  dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=UTC)
+                  if dt.astimezone(IST).strftime("%Y-%m-%d") == today_ist:
+                      print("false")
+                      raise SystemExit(0)
+              except ValueError:
+                  continue
+          print("true")
+          PY
+            )"
+            echo "still_needed=${STILL_NEEDED}" >> "$GITHUB_OUTPUT"
+            if [ "$STILL_NEEDED" != "true" ]; then
+              echo "SKIP: Another run already published today (${TODAY_IST} IST) while holding at release gate."
+            fi
+          else
+            echo "still_needed=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch — releasing immediately without waiting for 5:30 PM IST."
+          fi
+
       - name: Dry-run metadata checks (artifact_only mode)
-        if: inputs.publish_target == 'artifact_only'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.publish_target == 'artifact_only'
         env:
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
-          YT_PRIVACY: ${{ inputs.youtube_privacy }}
+          YT_PRIVACY: ${{ steps.config.outputs.youtube_privacy }}
         run: |
           python -m src.publish.youtube_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --privacy "$YT_PRIVACY" --dry-run
           python -m src.publish.instagram_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --dry-run
 
       - name: Upload to YouTube Shorts (Data API v3)
-        if: inputs.publish_target == 'youtube' || inputs.publish_target == 'both'
+        id: yt_upload
+        continue-on-error: true
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'youtube' || steps.config.outputs.publish_target == 'both')
         env:
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
-          YT_PRIVACY: ${{ inputs.youtube_privacy }}
+          YT_PRIVACY: ${{ steps.config.outputs.youtube_privacy }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -216,7 +465,9 @@ jobs:
             --result-out out/youtube_result.json
 
       - name: Publish to Instagram Reels (Graph API + ephemeral GitHub Release staging)
-        if: inputs.publish_target == 'instagram' || inputs.publish_target == 'both'
+        id: ig_upload
+        continue-on-error: true
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'instagram' || steps.config.outputs.publish_target == 'both')
         env:
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
@@ -231,24 +482,61 @@ jobs:
             --github-repo "$GITHUB_REPOSITORY" \
             --result-out out/instagram_result.json
 
+      - name: Evaluate upload outcomes
+        id: outcome
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only'
+        env:
+          TARGET: ${{ steps.config.outputs.publish_target }}
+        run: |
+          set -euo pipefail
+          YT_OK="false"
+          IG_OK="false"
+          [ -f "out/youtube_result.json" ] && YT_OK="true"
+          [ -f "out/instagram_result.json" ] && IG_OK="true"
+          ACTUAL_TARGET="none"
+          ALL_OK="true"
+          if [ "$YT_OK" = "true" ] && [ "$IG_OK" = "true" ]; then
+            ACTUAL_TARGET="both"
+          elif [ "$YT_OK" = "true" ]; then
+            ACTUAL_TARGET="youtube"
+          elif [ "$IG_OK" = "true" ]; then
+            ACTUAL_TARGET="instagram"
+          fi
+          if [ "$TARGET" = "both" ] && [ "$ACTUAL_TARGET" != "both" ]; then
+            ALL_OK="false"
+          elif [ "$TARGET" = "youtube" ] && [ "$YT_OK" != "true" ]; then
+            ALL_OK="false"
+          elif [ "$TARGET" = "instagram" ] && [ "$IG_OK" != "true" ]; then
+            ALL_OK="false"
+          fi
+          {
+            echo "yt_ok=${YT_OK}"
+            echo "ig_ok=${IG_OK}"
+            echo "actual_target=${ACTUAL_TARGET}"
+            echo "all_ok=${ALL_OK}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Upload outcome: requested=${TARGET} actual=${ACTUAL_TARGET} yt_ok=${YT_OK} ig_ok=${IG_OK} all_ok=${ALL_OK}"
+
       - name: Move draft to published/ & append to data/published_history.json
-        if: inputs.publish_target != 'artifact_only'
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only' && steps.outcome.outputs.actual_target != 'none'
         env:
           EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
           FROM_DRAFTS: ${{ steps.locate.outputs.from_drafts }}
-          PUBLISH_TARGET: ${{ inputs.publish_target }}
+          PUBLISH_TARGET: ${{ steps.outcome.outputs.actual_target }}
         run: |
           set -euo pipefail
+          mkdir -p published
           if [ "$FROM_DRAFTS" = "true" ] && [ -f "drafts/${EPISODE_ID}.json" ]; then
-            git mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json"
+            git mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json" 2>/dev/null || mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json"
           fi
           python - <<'PY'
           import json
           import os
-          from datetime import UTC, datetime
+          from datetime import UTC, datetime, timedelta, timezone
           from pathlib import Path
           from src.ingest.feeds import compute_topic_fingerprint
 
+          IST = timezone(timedelta(hours=5, minutes=30))
           ep_id = os.environ["EPISODE_ID"]
           ep_data = json.loads(Path(f"published/{ep_id}.json").read_text(encoding="utf-8"))
           hist_path = Path("data/published_history.json")
@@ -256,6 +544,7 @@ jobs:
           episodes = hist.setdefault("episodes", [])
           yt_res = json.loads(Path("out/youtube_result.json").read_text(encoding="utf-8")) if Path("out/youtube_result.json").is_file() else None
           ig_res = json.loads(Path("out/instagram_result.json").read_text(encoding="utf-8")) if Path("out/instagram_result.json").is_file() else None
+          now_utc = datetime.now(tz=UTC)
 
           entry = {
               "episode_id": ep_id,
@@ -264,11 +553,14 @@ jobs:
               "source_name": ep_data.get("source_name"),
               "topic_fingerprint": compute_topic_fingerprint(str(ep_data.get("title") or ep_id)),
               "entity_tags": ep_data.get("entity_tags") or [],
-              "published_at_utc": datetime.now(tz=UTC).isoformat(),
+              "published_at_utc": now_utc.isoformat(),
+              "published_date_ist": now_utc.astimezone(IST).strftime("%Y-%m-%d"),
               "publish_target": os.environ["PUBLISH_TARGET"],
               "youtube_id": yt_res.get("video_id") if yt_res else None,
               "youtube_url": yt_res.get("url") if yt_res else None,
+              "youtube_privacy": yt_res.get("privacy_status") if yt_res else None,
               "instagram_media_id": ig_res.get("media_id") if ig_res else None,
+              "instagram_permalink": ig_res.get("permalink") if ig_res else None,
           }
           episodes = [e for e in episodes if e.get("episode_id") != ep_id]
           episodes.append(entry)
@@ -277,7 +569,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/published_history.json "published/${EPISODE_ID}.json"
+          git add -A data/published_history.json "published/${EPISODE_ID}.json" drafts/
           if ! git diff --cached --quiet; then
             git commit -m "chore(publish): record ${EPISODE_ID} (${PUBLISH_TARGET}) [skip ci]"
             git pull --rebase origin main
@@ -285,10 +577,10 @@ jobs:
           fi
 
       - name: Upload master video & QA artifact (30-day retention)
-        if: always()
+        if: always() && steps.guard.outputs.should_run == 'true' && steps.locate.outputs.episode_id != ''
         uses: actions/upload-artifact@v4
         with:
-          name: master-${{ steps.locate.outputs.episode_id || 'failed' }}-${{ inputs.render_mode }}
+          name: master-${{ steps.locate.outputs.episode_id || 'failed' }}-${{ steps.config.outputs.render_mode }}
           path: |
             out/*.mp4
             out/*_result.json
@@ -298,7 +590,7 @@ jobs:
           retention-days: 30
 
       - name: Send finished MP4 & publish-ready metadata to Telegram
-        if: inputs.notify_telegram == true
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.notify_telegram == 'true'
         env:
           EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
@@ -306,7 +598,8 @@ jobs:
           QA_PATH: ${{ steps.locate.outputs.qa_path }}
           OUT_W: ${{ steps.locate.outputs.width }}
           OUT_H: ${{ steps.locate.outputs.height }}
-          PUBLISH_TARGET: ${{ inputs.publish_target }}
+          PUBLISH_TARGET: ${{ steps.outcome.outputs.actual_target || steps.config.outputs.publish_target }}
+          REQUESTED_TARGET: ${{ steps.config.outputs.publish_target }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -330,22 +623,26 @@ jobs:
           yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
           ig = json.loads(ig_p.read_text(encoding="utf-8")) if ig_p.is_file() else None
 
-          status = f"MASTER READY ({os.environ['OUT_W']}x{os.environ['OUT_H']} | {os.environ['PUBLISH_TARGET']})"
+          actual_t = os.environ["PUBLISH_TARGET"]
+          req_t = os.environ["REQUESTED_TARGET"]
+          status = f"TRAPBLOCK LIVE ({actual_t})" if actual_t not in ("artifact_only", "none") else f"MASTER READY ({req_t})"
+          if req_t != "artifact_only" and actual_t != req_t:
+              status = f"PARTIAL/FAILED ({actual_t} of {req_t})"
           lines = [
-              f"{status}",
+              f"{status} | {os.environ['OUT_W']}x{os.environ['OUT_H']}",
               f"Title: {ep.get('title', '')}",
               f"Stats: {float(mix.get('duration_sec', 0)):.2f}s | {float(mix.get('measured_lufs', -14)):.2f} LUFS | QA {qa.get('checks_passed', 0)}/{qa.get('checks_total', 6)} {'PASS' if qa.get('passed') else 'FAIL'}",
           ]
           if yt:
-              lines.append(f"YouTube: {yt.get('url', '')}")
+              vis = yt.get("privacy_status", "?")
+              lines.append(f"YouTube ({vis}): {yt.get('url', '')}")
+              if vis != "public" and yt.get("requested_privacy") == "public":
+                  lines.append("Note: YouTube held visibility private (unverified OAuth app) — flip Public in YouTube Studio.")
           if ig:
-              lines.append(f"Instagram media_id: {ig.get('media_id', '')}")
-          lines.append(f"\nDescription:\n{ep.get('description', '')}")
+              ig_link = ig.get("permalink") or f"media_id={ig.get('media_id', '')}"
+              lines.append(f"Instagram: {ig_link}")
           if ep.get("pinned_comment"):
-              lines.append(f"\nPinned comment:\n{ep['pinned_comment']}")
-          tags = ep.get("tags") or []
-          if tags:
-              lines.append(f"\nTags: {', '.join(tags[:10])}")
+              lines.append(f"\nPinned comment: {ep['pinned_comment']}")
           lines.append(f"\nRun: {os.environ['RUN_URL']}")
           print("\n".join(lines)[:1024])
           PY
@@ -356,3 +653,9 @@ jobs:
             --width "$OUT_W" \
             --height "$OUT_H" \
             --skip-if-unconfigured
+
+      - name: Fail job if any requested publish platform failed
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only' && steps.outcome.outputs.all_ok != 'true'
+        run: |
+          echo "ERROR: Requested publish_target=${{ steps.config.outputs.publish_target }}, actual=${{ steps.outcome.outputs.actual_target }} (yt_ok=${{ steps.outcome.outputs.yt_ok }}, ig_ok=${{ steps.outcome.outputs.ig_ok }})." >&2
+          exit 1
