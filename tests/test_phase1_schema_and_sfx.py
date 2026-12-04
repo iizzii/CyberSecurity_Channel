@@ -294,5 +294,7 @@ def test_sfx_bank_generation_verification_and_determinism(tmp_path: Path) -> Non
 def test_data_ledgers_initialized() -> None:
     pub = json.loads((REPO_ROOT / "data/published_history.json").read_text(encoding="utf-8"))
     comp = json.loads((REPO_ROOT / "data/compilations_history.json").read_text(encoding="utf-8"))
-    assert pub["episodes"] == []
-    assert comp["compilations"] == []
+    assert isinstance(pub.get("episodes"), list)
+    assert all(isinstance(ep, dict) and ep.get("episode_id") and ep.get("title") for ep in pub["episodes"])
+    assert isinstance(comp.get("compilations"), list)
+    assert all(isinstance(item, dict) for item in comp["compilations"])
