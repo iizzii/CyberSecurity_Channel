@@ -34,7 +34,11 @@ from scripts.compile_longform import (
 from scripts.render_episode import render_episode
 from src.audio.generate_sfx_bank import generate_bank, verify_bank
 from src.audio.mixer import _apply_two_pass_loudnorm
-from src.director.longform_schema import LongformChapter, LongformDocumentary, validate_longform_file
+from src.director.longform_schema import (
+    LongformChapter,
+    LongformDocumentary,
+    validate_longform_file,
+)
 from src.qa.validator import run_longform_qa_gate
 
 DEFAULT_LONGFORM_FPS = 24
