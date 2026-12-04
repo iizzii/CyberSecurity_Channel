@@ -1,0 +1,546 @@
+{
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "description": "Single blocky character placed inside a shot.",
+      "properties": {
+        "accessory": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "hoodie",
+                "glasses",
+                "cap",
+                "badge",
+                "headset"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accessory"
+        },
+        "anim": {
+          "$ref": "#/$defs/ActorAnim"
+        },
+        "color_hex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional #RRGGBB torso tint.",
+          "title": "Color Hex"
+        },
+        "face": {
+          "$ref": "#/$defs/FaceExpression"
+        },
+        "role": {
+          "$ref": "#/$defs/ActorRole"
+        },
+        "slot": {
+          "$ref": "#/$defs/ActorSlot"
+        }
+      },
+      "required": [
+        "role",
+        "slot",
+        "face",
+        "anim"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ActorAnim": {
+      "description": "Deterministic keyframe/sine animation library for blocky rigs.",
+      "enum": [
+        "idle",
+        "typing",
+        "staring_at_phone",
+        "answering_call",
+        "panic_wave",
+        "cash_flying",
+        "running",
+        "pointing",
+        "door_kick",
+        "smug_nod"
+      ],
+      "title": "ActorAnim",
+      "type": "string"
+    },
+    "ActorRole": {
+      "description": "Modular blocky character archetypes.",
+      "enum": [
+        "victim",
+        "scammer",
+        "authority",
+        "bystander"
+      ],
+      "title": "ActorRole",
+      "type": "string"
+    },
+    "ActorSlot": {
+      "description": "Horizontal stage slots inside a mini-set.",
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ],
+      "title": "ActorSlot",
+      "type": "string"
+    },
+    "BeatId": {
+      "description": "Viral 5-beat pacing structure for 40\u201352 second Shorts.",
+      "enum": [
+        "hook",
+        "setup",
+        "escalation",
+        "twist_defense",
+        "loop_ending"
+      ],
+      "title": "BeatId",
+      "type": "string"
+    },
+    "CameraMove": {
+      "description": "Supported deterministic camera choreography presets.",
+      "enum": [
+        "static",
+        "whip_pan",
+        "dramatic_zoom",
+        "phone_close_up",
+        "orbit_reveal",
+        "freeze_frame",
+        "shake_impact"
+      ],
+      "title": "CameraMove",
+      "type": "string"
+    },
+    "FaceExpression": {
+      "description": "Procedural 2D canvas face textures mapped to blocky heads.",
+      "enum": [
+        "calm",
+        "shocked",
+        "smug",
+        "panicked",
+        "suspicious",
+        "evil_grin"
+      ],
+      "title": "FaceExpression",
+      "type": "string"
+    },
+    "MusicMood": {
+      "description": "Loopable CC0 underscore tension moods.",
+      "enum": [
+        "tense_pulse",
+        "escalation_drive",
+        "freeze_cut",
+        "defense_resolve"
+      ],
+      "title": "MusicMood",
+      "type": "string"
+    },
+    "PropId": {
+      "description": "Reusable low-poly 3D storytelling metaphor props.",
+      "enum": [
+        "glowing_cable",
+        "cash_stacks",
+        "ai_voice_box",
+        "red_arrow",
+        "warning_stamp",
+        "lock_icon",
+        "wifi_waves",
+        "data_packets"
+      ],
+      "title": "PropId",
+      "type": "string"
+    },
+    "ScreenUI": {
+      "additionalProperties": false,
+      "description": "Dynamic 2D canvas content mapped onto an in-world phone, monitor, or ATM.",
+      "properties": {
+        "amount_end": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount End"
+        },
+        "amount_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Start"
+        },
+        "body": {
+          "maxLength": 280,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "header": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Header",
+          "type": "string"
+        },
+        "highlight_red_text": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Highlight Red Text"
+        },
+        "type": {
+          "$ref": "#/$defs/ScreenUIType"
+        }
+      },
+      "required": [
+        "type",
+        "header",
+        "body"
+      ],
+      "title": "ScreenUI",
+      "type": "object"
+    },
+    "ScreenUIType": {
+      "description": "Dynamic 2D canvas UI templates rendered onto in-world 3D screens.",
+      "enum": [
+        "sms",
+        "whatsapp",
+        "bank_balance",
+        "phishing_url",
+        "caller_id",
+        "otp_alert",
+        "crypto_drain"
+      ],
+      "title": "ScreenUIType",
+      "type": "string"
+    },
+    "SetId": {
+      "description": "Twelve distinct reusable low-poly 3D mini-sets.",
+      "enum": [
+        "living_room_night",
+        "hacker_den",
+        "giant_phone_ui",
+        "bank_vault",
+        "server_rack_room",
+        "cafe_wifi",
+        "atm_street",
+        "crypto_tunnel",
+        "courtroom_jail",
+        "office_hr_desk",
+        "front_door_delivery",
+        "split_screen_call"
+      ],
+      "title": "SetId",
+      "type": "string"
+    },
+    "SfxId": {
+      "description": "Procedural CC0 sound effects synthesized by ``generate_sfx_bank.py``.",
+      "enum": [
+        "none",
+        "phone_buzz",
+        "pop_msg",
+        "typing_fast",
+        "cash_drain",
+        "glitch_zap",
+        "record_scratch",
+        "alarm_ping",
+        "bass_drop",
+        "whoosh"
+      ],
+      "title": "SfxId",
+      "type": "string"
+    },
+    "Shot": {
+      "additionalProperties": false,
+      "description": "Atomic 1.2s\u20133.0s visual beat directed inside a 3D mini-set.",
+      "properties": {
+        "actors": {
+          "items": {
+            "$ref": "#/$defs/Actor"
+          },
+          "maxItems": 3,
+          "title": "Actors",
+          "type": "array"
+        },
+        "actual_duration_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.2,
+              "maximum": 8.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured spoken duration populated after kokoro-onnx synthesis.",
+          "title": "Actual Duration Sec"
+        },
+        "beat": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BeatId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera_move": {
+          "$ref": "#/$defs/CameraMove"
+        },
+        "duration_sec": {
+          "default": 2.2,
+          "maximum": 3.0,
+          "minimum": 1.2,
+          "title": "Duration Sec",
+          "type": "number"
+        },
+        "hud_label": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional short safe-zone badge (e.g., 'RED FLAG', '-$4,500').",
+          "title": "Hud Label"
+        },
+        "music_mood": {
+          "$ref": "#/$defs/MusicMood",
+          "default": "tense_pulse"
+        },
+        "narration_text": {
+          "maxLength": 260,
+          "minLength": 2,
+          "title": "Narration Text",
+          "type": "string"
+        },
+        "props": {
+          "items": {
+            "$ref": "#/$defs/PropId"
+          },
+          "maxItems": 6,
+          "title": "Props",
+          "type": "array"
+        },
+        "screen_ui": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScreenUI"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "set_id": {
+          "$ref": "#/$defs/SetId"
+        },
+        "sfx": {
+          "$ref": "#/$defs/SfxId",
+          "default": "none"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shot_id",
+        "narration_text",
+        "set_id",
+        "camera_move"
+      ],
+      "title": "Shot",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/iizzii/news247/blob/main/src/director/director_schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Production Shorts episode storyboard (16\u201328 shots, >= 4 distinct 3D sets).",
+  "properties": {
+    "description": {
+      "maxLength": 1000,
+      "minLength": 20,
+      "title": "Description",
+      "type": "string"
+    },
+    "entity_tags": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 15,
+      "title": "Entity Tags",
+      "type": "array"
+    },
+    "episode_id": {
+      "description": "Safe lowercase slug used in file paths and temporary release tags.",
+      "title": "Episode Id",
+      "type": "string"
+    },
+    "hook_visual_match_check": {
+      "maxLength": 300,
+      "minLength": 10,
+      "title": "Hook Visual Match Check",
+      "type": "string"
+    },
+    "loop_bridge_note": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Loop Bridge Note"
+    },
+    "pinned_comment": {
+      "anyOf": [
+        {
+          "maxLength": 280,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional 1-line debate question posted with the episode.",
+      "title": "Pinned Comment"
+    },
+    "published_date": {
+      "anyOf": [
+        {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional ISO-8601 source date (YYYY-MM-DD).",
+      "title": "Published Date"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shots": {
+      "items": {
+        "$ref": "#/$defs/Shot"
+      },
+      "maxItems": 28,
+      "minItems": 16,
+      "title": "Shots",
+      "type": "array"
+    },
+    "source_name": {
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Source Name",
+      "type": "string"
+    },
+    "source_url": {
+      "description": "Verified primary source URL (stored for Telegram review; never published in YouTube description).",
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 3,
+      "title": "Tags",
+      "type": "array"
+    },
+    "threat_level": {
+      "anyOf": [
+        {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Threat Level"
+    },
+    "title": {
+      "maxLength": 58,
+      "minLength": 8,
+      "title": "Title",
+      "type": "string"
+    },
+    "verified_facts": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Verified Facts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "episode_id",
+    "source_url",
+    "source_name",
+    "verified_facts",
+    "title",
+    "description",
+    "tags",
+    "hook_visual_match_check",
+    "shots"
+  ],
+  "title": "EpisodeDirector",
+  "type": "object"
+}

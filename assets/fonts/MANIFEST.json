@@ -1,0 +1,68 @@
+{
+  "assets": [
+    {
+      "bytes": 455468,
+      "family": "Montserrat",
+      "filename": "Montserrat-ExtraBold.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sha256": "d3ac6a843d3ba6d5cafd44cf39e437055c8aed7e261010f595f57d3c7b3e2c1b",
+      "source_url": "https://raw.githubusercontent.com/JulietaUla/Montserrat/555facfb2a18c72c3c0380f0d9c0f060453a9058/fonts/ttf/Montserrat-ExtraBold.ttf"
+    },
+    {
+      "bytes": 454864,
+      "family": "Montserrat",
+      "filename": "Montserrat-Bold.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sha256": "bc6e854971cea46b463be6f9eef4d9cd52f51cfc1fc0dd90c9d3e6483dc0ec61",
+      "source_url": "https://raw.githubusercontent.com/JulietaUla/Montserrat/555facfb2a18c72c3c0380f0d9c0f060453a9058/fonts/ttf/Montserrat-Bold.ttf"
+    },
+    {
+      "bytes": 4400,
+      "family": "Montserrat",
+      "filename": "Montserrat-OFL.txt",
+      "kind": "license",
+      "license": "OFL-1.1",
+      "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
+      "source_url": "https://raw.githubusercontent.com/JulietaUla/Montserrat/555facfb2a18c72c3c0380f0d9c0f060453a9058/OFL.txt"
+    },
+    {
+      "bytes": 1982596,
+      "family": "Noto Emoji",
+      "filename": "NotoEmoji-Variable.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf"
+    },
+    {
+      "bytes": 4330,
+      "family": "Noto Emoji",
+      "filename": "NotoEmoji-OFL.txt",
+      "kind": "license",
+      "license": "OFL-1.1",
+      "sha256": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/notoemoji/OFL.txt"
+    },
+    {
+      "bytes": 1233128,
+      "family": "Noto Sans Symbols 2",
+      "filename": "NotoSansSymbols2-Regular.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sha256": "7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf"
+    },
+    {
+      "bytes": 4383,
+      "family": "Noto Sans Symbols 2",
+      "filename": "NotoSansSymbols2-OFL.txt",
+      "kind": "license",
+      "license": "OFL-1.1",
+      "sha256": "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/notosanssymbols2/OFL.txt"
+    }
+  ],
+  "schema_version": "1.0.0"
+}
