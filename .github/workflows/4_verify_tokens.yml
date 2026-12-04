@@ -1,0 +1,285 @@
+name: 4 - Verify Publish Tokens (TrapBlock)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-tokens:
+    name: Read-Only Credential & Token Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify YouTube, Instagram, Gemini, Telegram & Repo Visibility
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          SECRETS = [
+              os.environ.get("YOUTUBE_CLIENT_ID", ""),
+              os.environ.get("YOUTUBE_CLIENT_SECRET", ""),
+              os.environ.get("YOUTUBE_REFRESH_TOKEN", ""),
+              os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""),
+              os.environ.get("GEMINI_API_KEY", ""),
+              os.environ.get("TELEGRAM_BOT_TOKEN", ""),
+          ]
+
+          def redact(text: str) -> str:
+              out = str(text)
+              for s in SECRETS:
+                  s_clean = s.strip()
+                  if len(s_clean) >= 6:
+                      out = out.replace(s_clean, "***REDACTED***")
+              return out
+
+          def http_json(url: str, *, headers: dict[str, str] | None = None, form_data: dict[str, str] | None = None, timeout: int = 25) -> tuple[int, dict]:
+              hdrs = {"User-Agent": "TrapBlock-TokenVerify/1.0"}
+              if headers:
+                  hdrs.update(headers)
+              data = None
+              if form_data is not None:
+                  data = urllib.parse.urlencode(form_data).encode("utf-8")
+                  hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")
+              req = urllib.request.Request(url, data=data, headers=hdrs, method="POST" if data is not None else "GET")
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      body = resp.read().decode("utf-8", errors="replace")
+                      return resp.status, json.loads(body) if body else {}
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  try:
+                      return exc.code, json.loads(body)
+                  except Exception:
+                      return exc.code, {"raw": redact(body[:300])}
+
+          failures: list[str] = []
+          summary_rows: list[tuple[str, str, str]] = []
+
+          def record(service: str, ok: bool, detail: str) -> None:
+              icon = "PASS" if ok else "FAIL"
+              safe_detail = redact(detail)
+              print(f"[{icon}] {service}: {safe_detail}")
+              summary_rows.append((service, icon, safe_detail))
+              if not ok:
+                  failures.append(f"{service}: {safe_detail}")
+
+          # 1. Repository visibility (public required for zero-cost ephemeral GitHub Release IG staging)
+          repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+          code, data = http_json(f"https://api.github.com/repos/{repo}")
+          if code == 200 and data.get("private") is False:
+              record("GitHub Repo", True, f"{repo} is PUBLIC (IG ephemeral staging ready)")
+          else:
+              record("GitHub Repo", False, f"HTTP {code} private={data.get('private')} (IG release staging needs public repo)")
+
+          # 2. YouTube Data API v3 (OAuth refresh token exchange + channel identity + scopes)
+          yt_cid = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
+          yt_sec = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
+          yt_ref = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
+          if not (yt_cid and yt_sec and yt_ref):
+              record("YouTube OAuth", False, "One or more YOUTUBE_* secrets are empty")
+          else:
+              if not yt_ref.startswith("1//"):
+                  print("[WARN] YOUTUBE_REFRESH_TOKEN does not start with '1//' — verify you copied refresh_token, not access_token.")
+              code, tok = http_json(
+                  "https://oauth2.googleapis.com/token",
+                  form_data={
+                      "client_id": yt_cid,
+                      "client_secret": yt_sec,
+                      "refresh_token": yt_ref,
+                      "grant_type": "refresh_token",
+                  },
+              )
+              access_token = str(tok.get("access_token") or "").strip()
+              if code != 200 or not access_token:
+                  record("YouTube OAuth", False, f"Refresh failed HTTP {code}: {tok.get('error')} - {tok.get('error_description')}")
+              else:
+                  SECRETS.append(access_token)
+                  print(f"::add-mask::{access_token}")
+                  scopes_str = str(tok.get("scope") or "")
+                  if not scopes_str:
+                      _, tinfo = http_json("https://oauth2.googleapis.com/tokeninfo", form_data={"access_token": access_token})
+                      scopes_str = str(tinfo.get("scope") or "")
+                  scopes = set(scopes_str.split())
+                  has_upload = "https://www.googleapis.com/auth/youtube.upload" in scopes
+                  has_comment = "https://www.googleapis.com/auth/youtube.force-ssl" in scopes
+
+                  ch_code, ch_data = http_json(
+                      "https://www.googleapis.com/youtube/v3/channels?part=snippet,status&mine=true",
+                      headers={"Authorization": f"Bearer {access_token}"},
+                  )
+                  if ch_code == 200 and (ch_data.get("items") or []):
+                      ch = ch_data["items"][0]
+                      sn = ch.get("snippet") or {}
+                      st = ch.get("status") or {}
+                      title = sn.get("title", "?")
+                      handle = sn.get("customUrl", "")
+                      ch_id = ch.get("id", "?")
+                      long_up = st.get("longUploadsStatus", "?")
+                      ok = has_upload
+                      record(
+                          "YouTube Channel",
+                          ok,
+                          f"{title} ({handle}, id={ch_id}) | longUploads={long_up} | upload_scope={has_upload} | comment_scope={has_comment}",
+                      )
+                  elif has_upload:
+                      record(
+                          "YouTube OAuth",
+                          True,
+                          f"Token refreshed OK | upload_scope={has_upload} | comment_scope={has_comment} | channels.list HTTP {ch_code} (needs force-ssl/readonly to inspect title)",
+                      )
+                  else:
+                      record("YouTube OAuth", False, f"Missing youtube.upload scope (scopes={sorted(scopes)}, channels HTTP {ch_code})")
+
+          # 3. Instagram Graph API (permanent System User token + IG Business Account ID + publishing quota)
+          ig_id = os.environ.get("INSTAGRAM_BUSINESS_ACCOUNT_ID", "").strip()
+          ig_tok = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
+          if not (ig_id and ig_tok):
+              record("Instagram Auth", False, "INSTAGRAM_BUSINESS_ACCOUNT_ID or INSTAGRAM_ACCESS_TOKEN is empty")
+          elif not re.match(r"^\d{5,32}$", ig_id):
+              record("Instagram Auth", False, f"INSTAGRAM_BUSINESS_ACCOUNT_ID is not numeric (len={len(ig_id)})")
+          else:
+              ig_hdr = {"Authorization": f"Bearer {ig_tok}"}
+              me_code, me_data = http_json("https://graph.facebook.com/v21.0/me?fields=id,name", headers=ig_hdr)
+              print(f"[INFO] Meta /me: HTTP {me_code} id={me_data.get('id')} name={me_data.get('name')}")
+
+              # Inspect token expiry via debug_token (works when token belongs to the same app)
+              dbg_url = "https://graph.facebook.com/v21.0/debug_token?" + urllib.parse.urlencode({"input_token": ig_tok})
+              dbg_code, dbg_data = http_json(dbg_url, headers=ig_hdr)
+              expiry_note = "expiry=unknown"
+              if dbg_code == 200 and isinstance(dbg_data.get("data"), dict):
+                  dd = dbg_data["data"]
+                  exp = int(dd.get("expires_at") or 0)
+                  tok_type = dd.get("type", "?")
+                  is_valid = dd.get("is_valid")
+                  if exp == 0:
+                      expiry_note = f"type={tok_type}, valid={is_valid}, expires=NEVER"
+                  else:
+                      exp_iso = datetime.datetime.fromtimestamp(exp, tz=datetime.UTC).strftime("%Y-%m-%d %H:%M UTC")
+                      expiry_note = f"type={tok_type}, valid={is_valid}, expires={exp_iso}"
+                  print(f"[INFO] Meta debug_token: {expiry_note} | scopes={dd.get('scopes')}")
+              else:
+                  print(f"[INFO] Meta debug_token skipped (HTTP {dbg_code})")
+
+              # Check granted permissions
+              p_code, p_data = http_json("https://graph.facebook.com/v21.0/me/permissions", headers=ig_hdr)
+              granted = sorted(
+                  item.get("permission", "")
+                  for item in (p_data.get("data") or [])
+                  if item.get("status") == "granted"
+              ) if p_code == 200 else []
+              if granted:
+                  print(f"[INFO] Meta granted permissions: {', '.join(granted)}")
+
+              # Check linked Facebook Pages -> instagram_business_account
+              acc_code, acc_data = http_json(
+                  "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,instagram_business_account{id,username}",
+                  headers=ig_hdr,
+              )
+              if acc_code == 200:
+                  pages_info = [
+                      f"{p.get('name')}(page={p.get('id')}, ig={(p.get('instagram_business_account') or {}).get('id')}/@{(p.get('instagram_business_account') or {}).get('username')})"
+                      for p in (acc_data.get("data") or [])
+                  ]
+                  print(f"[INFO] Meta /me/accounts: {pages_info}")
+
+              # Directly read the target Instagram Business Account + content publishing limit
+              ig_code, ig_data = http_json(
+                  f"https://graph.facebook.com/v21.0/{ig_id}?fields=id,username,name,followers_count,media_count",
+                  headers=ig_hdr,
+              )
+              lim_code, lim_data = http_json(
+                  f"https://graph.facebook.com/v21.0/{ig_id}/content_publishing_limit?fields=config,quota_usage",
+                  headers=ig_hdr,
+              )
+              if ig_code == 200 and str(ig_data.get("id")) == ig_id:
+                  uname = ig_data.get("username", "?")
+                  mcount = ig_data.get("media_count", "?")
+                  quota_ok = lim_code == 200
+                  q_entry = ((lim_data.get("data") or [{}])[0]) if quota_ok else {}
+                  q_used = q_entry.get("quota_usage", "?")
+                  q_total = (q_entry.get("config") or {}).get("quota_total", "?")
+                  detail = (
+                      f"@{uname} (id={ig_id}, media={mcount}) | {expiry_note} | "
+                      f"publish_quota={q_used}/{q_total} (HTTP {lim_code})"
+                  )
+                  if not quota_ok:
+                      err = (lim_data.get("error") or {}).get("message", "")
+                      detail += f" err={err}"
+                  record("Instagram Account", quota_ok, detail)
+              else:
+                  err_msg = (ig_data.get("error") or {}).get("message") or str(ig_data)[:200]
+                  record("Instagram Account", False, f"HTTP {ig_code} for id={ig_id}: {err_msg} | {expiry_note}")
+
+          # 4. Gemini API key
+          gem_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not gem_key:
+              record("Gemini API", False, "GEMINI_API_KEY is empty")
+          else:
+              g_code, g_data = http_json(
+                  "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+                  headers={"x-goog-api-key": gem_key},
+              )
+              if g_code == 200 and (g_data.get("models") or []):
+                  record("Gemini API", True, "HTTP 200 (key active)")
+              else:
+                  err = (g_data.get("error") or {}).get("message", str(g_data)[:160])
+                  record("Gemini API", False, f"HTTP {g_code}: {err}")
+
+          # 5. Telegram bot & chat reachability (read-only: getMe + getChat, does NOT send a message)
+          tg_tok = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not (tg_tok and tg_chat):
+              record("Telegram Bot", False, "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is empty")
+          else:
+              t_code, t_data = http_json(f"https://api.telegram.org/bot{tg_tok}/getMe")
+              c_code, c_data = http_json(
+                  f"https://api.telegram.org/bot{tg_tok}/getChat",
+                  form_data={"chat_id": tg_chat},
+              )
+              if t_code == 200 and t_data.get("ok") and c_code == 200 and c_data.get("ok"):
+                  bot_u = (t_data.get("result") or {}).get("username", "?")
+                  chat_t = (c_data.get("result") or {}).get("type", "?")
+                  record("Telegram Bot", True, f"@{bot_u} connected to chat type={chat_t}")
+              else:
+                  record("Telegram Bot", False, f"getMe HTTP {t_code}, getChat HTTP {c_code}")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+          if summary_path:
+              lines = [
+                  "### TrapBlock — Publish Token & Credential Health",
+                  "",
+                  "| Service | Status | Details |",
+                  "| :--- | :--- | :--- |",
+              ]
+              for svc, st, det in summary_rows:
+                  safe_det = det.replace("|", "\\|").replace("\n", " ")
+                  lines.append(f"| {svc} | **{st}** | {safe_det} |")
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines) + "\n")
+
+          if failures:
+              print("\nFAILED CHECKS:")
+              for f in failures:
+                  print(f"  - {f}")
+              sys.exit(1)
+          print("\nALL CREDENTIAL CHECKS PASSED!")
+          PY
