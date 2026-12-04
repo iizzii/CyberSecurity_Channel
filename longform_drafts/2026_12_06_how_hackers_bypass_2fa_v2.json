@@ -1,0 +1,1125 @@
+{
+  "schema_version": "2.0.0",
+  "documentary_id": "2026_12_06_how_hackers_bypass_2fa_v2",
+  "published_date": "2026-12-06",
+  "title": "How Hackers Bypass 2FA Without Your Code (5 Real Traps)",
+  "description": "Two-factor authentication still makes your accounts far harder to break into. So how do criminals keep getting in without your code?\n\nIn this TrapBlock investigation, we follow five real, documented cases: a UK bot-call service that phoned people pretending to be their bank, the SIM swap behind the hijacked SEC account on X, the repeated login prompts that let an attacker into Uber, fake QR code stickers on parking pay stations in Austin, Texas, and the stolen session tokens that took over Linus Tech Tips without a password or a 2FA code.\n\nFor each trap you'll see how it works, the moment it could have been stopped, and the defense that beats it. Then we finish with a simple playbook: passkeys and security keys, a carrier number lock, number matching, and the one rule about verification codes.\n\nEducational content: real cases are dramatized with 3D recreations and recreated graphics for awareness only.\n\nSources: FBI Internet Crime Complaint Center (IC3), UK National Crime Agency, Federal Trade Commission, U.S. Securities and Exchange Commission, U.S. Department of Justice, Federal Communications Commission, Uber Newsroom, CISA, Microsoft Security Blog, Microsoft Learn, City of Austin (via Fox 7 Austin and KXAN), Linus Tech Tips, KrebsOnSecurity",
+  "pinned_comment": "Honest question: which of these five traps would fool someone you love? The fake bank call, the SIM swap, the endless login prompts, the QR sticker, or the stolen session? Tell us below, and send this to anyone still getting codes by text.",
+  "tags": [
+    "how hackers bypass 2fa",
+    "2fa bypass",
+    "two factor authentication",
+    "mfa fatigue",
+    "push bombing",
+    "sim swap",
+    "sim swapping explained",
+    "otp bot scam",
+    "bank impersonation scam",
+    "quishing",
+    "qr code scam",
+    "session cookie hijacking",
+    "adversary in the middle",
+    "passkeys",
+    "security keys",
+    "number matching",
+    "uber hack 2022",
+    "sec x account hack",
+    "linus tech tips hack",
+    "account takeover",
+    "phishing explained",
+    "cybersecurity documentary",
+    "trapblock"
+  ],
+  "entity_tags": ["2fa", "mfa", "fbi_ic3", "nca", "sec", "fcc", "ftc", "uber", "lapsus", "linus_tech_tips", "microsoft", "cisa", "passkeys", "sim_swap", "aitm"],
+  "thumbnail_path": "assets/thumbnails/how_hackers_bypass_2fa_5_real_traps.jpg",
+  "narrator": {
+    "engine": "auto",
+    "gemini_model": "gemini-3.8-flash-tts",
+    "gemini_voice": "Charon",
+    "kokoro_voice": "am_michael",
+    "kokoro_speed": 1.0
+  },
+  "caption_mode": "cc_only",
+  "title_card_sec": 4.2,
+  "end_screen_sec": 12.0,
+  "sources": [
+    {"name": "FBI IC3 2025 Internet Crime Report", "url": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf"},
+    {"name": "FBI IC3 2024 Internet Crime Report", "url": "https://www.ic3.gov/AnnualReport/Reports/2024_IC3Report.pdf"},
+    {"name": "UK National Crime Agency news", "url": "https://www.nationalcrimeagency.gov.uk/news"},
+    {"name": "FTC: reported fraud losses in 2024", "url": "https://www.ftc.gov/news-events/news/press-releases/2025/03/new-ftc-data-show-big-jump-reported-losses-fraud-125-billion-2024"},
+    {"name": "SEC statement on the SECGov X account", "url": "https://www.sec.gov/secgov-x-account"},
+    {"name": "U.S. Department of Justice: SEC X account case", "url": "https://www.justice.gov/opa/pr/alabama-man-arrested-connection-scheme-hack-securities-and-exchange-commission-x-account"},
+    {"name": "FCC 23-95: SIM swap and port-out rules", "url": "https://docs.fcc.gov/public/attachments/FCC-23-95A1.pdf"},
+    {"name": "Uber security update, September 2022", "url": "https://www.uber.com/newsroom/security-update/"},
+    {"name": "Microsoft Learn: number matching", "url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-mfa-number-match"},
+    {"name": "CISA: implementing number matching", "url": "https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-number-matching-in-mfa-applications-508c.pdf"},
+    {"name": "FTC consumer alert on QR codes", "url": "https://consumer.ftc.gov/consumer-alerts/2023/12/scammers-hide-harmful-links-qr-codes-steal-your-information"},
+    {"name": "Microsoft: AiTM phishing to BEC", "url": "https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/"},
+    {"name": "Microsoft: MFA and account attacks (2019)", "url": "https://www.microsoft.com/en-us/security/blog/2019/08/20/one-simple-action-you-can-take-to-prevent-99-9-percent-of-account-attacks/"},
+    {"name": "KrebsOnSecurity: Google security keys", "url": "https://krebsonsecurity.com/2018/07/google-security-keys-neutralized-employee-phishing/"},
+    {"name": "CISA: implementing phishing-resistant MFA", "url": "https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf"}
+  ],
+  "chapters": [
+    {
+      "chapter_id": "ch00_intro_your_code_isnt_enough",
+      "kind": "intro",
+      "chapter_title": "Why Your 2FA Code Isn't Enough",
+      "card_kicker": "INTRO",
+      "card_subtitle": "Criminals have learned to walk right past the six-digit code.",
+      "hud_chapter_label": "INTRO · WHY 2FA ISN'T ENOUGH",
+      "show_title_card": false,
+      "source_name": "FBI Internet Crime Complaint Center",
+      "source_url": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf",
+      "verified_facts": [
+        "The FBI's IC3 received 1,008,597 complaints in 2025, the first year over one million, with reported losses of about $20.9 billion (exact total $20.877 billion).",
+        "Microsoft reported in July 2022 that adversary-in-the-middle phishing pages relayed real sign-ins, stealing passwords and session cookies to skip MFA.",
+        "Linus Sebastian said malware stole browser session tokens in March 2023, so attackers needed neither the password nor 2FA."
+      ],
+      "blocks": [
+        {
+          "mood": "cold_open",
+          "pause_after_sec": 0.4,
+          "shots": [
+            {
+              "narration_text": "That six-digit code on your phone? Criminals have learned to walk right past it.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "otp_alert", "header": "VERIFICATION CODE", "body": "Your sign-in code is 482910. Don't share it with anyone.", "highlight_red_text": "482910", "badge_text": "2-STEP VERIFICATION"},
+              "props": ["lock_icon"],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "In 2025, the FBI logged about $20.9 billion in reported cybercrime losses.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "stat", "kicker": "FBI INTERNET CRIME REPORT · 2025", "title": "Reported cybercrime losses in 2025", "body": "From 1,008,597 complaints, the first year over one million.", "count_to": 20.9, "prefix": "$", "suffix": "B", "decimals": 1, "source": "FBI Internet Crime Complaint Center (IC3), 2025 annual report", "accent": "danger"},
+              "sfx": "cash_drain"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.35,
+          "shots": [
+            {
+              "narration_text": "And trap number five?",
+              "beat_label": "TRAP 05 · SNEAK PEEK",
+              "set_id": "server_rack_room",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "smug_nod", "accessory": "hoodie"}],
+              "props": ["glowing_cable", "data_packets"]
+            },
+            {
+              "narration_text": "You type the real code, from a real authenticator app.",
+              "hold_sec": 0.7,
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "otp_alert", "header": "AUTHENTICATOR APP", "body": "Work account code: 739204. Refreshes in 21 seconds.", "highlight_red_text": "739204", "badge_text": "REAL CODE · REAL APP"}
+            },
+            {
+              "narration_text": "And they still get in.",
+              "hold_sec": 0.4,
+              "set_id": "hacker_den",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "cookie_hijack", "header": "SESSION CAPTURED", "body": "Signed in as you. No password or code needed.", "highlight_red_text": "No password or code needed", "badge_text": "2FA PASSED · ACCOUNT TAKEN"},
+              "props": ["red_arrow"],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "First, the phone call.",
+              "set_id": "living_room_night",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "caller_id", "header": "Bank Fraud Team", "body": "Mobile · Calling about a suspicious payment"},
+              "sfx": "phone_buzz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch01_fake_bank_call_otp_agency",
+      "kind": "trap",
+      "chapter_title": "The Bank Call That Steals Your Code",
+      "card_kicker": "TRAP #01",
+      "card_subtitle": "A calm voice from 'your bank' asks for the code it just texted you.",
+      "hud_chapter_label": "TRAP 01 / 05 · FAKE BANK CALL",
+      "show_title_card": true,
+      "threat_level": 5,
+      "threat_label": "ELEVATED",
+      "source_name": "UK National Crime Agency",
+      "source_url": "https://www.nationalcrimeagency.gov.uk/news",
+      "verified_facts": [
+        "OTP Agency was a UK subscription website whose automated bot calls posed as banks like HSBC, Monzo and Lloyds to trick victims into reading out one-time passcodes.",
+        "The NCA says OTP Agency targeted more than 12,500 people with over 65,000 spoof calls; plans started at £30 a week.",
+        "All three operators pleaded guilty. The ringleader was jailed for two years and eight months in January 2025; the other two received community orders.",
+        "Americans reported losing $2.95 billion to impostor scams in 2024, the most commonly reported fraud type, according to the FTC.",
+        "The FTC's advice: never share a verification code. A real bank won't call, text or email asking for it, and anyone who does is a scammer."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "January 2025. A British court jailed the ringleader of a website called OTP Agency. What did it sell? Robot phone calls that pretended to be your bank.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "headline", "kicker": "UNITED KINGDOM · JANUARY 2025", "title": "Ringleader of 'OTP Agency' jailed over bot-call service that posed as banks", "body": "Subscribers paid for automated calls that tricked people into reading out one-time passcodes.", "highlight": "posed as banks", "stamp": "SENTENCED", "source": "Recreation based on UK National Crime Agency announcements", "accent": "danger"}
+            },
+            {
+              "narration_text": "For as little as £30 a week, fraudsters could rent bots that posed as HSBC, Monzo or Lloyds.",
+              "beat_label": "RENT-A-BOT FROM £30 A WEEK",
+              "set_id": "hacker_den",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "smug_nod", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "BOT CALL SUBSCRIPTION", "body": "Plans from £30 a week. Bot scripts: HSBC, Monzo, Lloyds.", "highlight_red_text": "RENT A FAKE BANK", "badge_text": "SUBSCRIBE NOW"},
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "The National Crime Agency says the service targeted more than 12,500 people with over 65,000 spoof calls. All three operators pleaded guilty.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · NATIONAL CRIME AGENCY", "title": "OTP Agency: the bot-call fraud service", "items": ["Bot calls posing as HSBC, Monzo and Lloyds", "More than 12,500 people", "Over 65,000 spoof calls", "All three operators pleaded guilty", "Ringleader jailed 2 years 8 months"], "item_labels": ["METHOD", "TARGETED", "CALLS", "PLEAS", "SENTENCE"], "stamp": "CASE CLOSED", "source": "UK National Crime Agency", "accent": "danger"}
+            },
+            {
+              "narration_text": "The ringleader got two years and eight months. The other two, community orders.",
+              "beat_label": "JAILED: 2 YEARS 8 MONTHS",
+              "set_id": "courtroom_jail",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "pointing", "accessory": "badge"},
+                {"role": "scammer", "slot": "right", "face": "panicked", "anim": "idle", "accessory": "hoodie"}
+              ],
+              "props": ["warning_stamp"]
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Now picture one of those calls reaching you.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "caller_id", "header": "Bank Fraud Team", "body": "Mobile · Calling about a suspicious payment", "highlight_red_text": "suspicious payment"},
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "The voice says it's your bank, and there's a suspicious payment to stop.",
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "smug", "anim": "answering_call", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "answering_call", "accessory": "glasses"}
+              ],
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "What you can't see: someone's logging in as you, so your real bank sends a real code.",
+              "beat_label": "THE PART YOU CAN'T SEE",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Your Bank · Sign in", "body": "Enter the code we just texted to your phone", "badge_text": "REAL SITE · WRONG PERSON"},
+              "props": ["glowing_cable"],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "The text even says it: never share this code.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "otp_alert", "header": "YOUR BANK", "body": "Your code is 518274. Never share this code. We will never call to ask for it.", "highlight_red_text": "518274", "badge_text": "NEVER SHARE THIS CODE"},
+              "props": ["red_arrow"],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "The voice asks you to read it out, just to confirm it's really you.",
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "evil_grin", "anim": "answering_call", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "suspicious", "anim": "answering_call", "accessory": "glasses"}
+              ],
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "You read it out.",
+              "hold_sec": 0.6,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "panicked", "anim": "answering_call", "accessory": "glasses"}]
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "That code was the last lock. You just opened it for them.",
+              "set_id": "bank_vault",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "cash_flying", "accessory": "hoodie"}],
+              "screen_ui": {"type": "bank_balance", "header": "CURRENT ACCOUNT", "body": "Payment approved with your one-time code", "amount_start": 6400.0, "amount_end": 900.0, "badge_text": "PAYMENT APPROVED"},
+              "props": ["cash_stacks"],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "Impersonation pays. In 2024, Americans reported losing $2.95 billion to impostor scams, according to the FTC.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "FEDERAL TRADE COMMISSION · 2024", "title": "Reported lost to impostor scams in 2024", "body": "The most commonly reported type of fraud. Reported losses only; fraud is underreported.", "count_to": 2.95, "prefix": "$", "suffix": "B", "decimals": 2, "source": "FTC Consumer Sentinel data, released March 2025", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Freeze. Rewind to the moment that text arrived.",
+              "hold_sec": 0.6,
+              "set_id": "giant_phone_ui",
+              "camera_move": "freeze_frame",
+              "actors": [],
+              "screen_ui": {"type": "otp_alert", "header": "YOUR BANK", "body": "Your code is 518274. Never share this code. We will never call to ask for it.", "highlight_red_text": "518274", "badge_text": "NEVER SHARE THIS CODE"},
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "The FTC's advice is blunt: never share a verification code. Your real bank won't call, text or email asking for it.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "FTC ADVICE", "title": "The one rule for verification codes", "items": ["Never share a verification code", "Your real bank won't call, text or email for it", "Anyone who asks for it is a scammer"], "source": "Federal Trade Commission consumer advice", "accent": "safe"}
+            },
+            {
+              "narration_text": "So hang up, and call the number on the back of your card yourself.",
+              "beat_label": "HANG UP. CALL BACK.",
+              "set_id": "cafe_wifi",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "answering_call", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Calling the number on your card", "body": "You dialed your bank yourself", "badge_text": "YOU MADE THIS CALL"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "But what if they don't need you at all? What if they just take your number?",
+              "set_id": "giant_phone_ui",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "CARRIER", "body": "No service. Emergency calls only.", "highlight_red_text": "NO SERVICE", "badge_text": "SIGNAL LOST"},
+              "sfx": "glitch_zap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch02_sim_swap_sec_x_hijack",
+      "kind": "trap",
+      "chapter_title": "The SIM Swap That Hijacked the SEC",
+      "card_kicker": "TRAP #02",
+      "card_subtitle": "One fake ID at a phone store, and a stranger gets every text meant for you.",
+      "hud_chapter_label": "TRAP 02 / 05 · SIM SWAP",
+      "show_title_card": true,
+      "threat_level": 6,
+      "threat_label": "HIGH",
+      "source_name": "U.S. SEC & Justice Department",
+      "source_url": "https://www.sec.gov/secgov-x-account",
+      "verified_facts": [
+        "On Jan. 9, 2024, the hijacked SEC account on X falsely announced that the SEC had approved Bitcoin ETFs; Bitcoin rose over $1,000, then fell over $2,000. The real approval came Jan. 10.",
+        "On Jan. 22, 2024, the SEC said attackers took over the account's phone number in an apparent SIM swap, that MFA had been off since July 2023, and that it found no evidence SEC systems were accessed.",
+        "An Alabama man who got the SIM card using a fake ID at an AT&T store was arrested Oct. 17, 2024, pleaded guilty Feb. 10, 2025, and got 14 months on May 16, 2025. He was paid in bitcoin.",
+        "The FBI's IC3 logged 982 SIM-swap complaints in 2024 with about $26 million in reported losses; these are victim-reported and often filed under other crime types.",
+        "On Nov. 15, 2023, the FCC adopted rules requiring carriers to securely authenticate customers before a SIM change or number transfer, alert customers to those requests and offer free account locks."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "January 9th, 2024. The SEC's official account on X announced that Bitcoin ETFs had been approved.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "UNITED STATES · JANUARY 9, 2024", "title": "Hijacked SEC account on X falsely announces Bitcoin ETF approval", "body": "The real approval came the next day.", "highlight": "falsely announces", "stamp": "FAKE POST", "source": "Recreation based on SEC and U.S. Justice Department statements", "accent": "danger"}
+            },
+            {
+              "narration_text": "Bitcoin jumped more than $1,000. Then it fell more than $2,000.",
+              "set_id": "crypto_tunnel",
+              "camera_move": "orbit_reveal",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "BITCOIN · JAN 9, 2024", "body": "Up more than $1,000 on the post. Then down more than $2,000.", "highlight_red_text": "MARKET WHIPLASH", "badge_text": "FAKE NEWS, REAL MONEY"},
+              "props": ["data_packets"],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "One problem. The SEC hadn't posted it.",
+              "beat_label": "THE SEC DIDN'T POST IT",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "authority", "slot": "center", "face": "shocked", "anim": "panic_wave", "accessory": "badge"}],
+              "screen_ui": {"type": "alert_report", "header": "SECGov · X", "body": "Post claims Bitcoin ETFs are approved", "highlight_red_text": "NOT POSTED BY THE SEC", "badge_text": "UNAUTHORIZED POST"},
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "Then the SEC explained. Attackers had taken over the account's phone number in an apparent SIM swap.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "case_file", "kicker": "SEC STATEMENT · JANUARY 22, 2024", "title": "What the SEC confirmed", "items": ["Account's phone number taken over in an apparent SIM swap", "MFA switched off since July 2023", "No evidence SEC systems were accessed"], "item_labels": ["HOW", "WEAK SPOT", "SEC SYSTEMS"], "stamp": "CONFIRMED", "source": "U.S. Securities and Exchange Commission", "accent": "info"}
+            },
+            {
+              "narration_text": "And multi-factor authentication? Off since July 2023.",
+              "set_id": "server_rack_room",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "ACCOUNT SECURITY", "body": "Multi-factor authentication switched off since July 2023", "highlight_red_text": "MFA: OFF", "badge_text": "SINCE JULY 2023"},
+              "props": ["warning_stamp"]
+            },
+            {
+              "narration_text": "Prosecutors say an Alabama man used a fake ID at an AT&T store to get a SIM card for that number.",
+              "beat_label": "FAKE ID, REAL SIM CARD",
+              "set_id": "split_screen_call",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "smug", "anim": "pointing", "accessory": "hoodie"},
+                {"role": "bystander", "slot": "right", "face": "calm", "anim": "typing", "accessory": "cap"}
+              ],
+              "props": ["warning_stamp"]
+            },
+            {
+              "narration_text": "He was arrested that October, pleaded guilty, and got 14 months in prison. His payment for the job? Bitcoin.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "timeline", "kicker": "THE CASE · 2024 TO 2025", "title": "From fake post to prison sentence", "items": ["Fake Bitcoin ETF post goes out", "SEC confirms an apparent SIM swap", "Alabama man arrested", "Pleads guilty", "Sentenced to 14 months in prison"], "item_labels": ["JAN 9, 2024", "JAN 22, 2024", "OCT 17, 2024", "FEB 10, 2025", "MAY 16, 2025"], "source": "SEC and U.S. Department of Justice", "accent": "info"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "Now imagine that's your number. Your bars vanish. No service.",
+              "set_id": "cafe_wifi",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "CARRIER", "body": "No service. Emergency calls only.", "highlight_red_text": "NO SERVICE", "badge_text": "SIGNAL LOST"},
+              "props": ["wifi_waves"],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "Here's the chain. Every text meant for you, login codes included, now lands on their phone.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "HOW A SIM SWAP WORKS", "title": "One fake ID, every code", "items": ["Fake ID at a store", "New SIM, your number", "Your texts go to them", "Password resets"], "item_icons": ["hacker", "sim", "phone", "lock"], "attacker_index": 0, "accent": "danger"}
+            },
+            {
+              "narration_text": "One forgot-password tap, and your email falls. Then everything that trusts it.",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "otp_alert", "header": "PASSWORD RESET", "body": "Your reset code is 204816. If this wasn't you, ignore it.", "highlight_red_text": "204816", "badge_text": "DELIVERED TO THEIR SIM"},
+              "props": ["glowing_cable"],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "In 2024, the FBI logged 982 SIM-swap complaints and about $26 million in reported losses. And that's just what got reported.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "FBI INTERNET CRIME REPORT · 2024", "title": "Reported SIM-swap losses in 2024", "body": "982 complaints. Victim-reported only, and often filed under other crime types.", "count_to": 26, "prefix": "$", "suffix": "M", "decimals": 0, "source": "FBI Internet Crime Complaint Center (IC3), 2024 annual report", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Freeze. Two locks shut most of this down.",
+              "hold_sec": 0.5,
+              "set_id": "cafe_wifi",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "idle", "accessory": "glasses"}]
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "First, ask your carrier for a number lock or port-out PIN.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Number Lock", "body": "Port-out PIN required before any SIM change or transfer", "badge_text": "NUMBER LOCK ON"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Second, move important accounts off text codes, to an authenticator app or, better, a passkey.",
+              "beat_label": "DITCH TEXT-MESSAGE CODES",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "otp_alert", "header": "AUTHENTICATOR APP", "body": "Email account code: 615042", "highlight_red_text": "615042", "badge_text": "CODES STAY ON THIS PHONE"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "In November 2023, the FCC adopted rules requiring carriers to verify customers before a SIM change or number transfer. Don't wait for them.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "FCC · ADOPTED NOVEMBER 2023", "title": "What the FCC's rules require", "items": ["Verify you before a SIM change", "Verify you before moving your number", "Alert you right away to those requests", "Offer free account locks"], "source": "Federal Communications Commission, FCC 23-95", "accent": "info"}
+            },
+            {
+              "narration_text": "But swap texts for app pop-ups that ask, is this you, and there's a new weak spot. Your thumb.",
+              "set_id": "front_door_delivery",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "APPROVE SIGN-IN?", "body": "Are you trying to sign in? Tap Approve or Deny.", "highlight_red_text": "APPROVE?", "badge_text": "ONE TAP"},
+              "sfx": "phone_buzz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch03_mfa_fatigue_uber_push_bombing",
+      "kind": "trap",
+      "chapter_title": "The Login Prompt That Wouldn't Stop",
+      "card_kicker": "TRAP #03",
+      "card_subtitle": "Approve? Approve? Approve? Attackers flood your phone until one tired tap lets them in.",
+      "hud_chapter_label": "TRAP 03 / 05 · MFA FATIGUE",
+      "show_title_card": true,
+      "threat_level": 7,
+      "threat_label": "SEVERE",
+      "source_name": "Uber Newsroom",
+      "source_url": "https://www.uber.com/newsroom/security-update/",
+      "verified_facts": [
+        "Uber said an attacker likely bought a contractor's Uber password on the dark web after malware infected the contractor's personal device.",
+        "Uber said the attacker repeatedly tried to log in, triggering 2FA approval requests, until the contractor accepted one and the attacker got in (September 2022).",
+        "Uber said it believed the attacker was affiliated with the hacking group Lapsus$.",
+        "The WhatsApp message posing as Uber IT, after about an hour of push spam, comes from the attacker's own claims reported by the New York Times and BleepingComputer, not from Uber.",
+        "Since May 8, 2023, Microsoft has enforced number matching on Authenticator push approvals: users type the number shown on the sign-in screen.",
+        "In October 2022, CISA urged organizations to use number matching against MFA fatigue as an interim fix until they can deploy phishing-resistant MFA; a relay page can still pass the number through."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "September 2022. An attacker got inside Uber. No exotic exploit. Just a contractor's password, and a lot of persistence.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "UBER · SEPTEMBER 2022", "title": "Uber says attacker used a contractor's stolen password and repeated approval requests", "body": "Uber said it believed the attacker was affiliated with Lapsus$.", "highlight": "repeated approval requests", "stamp": "CONFIRMED BY UBER", "source": "Recreation based on Uber's security update, September 2022", "accent": "danger"}
+            },
+            {
+              "narration_text": "According to Uber, malware had infected the contractor's personal device.",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "props": ["data_packets"]
+            },
+            {
+              "narration_text": "And the attacker likely bought their password on the dark web.",
+              "beat_label": "PASSWORD BOUGHT, NOT HACKED",
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "cash_flying", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "CREDENTIALS FOR SALE", "body": "Contractor login, taken by malware from a personal device", "highlight_red_text": "PASSWORD FOR SALE", "badge_text": "DARK WEB LISTING"},
+              "props": ["data_packets"]
+            },
+            {
+              "narration_text": "But a password wasn't enough. Each sign-in also needed an approval on the contractor's phone.",
+              "beat_label": "SECOND LOCK: PHONE APPROVAL",
+              "set_id": "office_hr_desk",
+              "camera_move": "static",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Sign-in protection", "body": "Approve each new sign-in on your phone", "badge_text": "2-STEP APPROVAL ON"}
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "So the attacker just kept trying. Again. And again. And again.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "shake_impact",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "APPROVE SIGN-IN?", "body": "Someone is trying to sign in to your work account. Approve or deny?", "highlight_red_text": "APPROVE?", "badge_text": "NEW REQUEST"},
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "",
+              "hold_sec": 1.2,
+              "set_id": "giant_phone_ui",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "APPROVE SIGN-IN?", "body": "You have 14 pending sign-in requests", "highlight_red_text": "14 PENDING REQUESTS", "badge_text": "TAP TO MAKE IT STOP"},
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "Security teams call this MFA fatigue, or push bombing. Every attempt fires another approval request at your phone. The attacker can fail all day. You only have to slip once.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "HOW PUSH BOMBING WORKS", "title": "MFA fatigue, step by step", "items": ["Stolen password", "Login after login", "Prompt after prompt", "One tired Approve"], "item_icons": ["key", "hacker", "phone", "user"], "attacker_index": 1, "accent": "danger"}
+            },
+            {
+              "narration_text": "The hacker later claimed they spammed those requests for about an hour, then messaged the contractor on WhatsApp, posing as Uber IT.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "whatsapp", "header": "Uber IT (claimed)", "body": "The hacker later claimed they messaged here, posing as Uber IT, after about an hour of prompts", "highlight_red_text": "posing as Uber IT", "badge_text": "THE HACKER'S CLAIM"},
+              "sfx": "pop_msg"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.55,
+          "shots": [
+            {
+              "narration_text": "Eventually, the contractor accepted one. And the attacker was in.",
+              "hold_sec": 0.5,
+              "beat_label": "ONE TAP. ATTACKER IN.",
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "panicked", "anim": "staring_at_phone", "accessory": "glasses"}
+              ],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "Uber said it believed the attacker was affiliated with the hacking group Lapsus. One password. One tap.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · UBER", "title": "How Uber says the attacker got in", "items": ["Contractor's password, likely bought on the dark web", "Repeated logins triggering approval requests", "The contractor accepted one", "Lapsus$, according to Uber"], "item_labels": ["ENTRY", "TACTIC", "BREAK-IN", "LINKED TO"], "stamp": "SEPTEMBER 2022", "source": "Uber security update, September 2022", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. A prompt you didn't ask for isn't a glitch. It means someone already has your password.",
+              "hold_sec": 0.7,
+              "set_id": "living_room_night",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "APPROVE SIGN-IN?", "body": "Did you just try to sign in?", "highlight_red_text": "YOU DIDN'T ASK FOR THIS", "badge_text": "UNEXPECTED REQUEST"}
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "So deny it, and change that password right away.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Request denied", "body": "Password changed and sessions reviewed", "badge_text": "DENY, THEN CHANGE IT"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "There's a fix. CISA urged number matching in October 2022, and Microsoft has enforced it in Authenticator since May 2023.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "timeline", "kicker": "THE FIX FOR PUSH BOMBING", "title": "How the industry answered", "items": ["Uber breached after repeated approval requests", "CISA urges number matching as an interim fix", "Microsoft enforces number matching in Authenticator"], "item_labels": ["SEPT 2022", "OCT 2022", "MAY 8, 2023"], "source": "Uber, CISA and Microsoft", "accent": "safe"}
+            },
+            {
+              "narration_text": "You type the number shown on your sign-in screen. No screen in front of you? Deny it.",
+              "beat_label": "TYPE THE NUMBER TO APPROVE",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Number matching", "body": "Type the number shown on your sign-in screen to approve", "badge_text": "BLIND TAPS BLOCKED"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Still, CISA calls it an interim fix. A fake page can relay that number too.",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "phishing_url", "header": "Sign in", "body": "Enter the number 47 in your app to continue", "highlight_red_text": "login-secure-verify.top", "badge_text": "NUMBER RELAYED LIVE"},
+              "props": ["glowing_cable"],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "And one sneaky way onto a fake page? A sticker.",
+              "set_id": "atm_street",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "phishing_url", "header": "Scan to pay for parking", "body": "Pay fast by scanning the code on this station", "highlight_red_text": "pay-parking-fast.top", "badge_text": "UNOFFICIAL STICKER"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch04_qr_code_quishing_austin",
+      "kind": "trap",
+      "chapter_title": "The Sticker That Hides a Fake Site",
+      "card_kicker": "TRAP #04",
+      "card_subtitle": "A QR code hides where a link really goes, and that's exactly the point.",
+      "hud_chapter_label": "TRAP 04 / 05 · QR CODE TRAP",
+      "show_title_card": true,
+      "threat_level": 8,
+      "threat_label": "CRITICAL",
+      "source_name": "City of Austin & FTC",
+      "source_url": "https://consumer.ftc.gov/consumer-alerts/2023/12/scammers-hide-harmful-links-qr-codes-steal-your-information",
+      "verified_facts": [
+        "In early January 2022, after a sweep over New Year's weekend, Austin found fake QR code stickers on 29 parking pay stations that sent drivers to a fraudulent payment site.",
+        "Austin said it was tipped off by San Antonio, where more than 100 pay stations had reportedly been hit (medium confidence), and stressed that its meters don't use QR codes.",
+        "On Dec. 6, 2023, the FTC warned that scammers hide harmful links in QR codes, including stickers placed over real codes on parking meters.",
+        "The FTC alert says QR codes can lead to fake sites that steal login details.",
+        "The Austin case was card-payment phishing, not a 2FA bypass; no verified victim count or losses were reported."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Austin, Texas. New Year's weekend, 2022. The city swept its parking pay stations and found fake QR code stickers on 29 of them.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "AUSTIN, TEXAS · JANUARY 2022", "title": "Fake QR code stickers found on 29 Austin parking pay stations", "body": "The codes sent drivers to a fraudulent payment site.", "highlight": "Fake QR code stickers", "stamp": "SCAM ALERT", "source": "Recreation based on City of Austin statements, via Fox 7 Austin and KXAN", "accent": "danger"}
+            },
+            {
+              "narration_text": "Scan one, and you'd land on a fake payment site.",
+              "beat_label": "SCAN TO PAY?",
+              "set_id": "atm_street",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "phishing_url", "header": "Pay for parking", "body": "Enter your card number to start your parking session", "highlight_red_text": "pay-parking-fast.top", "badge_text": "NOT THE CITY'S SITE"},
+              "props": ["red_arrow"]
+            },
+            {
+              "narration_text": "San Antonio had tipped Austin off, after reportedly finding more than 100 of its own stations hit.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "CITY OF AUSTIN · JANUARY 2022", "title": "Pay stations with fake QR stickers", "body": "Austin's meters didn't use QR codes at all. San Antonio reportedly found more than 100.", "count_to": 29, "decimals": 0, "source": "City of Austin, via Fox 7 Austin and KXAN", "accent": "danger"}
+            },
+            {
+              "narration_text": "And Austin's meters didn't use QR codes at all.",
+              "beat_label": "AUSTIN'S METERS: NO QR CODES",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "authority", "slot": "center", "face": "suspicious", "anim": "pointing", "accessory": "badge"}],
+              "screen_ui": {"type": "alert_report", "header": "CITY PARKING NOTICE", "body": "Austin parking pay stations don't use QR codes", "highlight_red_text": "NO QR CODES ON OUR METERS", "badge_text": "PUBLIC WARNING"}
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "To be clear, Austin's scam targeted card payments, not two-factor codes.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "phishing_url", "header": "Pay for parking", "body": "Card number, expiry date and security code", "highlight_red_text": "pay-parking-fast.top", "badge_text": "CARD SCAM, NOT 2FA"}
+            },
+            {
+              "narration_text": "But it shows the trick: a QR code hides where a link goes.",
+              "beat_label": "SAME TRICK, BIGGER PRIZE",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "phishing_url", "header": "Sign in to your bank", "body": "Enter your password, then the code we sent you", "highlight_red_text": "secure-bank-login.top", "badge_text": "FAKE LOGIN PAGE"},
+              "props": ["glowing_cable"],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "In December 2023, the FTC warned that scammers hide harmful links in QR codes, links that can lead to fake sites that steal your login details.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "headline", "kicker": "FTC CONSUMER ALERT · DECEMBER 6, 2023", "title": "FTC warns scammers hide harmful links in QR codes", "body": "Including stickers placed over real codes on parking meters, and links to fake sites that steal login details.", "highlight": "harmful links", "stamp": "WARNING", "source": "Recreation based on the FTC consumer alert of December 6, 2023", "accent": "info"}
+            },
+            {
+              "narration_text": "Now picture a QR code that opens a login page dressed up as your bank.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "phishing_url", "header": "Sign in to continue", "body": "Your account needs attention. Sign in with your password and 6-digit code", "highlight_red_text": "account-verify-login.top", "badge_text": "LOOKS REAL. ISN'T."}
+            },
+            {
+              "narration_text": "You type your password, then your code. The fake page relays both to the real site, live, and the criminal signs in as you.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "FROM SCAN TO TAKEOVER", "title": "How a QR code leads to a stolen login", "items": ["Scan the QR code", "Fake login page", "Password + 2FA code", "Criminal signs in"], "item_icons": ["qr", "globe", "key", "hacker"], "attacker_index": 1, "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.55,
+          "shots": [
+            {
+              "narration_text": "One scan. One login. And it's their account now.",
+              "set_id": "crypto_tunnel",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "bank_balance", "header": "YOUR ACCOUNT", "body": "Signed in from a new device", "amount_start": 4200.0, "amount_end": 350.0, "badge_text": "SIGNED IN AS YOU"},
+              "props": ["data_packets"],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "You never clicked a suspicious link. You scanned a little black-and-white square.",
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "panic_wave", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "SECURITY ALERT", "body": "Your password was changed from a new device", "highlight_red_text": "PASSWORD CHANGED", "badge_text": "WASN'T YOU?"},
+              "sfx": "alarm_ping"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. Before you scan anything, ask: is that code part of the sign, or stuck on top?",
+              "hold_sec": 0.6,
+              "set_id": "atm_street",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "pointing", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "LOOK CLOSER", "body": "Is this code printed on the sign, or stuck on top of it?", "highlight_red_text": "STICKER?", "badge_text": "CHECK BEFORE YOU SCAN"},
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Check the link preview before you tap. Not the address you expected? Walk away.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "phishing_url", "header": "Camera link preview", "body": "Open pay-parking-fast.top in your browser?", "highlight_red_text": "pay-parking-fast.top", "badge_text": "READ THE LINK FIRST"}
+            },
+            {
+              "narration_text": "And never log in from a QR code. Type the address yourself, or open the app you already trust.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "QR CODE RULES", "title": "Before you scan", "items": ["Look for stickers placed over real codes", "Preview the link before you open it", "Never log in from a QR code", "Type the address or open the official app"], "accent": "safe"}
+            },
+            {
+              "narration_text": "The worst fake pages go further. They steal what your browser gets after you log in.",
+              "set_id": "server_rack_room",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "smug_nod", "accessory": "hoodie"}],
+              "screen_ui": {"type": "cookie_hijack", "header": "SESSION COOKIE", "body": "Copied right after a successful login", "highlight_red_text": "Copied", "badge_text": "NO CODE NEEDED"},
+              "props": ["glowing_cable", "data_packets"],
+              "sfx": "glitch_zap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch05_session_cookie_theft_ltt_aitm",
+      "kind": "trap",
+      "chapter_title": "The Trap That Beats Authenticator Apps",
+      "card_kicker": "TRAP #05",
+      "card_subtitle": "No password. No code. Just a stolen session, and they walk right in.",
+      "hud_chapter_label": "TRAP 05 / 05 · SESSION HIJACK",
+      "show_title_card": true,
+      "threat_level": 10,
+      "threat_label": "MAXIMUM",
+      "source_name": "Linus Tech Tips & Microsoft",
+      "source_url": "https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/",
+      "verified_facts": [
+        "On March 23, 2023, hackers hijacked Linus Tech Tips and sister channels TechLinked and Techquickie, renaming the main channel 'Tesla' and streaming crypto-scam videos (rename details: medium confidence).",
+        "Linus Sebastian said a staffer opened malware disguised as a sponsorship deal; it stole browser session tokens, so attackers needed neither password nor 2FA.",
+        "YouTube briefly terminated the channel, and access was restored within about a day.",
+        "In July 2022, Microsoft reported an adversary-in-the-middle phishing campaign that had tried to target more than 10,000 organizations since September 2021.",
+        "Microsoft said the fake login pages relayed the real sign-in, stealing passwords and session cookies to skip MFA, and attackers then used mailboxes for business email compromise.",
+        "Microsoft stressed this is not a flaw in MFA itself and recommended phishing-resistant MFA such as FIDO2."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "March 23rd, 2023. Hackers took over the YouTube channel Linus Tech Tips, renamed it Tesla, and streamed crypto scams. Two sister channels fell too.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "YOUTUBE · MARCH 23, 2023", "title": "Hackers hijack Linus Tech Tips, rename it 'Tesla' and stream crypto scams", "body": "Sister channels TechLinked and Techquickie were hit too.", "highlight": "stream crypto scams", "stamp": "HIJACKED", "source": "Recreation based on Linus Sebastian's explanation and press coverage", "accent": "danger"}
+            },
+            {
+              "narration_text": "Linus Sebastian later explained: a staffer had opened what looked like a sponsorship offer. It was malware.",
+              "beat_label": "A 'SPONSORSHIP DEAL'",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "NEW EMAIL · SPONSORSHIP OFFER", "body": "Brand partnership proposal, attachment included", "highlight_red_text": "OPEN ATTACHMENT?", "badge_text": "LOOKS LIKE A DEAL"},
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "It didn't need a password. It stole the browser's session tokens.",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "cookie_hijack", "header": "SESSION TOKENS", "body": "Browser session copied. Already signed in", "highlight_red_text": "Already signed in", "badge_text": "NO PASSWORD NEEDED"},
+              "props": ["data_packets"],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "No password. No 2FA. YouTube briefly terminated the channel, and it took about a day to win it back.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · MARCH 2023", "title": "Linus Tech Tips: hijacked without a password", "items": ["Malware disguised as a sponsorship offer", "Browser session tokens", "No password or 2FA needed", "Main channel renamed 'Tesla'", "Access restored in about a day"], "item_labels": ["ENTRY", "STOLEN", "BYPASSED", "IMPACT", "OUTCOME"], "stamp": "RESTORED", "source": "Linus Sebastian's explanation, March 24, 2023", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Think of a session cookie as a VIP wristband. Pass the door check, password and code, and you get one.",
+              "beat_label": "THE VIP WRISTBAND",
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "pointing", "accessory": "badge"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "idle", "accessory": "glasses"}
+              ],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "After that, nobody checks again. Whoever wears it walks right in.",
+              "set_id": "bank_vault",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "running", "accessory": "hoodie"}],
+              "props": ["data_packets"],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "This isn't just a YouTube problem. In July 2022, Microsoft reported a phishing campaign that had tried to target over 10,000 organizations.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "MICROSOFT · JULY 2022", "title": "Organizations targeted by one adversary-in-the-middle phishing campaign", "body": "Since September 2021: passwords and session cookies stolen to skip MFA, then business email compromise.", "count_to": 10000, "suffix": "+", "decimals": 0, "source": "Microsoft Security Blog, July 12, 2022", "accent": "danger"}
+            },
+            {
+              "narration_text": "It's called adversary-in-the-middle. A fake login page sits between you and the real site, relaying everything live.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "ADVERSARY-IN-THE-MIDDLE", "title": "How the relay steals your session", "items": ["You sign in", "Fake page relays it", "Real site says yes", "Cookie goes to them"], "item_icons": ["user", "hacker", "server", "cookie"], "attacker_index": 1, "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "You type the real code, from a real authenticator app.",
+              "hold_sec": 0.7,
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "otp_alert", "header": "AUTHENTICATOR APP", "body": "Work account code: 739204. Refreshes in 21 seconds.", "highlight_red_text": "739204", "badge_text": "REAL CODE · REAL APP"}
+            },
+            {
+              "narration_text": "The real site lets you in, and hands the wristband to them.",
+              "hold_sec": 0.5,
+              "set_id": "hacker_den",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "smug_nod", "accessory": "hoodie"}],
+              "screen_ui": {"type": "cookie_hijack", "header": "SESSION CAPTURED", "body": "Signed in as you. No password or code needed.", "highlight_red_text": "No password or code needed", "badge_text": "2FA PASSED · ACCOUNT TAKEN"},
+              "props": ["red_arrow"],
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. If a perfect code can be relayed, what can't be?",
+              "hold_sec": 0.8,
+              "set_id": "living_room_night",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "idle", "accessory": "glasses"}]
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Passkeys and FIDO2 security keys. They check the website's real address before signing you in.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Sign in with a passkey", "body": "Passkey checked the real site address", "badge_text": "LOOKALIKE SITES GET NOTHING"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "On a lookalike page, they refuse. Nothing to relay.",
+              "beat_label": "NOTHING TO RELAY",
+              "set_id": "crypto_tunnel",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "panicked", "anim": "panic_wave", "accessory": "hoodie"}],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Suspect a stolen session? Sign out of every other session. That cuts off copied wristbands.",
+              "beat_label": "SIGN OUT EVERYWHERE",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Signed out everywhere", "body": "All other sessions have been ended", "badge_text": "OLD WRISTBANDS CUT"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "And treat surprise sponsorship deals and invoice attachments as hostile until verified.",
+              "set_id": "cafe_wifi",
+              "camera_move": "static",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "pointing", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "NEW EMAIL · INVOICE ATTACHED", "body": "Unexpected attachment from an unknown sender", "highlight_red_text": "VERIFY BEFORE OPENING", "badge_text": "SUSPICIOUS ATTACHMENT"}
+            },
+            {
+              "narration_text": "Five traps. One playbook. Here's how to lock everything down.",
+              "set_id": "front_door_delivery",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "smug_nod", "accessory": "glasses"}],
+              "props": ["lock_icon"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch06_defense_playbook",
+      "kind": "defense",
+      "chapter_title": "The Playbook That Beats All Five",
+      "card_kicker": "THE PLAYBOOK",
+      "card_subtitle": "Two-factor still matters. Here's how to close the gaps all five traps slipped through.",
+      "hud_chapter_label": "THE PLAYBOOK · LOCK IT DOWN",
+      "show_title_card": true,
+      "source_name": "CISA, Microsoft & Google",
+      "source_url": "https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf",
+      "verified_facts": [
+        "Microsoft said in 2019 that, based on its studies, an account is more than 99.9% less likely to be compromised if it uses MFA; the figure covers mostly automated credential attacks on its cloud.",
+        "Google told KrebsOnSecurity that none of its 85,000+ employees had been successfully phished on work accounts since early 2017, when it began requiring physical security keys (Google's own claim).",
+        "CISA's October 2022 fact sheet states that 'FIDO/WebAuthn authentication is the only widely available phishing-resistant authentication.'",
+        "Passkeys are FIDO credentials; Microsoft recommends phishing-resistant MFA such as FIDO2.",
+        "The FTC advises never sharing a verification code, and the FCC's November 2023 rules require carriers to offer free account locks."
+      ],
+      "blocks": [
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "So, is two-factor broken? No. Not even close.",
+              "set_id": "server_rack_room",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "victim", "slot": "left", "face": "suspicious", "anim": "idle", "accessory": "glasses"},
+                {"role": "authority", "slot": "right", "face": "calm", "anim": "pointing", "accessory": "badge"}
+              ],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Microsoft said in 2019 that accounts using multi-factor authentication are more than 99.9% less likely to be compromised. That's why criminals work so hard to get around it.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "MICROSOFT · 2019", "title": "Less likely to be compromised when an account uses MFA", "body": "Based on Microsoft's studies of mostly automated attacks on its cloud accounts.", "count_to": 99.9, "prefix": ">", "suffix": "%", "decimals": 1, "source": "Microsoft Security Blog, August 2019", "accent": "safe"}
+            },
+            {
+              "narration_text": "But the strongest kind is phishing-resistant, like the passkeys and security keys from trap five.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Passkey sign-in", "body": "Matched to the real site address", "badge_text": "PHISHING-RESISTANT"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Google says that after it began requiring physical security keys in early 2017, none of its more than 85,000 employees were successfully phished on their work accounts.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "GOOGLE · VIA KREBSONSECURITY, 2018", "title": "Google employees successfully phished on work accounts after security keys", "body": "Google's own claim, covering 85,000+ employees since early 2017.", "count_to": 0, "decimals": 0, "source": "Google, as told to KrebsOnSecurity (July 2018)", "accent": "safe"}
+            },
+            {
+              "narration_text": "And CISA puts it plainly: FIDO authentication, the standard behind passkeys and security keys, is the only widely available phishing-resistant option.",
+              "hold_sec": 1.0,
+              "graphic": {"type": "quote", "kicker": "CISA · OCTOBER 2022", "body": "FIDO/WebAuthn authentication is the only widely available phishing-resistant authentication.", "source": "CISA fact sheet: Implementing Phishing-Resistant MFA", "accent": "info"}
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Here's your playbook.",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Security settings", "body": "Passkeys, number lock and active sessions", "badge_text": "PLAYBOOK MODE"}
+            },
+            {
+              "narration_text": "Put a passkey or security key on your email first. Lock your number with your carrier. Swap text codes for an app. Deny prompts you didn't start. Never log in from a call or a QR code. And if anything feels off, sign out everywhere.",
+              "hold_sec": 1.2,
+              "graphic": {"type": "checklist", "kicker": "YOUR 2FA PLAYBOOK", "title": "Do these tonight", "items": ["Add a passkey or security key to your email first", "Ask your carrier for a number lock or port-out PIN", "Swap text-message codes for an app or a passkey", "Deny any prompt you didn't start, then change your password", "Never log in from a call, a text or a QR code", "Sign out of all other sessions if anything feels off"], "accent": "safe"}
+            },
+            {
+              "narration_text": "None of it takes a security degree. Just a quiet evening and a little stubbornness.",
+              "beat_label": "YOUR ACCOUNTS, LOCKED DOWN",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Security checkup", "body": "Passkey added · Number lock on · Old sessions signed out", "badge_text": "LOCKED DOWN"},
+              "props": ["lock_icon"]
+            }
+          ]
+        },
+        {
+          "mood": "resolve",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "If someone you love still gets their codes by text, send them this. It might be the most useful thing you share all week.",
+              "beat_label": "SEND IT TO SOMEONE",
+              "set_id": "cafe_wifi",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "victim", "slot": "left", "face": "calm", "anim": "pointing", "accessory": "glasses"},
+                {"role": "bystander", "slot": "right", "face": "calm", "anim": "staring_at_phone", "accessory": "cap"}
+              ],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Subscribe to TrapBlock for more real cases, and the defenses that beat them.",
+              "set_id": "courtroom_jail",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "smug_nod", "accessory": "badge"},
+                {"role": "scammer", "slot": "right", "face": "panicked", "anim": "idle", "accessory": "hoodie"}
+              ]
+            },
+            {
+              "narration_text": "Stay curious. Stay skeptical. And keep your wristband to yourself.",
+              "hold_sec": 1.0,
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "smug_nod", "accessory": "badge"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "idle", "accessory": "glasses"}
+              ],
+              "props": ["lock_icon"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

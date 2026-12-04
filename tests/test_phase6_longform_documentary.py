@@ -1,235 +1,377 @@
-"""Phase 6 unit tests: >8-minute 16:9 YouTube documentary schema, 16:9 captions/QA & thumbnail upload."""
+"""Phase 6 unit tests: v2 (schema 2.x) 16:9 YouTube documentary engine.
+
+Covers the creator-audit fixes: escalating threat meter, short spoiler-free intro, natural
+contractions, evidence graphics, frame-exact timeline/storyboards, cue-based score, closed
+captions, Gemini style-leak detection, YouTube chapter metadata and caption upload.
+"""
 
 from __future__ import annotations
 
+import copy
 import json
+import math
+import re
 from pathlib import Path
 
+import numpy as np
 import pytest
+from pydantic import ValidationError
 
-from scripts.render_longform_episode import build_longform_youtube_metadata
+from scripts.render_longform_episode import build_chapter_lines, build_longform_youtube_metadata
 from src.audio.captions import WordTiming, align_shot_words, build_kinetic_chunks, render_ass_text
-from src.director.longform_schema import validate_longform_file
+from src.director.longform_schema import LongformDocumentary, validate_longform_file
+from src.longform.narration import (
+    SR,
+    ChapterNarration,
+    ShotTiming,
+    align_tokens,
+    build_gemini_prompt,
+    gemini_spoken,
+    upsample_to_48k,
+)
+from src.longform.score import CUE_KINDS, CueSpec, merge_adjacent_cues, render_cue, render_score
+from src.longform.timeline import (
+    build_srt,
+    build_storyboards,
+    build_timeline,
+    caption_cues,
+    fast_voice_compress,
+    samples_per_frame,
+)
 from src.publish import youtube_upload
-from src.publish.youtube_upload import build_youtube_metadata, upload_thumbnail
-from src.qa.validator import check_director_schema, check_safe_zones
+from src.publish.youtube_upload import build_youtube_metadata, upload_captions, upload_thumbnail
+from src.qa.validator import check_safe_zones
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+DOC_PATH = REPO_ROOT / "longform_drafts/2026_12_06_how_hackers_bypass_2fa_v2.json"
 
 
-def test_longform_documentary_screenplay_validates_and_exceeds_8_minutes(tmp_path: Path) -> None:
-    doc_path = REPO_ROOT / "longform_drafts/2026_12_05_how_hackers_bypass_2fa_5_real_traps.json"
-    assert doc_path.is_file()
+@pytest.fixture(scope="module")
+def doc() -> LongformDocumentary:
+    assert DOC_PATH.is_file(), f"Missing v2 documentary: {DOC_PATH}"
+    return validate_longform_file(DOC_PATH)
 
-    doc = validate_longform_file(doc_path)
-    assert len(doc.chapters) == 7
-    assert doc.total_shot_count() >= 110
-    assert doc.total_word_count() >= 1350
-    est_sec = doc.estimated_total_duration_sec()
-    assert est_sec >= 485.0, f"Expected >8 min (>= 485s) documentary, got {est_sec}s"
 
-    # Thumbnail asset must exist and stay well under YouTube's 2 MiB hard limit
-    assert doc.thumbnail_path is not None
-    thumb = REPO_ROOT / doc.thumbnail_path
-    assert thumb.is_file()
-    assert 10_000 <= thumb.stat().st_size <= 2 * 1024 * 1024
+@pytest.fixture(scope="module")
+def raw_doc() -> dict:
+    return json.loads(DOC_PATH.read_text(encoding="utf-8"))
 
-    # Verify every single chapter passes strict EpisodeDirector + semantic QA guardrails
-    all_sets: set[str] = set()
+
+def _fake_narrations(doc: LongformDocumentary, shot_sec: float = 1.5) -> list[ChapterNarration]:
+    out: list[ChapterNarration] = []
+    for chapter in doc.chapters:
+        timings: list[ShotTiming] = []
+        cursor = 0.0
+        idx = 0
+        for b_idx, block in enumerate(chapter.blocks):
+            for shot in block.shots:
+                dur = shot_sec + shot.hold_sec
+                speech = (cursor + 0.1, cursor + shot_sec - 0.1) if shot.narration_text.strip() else (None, None)
+                timings.append(ShotTiming(idx, b_idx, shot.narration_text, cursor, cursor + dur, *speech))
+                cursor += dur
+                idx += 1
+        n = int(round(cursor * SR))
+        t = np.arange(n) / SR
+        audio = (0.1 * np.sin(2 * math.pi * 180.0 * t)).astype(np.float32)
+        out.append(ChapterNarration(audio, timings, "kokoro", "am_michael", None, 1.0))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Screenplay contract (audit fixes)
+# ---------------------------------------------------------------------------
+
+
+def test_v2_documentary_structure_and_audit_fixes(doc: LongformDocumentary) -> None:
+    assert doc.schema_version.startswith("2.")
+    kinds = [c.kind for c in doc.chapters]
+    assert kinds[0] == "intro" and kinds[-1] == "defense"
+    assert kinds.count("trap") == 5
+
+    # Spoiler-free short intro (hits Trap 1 by ~25s)
+    intro = doc.chapters[0]
+    assert intro.word_count() <= 70
+    assert not intro.show_title_card
+
+    # Threat meter escalates from <= 5 up to 10
+    levels = [c.threat_level for c in doc.chapters if c.kind == "trap"]
+    assert levels == sorted(levels)
+    assert levels[0] <= 5 and levels[-1] == 10
+
+    # Natural contractions, no stiff "Let us"
+    all_text = " ".join(s.narration_text for c in doc.chapters for s in c.all_shots())
+    assert not re.search(r"\blet us\b", all_text, re.IGNORECASE)
+    assert "'" in all_text or "’" in all_text  # contractions present
+
+    # Real-world evidence graphics anchor every trap
     for ch in doc.chapters:
-        ep_payload = ch.to_episode_storyboard(doc)
-        ep_file = tmp_path / f"{ch.chapter_id}.json"
-        ep_file.write_text(json.dumps(ep_payload), encoding="utf-8")
-        res, _ = check_director_schema(ep_file)
-        assert res.passed, f"Chapter {ch.chapter_id} failed semantic QA: {res.detail}"
-        for shot in ch.shots:
-            all_sets.add(shot.set_id.value)
+        if ch.kind == "trap":
+            types = {s.graphic.type.value for s in ch.all_shots() if s.graphic is not None}
+            assert len(types) >= 2, f"{ch.chapter_id} needs varied evidence graphics, got {types}"
 
-    assert len(all_sets) >= 10, f"Expected broad 3D set variety across documentary, got {sorted(all_sets)}"
+    est = doc.estimated_total_duration_sec()
+    assert est >= 485.0, f"Expected > 8 min, got {est}s"
+    assert doc.thumbnail_path and (REPO_ROOT / doc.thumbnail_path).is_file()
 
 
-def test_landscape_16x9_captions_and_safe_zone_validator(tmp_path: Path) -> None:
-    brand = json.loads((REPO_ROOT / "config/brand.json").read_text(encoding="utf-8"))
-    safe_zone = brand["video"]["safe_zone_9x16"]
+def test_schema_rejects_audit_regressions(raw_doc: dict) -> None:
+    bad = copy.deepcopy(raw_doc)
+    bad["chapters"][1]["blocks"][0]["shots"][0]["narration_text"] = "Let us start with the call."
+    with pytest.raises(ValidationError, match="Let's"):
+        LongformDocumentary.model_validate(bad)
 
-    w1 = align_shot_words(
-        "Modern hackers walk straight past your six-digit code using five real traps.",
-        [
-            ("Modern", 0.0, 0.35),
-            ("hackers", 0.35, 0.7),
-            ("walk", 0.7, 1.0),
-            ("straight", 1.0, 1.35),
-            ("past", 1.35, 1.65),
-        ],
-        shot_id=1,
-        shot_start=0.0,
-        shot_end=4.2,
+    bad = copy.deepcopy(raw_doc)
+    traps = [c for c in bad["chapters"] if c["kind"] == "trap"]
+    traps[-1]["threat_level"] = 1
+    with pytest.raises(ValidationError, match="escalate"):
+        LongformDocumentary.model_validate(bad)
+
+    bad = copy.deepcopy(raw_doc)
+    trap = next(c for c in bad["chapters"] if c["kind"] == "trap")
+    for block in trap["blocks"]:
+        block["shots"] = [s for s in block["shots"] if s.get("graphic") is None]
+    trap["blocks"] = [b for b in trap["blocks"] if b["shots"]]
+    with pytest.raises(ValidationError):
+        LongformDocumentary.model_validate(bad)
+
+
+# ---------------------------------------------------------------------------
+# Timeline / storyboards / captions
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fps", [24, 30])
+def test_frame_exact_timeline_and_storyboards(doc: LongformDocumentary, fps: int) -> None:
+    spf = samples_per_frame(fps)
+    segments, voice = build_timeline(doc, _fake_narrations(doc), fps)
+    assert voice.shape[0] == segments[-1].end
+    assert voice.shape[0] % spf == 0
+    for a, b in zip(segments, segments[1:], strict=False):
+        assert a.end == b.start
+    storyboards = build_storyboards(doc, segments, fps)
+    assert len(storyboards) == len(doc.chapters)
+    total_frames = 0
+    for seg, sb in zip(segments, storyboards, strict=True):
+        assert sb["storyboard_schema"] == "longform-2" and sb["longform"] is True
+        assert sb["total_frames"] == seg.frame_count(fps)
+        assert sum(s["frame_count"] for s in sb["shots"]) == sb["total_frames"]
+        for s in sb["shots"]:
+            assert (s["graphic"] is None) != (s["set_id"] is None)
+            assert s["hud_label"] is None
+        total_frames += sb["total_frames"]
+        assert 0.0 <= sb["global_offset_sec"] < sb["documentary_total_sec"]
+    assert total_frames * spf == voice.shape[0]
+
+    first_trap = storyboards[1]
+    assert first_trap["shots"][0]["graphic"]["type"] == "title_card"
+    assert first_trap["shots"][0]["graphic"]["threat_to"] == doc.chapters[1].threat_level
+    assert storyboards[0]["shots"][0]["kind"] == "shot"  # intro has no title card
+    assert storyboards[-1]["shots"][-1]["graphic"]["type"] == "end_screen"
+
+
+def test_closed_captions_srt(doc: LongformDocumentary) -> None:
+    segments, _ = build_timeline(doc, _fake_narrations(doc), 24)
+    cues = caption_cues(segments)
+    assert len(cues) >= doc.total_shot_count() * 0.5
+    for (s0, e0, text), (s1, _e1, _t) in zip(cues, cues[1:], strict=False):
+        assert e0 > s0 and s1 >= e0 - 1e-6
+        assert len(text) <= 84
+    srt = build_srt(cues)
+    assert srt.startswith("1\n00:00:")
+    assert "-->" in srt
+
+
+# ---------------------------------------------------------------------------
+# Score, mix helpers and narration alignment
+# ---------------------------------------------------------------------------
+
+
+def test_score_cues_render_finite_and_exact_length() -> None:
+    n = int(2.5 * SR)
+    for kind in sorted(CUE_KINDS):
+        audio = render_cue(kind, n, seed=7)
+        assert audio.shape == (n, 2), kind
+        assert np.isfinite(audio).all(), kind
+        assert float(np.max(np.abs(audio))) <= 0.9, kind
+    a = render_cue("tension", n, seed=3)
+    b = render_cue("tension", n, seed=3)
+    assert np.array_equal(a, b)  # deterministic
+
+    merged = merge_adjacent_cues([CueSpec("defense", 0, 100, 1), CueSpec("defense", 100, 200, 2), CueSpec("card", 200, 300, 3)])
+    assert [(c.kind, c.start, c.end) for c in merged] == [("defense", 0, 200), ("card", 200, 300)]
+
+    total = int(6 * SR)
+    score = render_score(
+        [CueSpec("investigate", 0, int(2 * SR), 1), CueSpec("silence", int(2 * SR), int(3 * SR), 2),
+         CueSpec("defense", int(3 * SR), total, 3)],
+        total,
+        riser_ends=[int(2 * SR)],
     )
-    chunks = build_kinetic_chunks(
-        w1,
-        safe_zone,
-        total_duration_sec=4.3,
-        width=1920,
-        height=1080,
-    )
-    assert len(chunks) >= 3
-    for idx, ch in enumerate(chunks):
-        assert 1 <= len(ch.words) <= 5
-        assert ch.pos_x_1080 == 960
-        assert 880 <= ch.pos_y_1080 <= 970
-        assert ch.bbox_1080["left"] >= 80
-        assert ch.bbox_1080["right"] <= 1840
-        assert ch.bbox_1080["bottom"] <= 1020
-        if idx < len(chunks) - 1:
-            assert round(chunks[idx + 1].start - ch.end, 4) >= 0.02
-
-    ass_text = render_ass_text(chunks, width=1920, height=1080)
-    assert "PlayResX: 1920" in ass_text
-    assert "PlayResY: 1080" in ass_text
-    assert r"\pos(960," in ass_text
-
-    cap_json = tmp_path / "captions_16x9.json"
-    cap_json.write_text(
-        json.dumps(
-            {
-                "aspect_mode": "16x9",
-                "chunks": [
-                    {
-                        "index": c.index,
-                        "shot_id": c.shot_id,
-                        "text": c.text,
-                        "start": c.start,
-                        "end": c.end,
-                        "bbox_1080": c.bbox_1080,
-                    }
-                    for c in chunks
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    ass_path = tmp_path / "captions_1920x1080.ass"
-    ass_path.write_text(ass_text, encoding="utf-8")
-
-    res = check_safe_zones(brand, cap_json, ass_path)
-    assert res.passed, f"Expected 16:9 captions to pass safe-zone check: {res.detail}"
-
-    # Verify landscape check catches out-of-bounds bottom placement
-    bad_json = tmp_path / "bad_16x9.json"
-    bad_json.write_text(
-        json.dumps(
-            {
-                "aspect_mode": "16x9",
-                "chunks": [
-                    {
-                        "index": 1,
-                        "shot_id": 1,
-                        "text": "Too low",
-                        "start": 0.0,
-                        "end": 1.0,
-                        "bbox_1080": {"left": 800, "right": 1120, "top": 980, "bottom": 1060},
-                    }
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    bad_res = check_safe_zones(brand, bad_json, None)
-    assert not bad_res.passed
+    assert score.shape == (total, 2) and score.dtype == np.float32
+    silence_rms = float(np.sqrt(np.mean(score[int(2.2 * SR) : int(2.9 * SR)] ** 2)))
+    defense_rms = float(np.sqrt(np.mean(score[int(4 * SR) : int(5.5 * SR)] ** 2)))
+    assert silence_rms < defense_rms * 0.1  # the "Freeze!" drop is a real tension drop
 
 
-def test_longform_metadata_timestamps_and_youtube_payload() -> None:
-    doc = validate_longform_file(
-        REPO_ROOT / "longform_drafts/2026_12_05_how_hackers_bypass_2fa_5_real_traps.json"
-    )
-    entries = []
-    for idx, ch in enumerate(doc.chapters):
-        entries.append(
-            {
-                "index": idx,
-                "chapter_num": ch.chapter_num,
-                "chapter_id": ch.chapter_id,
-                "chapter_title": ch.chapter_title,
-                "card_kicker": ch.card_kicker,
-                "show_title_card": ch.show_title_card,
-                "card_duration_sec": 3.5 if ch.show_title_card else 0.0,
-                "chapter_duration_sec": 75.0,
-                "outro_duration_sec": 5.0 if idx == len(doc.chapters) - 1 else 0.0,
-            }
-        )
-    meta = build_longform_youtube_metadata(doc, entries, measured_lufs=-14.05)
-    assert meta["chapters"][0].startswith("00:00 ")
-    assert meta["chapters"][1].startswith("01:15 TRAP #01:")
-    assert meta["total_duration_sec"] == 551.0
+def test_voice_helpers() -> None:
+    x = (0.8 * np.sin(np.linspace(0, 200 * math.pi, SR))).astype(np.float32)
+    y = fast_voice_compress(x)
+    assert y.shape == x.shape and float(np.max(np.abs(y))) < float(np.max(np.abs(x)))
+    up = upsample_to_48k(np.zeros(24000, dtype=np.float32), 24000)
+    assert up.shape[0] == 48000
+
+
+def test_gemini_prompt_and_leak_detection(doc: LongformDocumentary) -> None:
+    prompt = build_gemini_prompt(doc.narrator.style_notes, doc.chapters[1], ["Hello there.", "Second paragraph."])
+    assert "#### TRANSCRIPT\nHello there.\n\nSecond paragraph." in prompt
+    assert gemini_spoken("Lapsus$ used AiTM kits.") == "Lapsus used adversary-in-the-middle kits."
+
+    tokens = "You did everything right".split()
+    leaked = [(w, i * 0.3, i * 0.3 + 0.25) for i, w in enumerate("Narrate this in a calm voice You did everything right".split())]
+    spans, stats = align_tokens(tokens, leaked, total_sec=4.0)
+    assert stats["leading_extra_words"] >= 3
+    assert stats["coverage"] == 1.0
+    assert spans[0][0] == pytest.approx(leaked[6][1])
+
+
+# ---------------------------------------------------------------------------
+# Metadata, publishing
+# ---------------------------------------------------------------------------
+
+
+def test_longform_metadata_chapters_and_youtube_payload(doc: LongformDocumentary) -> None:
+    starts = [0.0, 24.0, 120.0, 210.0, 305.0, 400.0, 520.0]
+    lines = build_chapter_lines(doc, starts)
+    assert lines[0].startswith("00:00 ")
+    assert lines[1].startswith("00:24 ")
+    meta = build_longform_youtube_metadata(doc, starts, total_duration_sec=640.0, measured_lufs=-14.02)
     assert "Chapters:\n00:00 " in meta["description"]
-    assert "Sources:" in meta["description"]
+    assert meta["description"].index("Chapters:") < meta["description"].index("Sources:")
     assert "http://" not in meta["description"] and "https://" not in meta["description"]
+    assert meta["threat_level"] == 10
 
-    yt_payload = build_youtube_metadata(meta, privacy_status="public", allow_long_title=True)
-    assert yt_payload["snippet"]["title"] == doc.title
-    assert "#trapblock" in yt_payload["snippet"]["description"].lower()
-    assert "#shorts" not in yt_payload["snippet"]["description"].lower()
-    assert "00:00 " in yt_payload["snippet"]["description"]
+    payload = build_youtube_metadata(meta, privacy_status="unlisted", allow_long_title=True)
+    assert payload["snippet"]["title"] == doc.title
+    assert payload["status"]["privacyStatus"] == "unlisted"
+    assert "#shorts" not in payload["snippet"]["description"].lower()
 
 
-def test_youtube_thumbnail_upload_validation_and_mocked_post(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+class _Resp:
+    def __init__(self, code: int, text: str, body: dict | None = None) -> None:
+        self.status_code = code
+        self.text = text
+        self._body = body or {}
+
+    def json(self) -> dict:
+        return self._body
+
+
+def test_thumbnail_and_caption_upload_mocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     jpg = tmp_path / "thumb.jpg"
     jpg.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 128)
-
-    bad_ext = tmp_path / "thumb.gif"
-    bad_ext.write_bytes(b"GIF89a")
+    bad = tmp_path / "thumb.gif"
+    bad.write_bytes(b"GIF89a")
     with pytest.raises(ValueError, match="Unsupported thumbnail extension"):
-        upload_thumbnail("vid123", bad_ext, access_token="TOK_SECRET_999")
+        upload_thumbnail("vid123", bad, access_token="TOK_SECRET_999")
 
-    too_big = tmp_path / "huge.jpg"
-    too_big.write_bytes(b"\xff" * (2 * 1024 * 1024 + 10))
-    with pytest.raises(ValueError, match="Thumbnail size"):
-        upload_thumbnail("vid123", too_big, access_token="TOK_SECRET_999")
-
-    seen: dict[str, object] = {}
-
-    class _Resp:
-        def __init__(self, code: int, text: str) -> None:
-            self.status_code = code
-            self.text = text
-
-    def fake_post(
-        url: str,
-        params: dict[str, str] | None = None,
-        headers: dict[str, str] | None = None,
-        data: bytes | None = None,
-        timeout: float = 0,
-    ) -> _Resp:
-        seen["url"] = url
-        seen["params"] = params
-        seen["headers"] = headers
-        seen["len"] = len(data or b"")
-        return _Resp(200, '{"items":[]}')
-
-    monkeypatch.setattr(youtube_upload.requests, "post", fake_post)
+    monkeypatch.setattr(youtube_upload.requests, "post", lambda *a, **k: _Resp(200, "{}"))
     assert upload_thumbnail("vid123", jpg, access_token="TOK_SECRET_999") is True
-    assert seen["url"] == youtube_upload.YOUTUBE_THUMBNAIL_URL
-    assert seen["params"] == {"videoId": "vid123", "uploadType": "media"}
-    assert seen["headers"]["Content-Type"] == "image/jpeg"
-    assert seen["len"] == jpg.stat().st_size
-
-    # Verify non-fatal graceful return on HTTP 403
     monkeypatch.setattr(youtube_upload.requests, "post", lambda *a, **k: _Resp(403, "Forbidden TOK_SECRET_999"))
     assert upload_thumbnail("vid123", jpg, access_token="TOK_SECRET_999") is False
 
+    srt = tmp_path / "captions.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello.\n", encoding="utf-8")
+    seen: dict = {}
 
-def test_longform_workflow_present() -> None:
-    wf = REPO_ROOT / ".github/workflows/5_render_longform_episode.yml"
-    assert wf.is_file()
-    text = wf.read_text(encoding="utf-8")
-    assert "render-chapter" in text
-    assert "assemble-and-publish" in text
-    assert "--thumbnail" in text
+    def fake_post(url: str, params=None, headers=None, data=None, timeout=0):  # type: ignore[no-untyped-def]
+        seen.update(url=url, params=params, headers=headers, data=data)
+        return _Resp(200, "{}", {"id": "cap1"})
 
-    # Also validate WordTiming import sanity for 16:9 edge case
+    monkeypatch.setattr(youtube_upload.requests, "post", fake_post)
+    assert upload_captions("vid123", srt, access_token="TOK") == "cap1"
+    assert seen["url"] == youtube_upload.YOUTUBE_CAPTIONS_URL
+    assert seen["params"]["uploadType"] == "multipart"
+    assert seen["headers"]["Content-Type"].startswith("multipart/related; boundary=")
+    assert b'"videoId": "vid123"' in seen["data"] and b"Hello." in seen["data"]
+
+    monkeypatch.setattr(youtube_upload.requests, "post", lambda *a, **k: _Resp(403, "nope"))
+    assert upload_captions("vid123", srt, access_token="TOK") is None
+
+
+def test_landscape_16x9_captions_safe_zone(tmp_path: Path) -> None:
+    brand = json.loads((REPO_ROOT / "config/brand.json").read_text(encoding="utf-8"))
+    words = align_shot_words(
+        "Modern hackers walk straight past your six-digit code.",
+        [("Modern", 0.0, 0.35), ("hackers", 0.35, 0.7), ("walk", 0.7, 1.0)],
+        shot_id=1,
+        shot_start=0.0,
+        shot_end=3.2,
+    )
+    chunks = build_kinetic_chunks(words, brand["video"]["safe_zone_9x16"], total_duration_sec=3.3, width=1920, height=1080)
+    assert chunks and all(c.pos_x_1080 == 960 for c in chunks)
+    ass = render_ass_text(chunks, width=1920, height=1080)
+    assert "PlayResX: 1920" in ass
+    cap_json = tmp_path / "cap.json"
+    cap_json.write_text(
+        json.dumps({"aspect_mode": "16x9", "chunks": [{"index": c.index, "shot_id": c.shot_id, "text": c.text,
+                    "start": c.start, "end": c.end, "bbox_1080": c.bbox_1080} for c in chunks]}),
+        encoding="utf-8",
+    )
+    assert check_safe_zones(brand, cap_json, None).passed
     wt = [WordTiming(word="2FA", start=0.1, end=0.5, shot_id=1)]
-    chunks = build_kinetic_chunks(wt, {}, total_duration_sec=1.0, width=1920, height=1080)
-    assert len(chunks) == 1
-    assert chunks[0].pos_x_1080 == 960
+    assert len(build_kinetic_chunks(wt, {}, total_duration_sec=1.0, width=1920, height=1080)) == 1
+
+
+def test_longform_workflow_v2_present() -> None:
+    text = (REPO_ROOT / ".github/workflows/5_render_longform_episode.yml").read_text(encoding="utf-8")
+    for needle in ("narrate", "render-chapter", "assemble", "--captions", "GEMINI_API_KEY", "artifact-url"):
+        assert needle in text
+    draft_wf = (REPO_ROOT / ".github/workflows/6_draft_longform_documentary.yml").read_text(encoding="utf-8")
+    for needle in ("src.longform.generate_documentary", "longform_schema --validate", "5_render_longform_episode.yml"):
+        assert needle in draft_wf
+    pkg = json.loads((REPO_ROOT / "renderer/package.json").read_text(encoding="utf-8"))
+    assert "graphics.js" in pkg["scripts"]["check"]
+
+
+def test_autonomous_generator_normalizer() -> None:
+    from src.longform.generate_documentary import _normalize_chapter_blocks, _slugify
+
+    assert _slugify("How Hackers Bypass 2FA (5 Traps)!") == "how_hackers_bypass_2fa_5_traps"
+    raw_ch = {
+        "blocks": [
+            {
+                "mood": "tension",
+                "pause_after_sec": 9.9,
+                "shots": [
+                    {
+                        "narration_text": "Let us see https://evil.test in action.",
+                        "set_id": "giant_phone_ui",
+                        "camera_move": "phone_close_up",
+                        "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "idle"}],
+                        "screen_ui": None,
+                        "props": [],
+                    },
+                    {
+                        "narration_text": "Flow diagram check.",
+                        "set_id": "hacker_den",
+                        "actors": [{"role": "scammer", "slot": "left", "face": "smug", "anim": "typing"}],
+                        "graphic": {
+                            "type": "flow",
+                            "items": ["Victim", "Proxy", "Bank"],
+                            "item_icons": ["user", "bogus_icon", "bank"],
+                            "attacker_index": 9,
+                        },
+                    },
+                ],
+            }
+        ]
+    }
+    norm = _normalize_chapter_blocks(raw_ch)
+    s0, s1 = norm["blocks"][0]["shots"]
+    assert norm["blocks"][0]["pause_after_sec"] == 2.5
+    assert s0["narration_text"].startswith("Let's see") and "http" not in s0["narration_text"]
+    assert s0["actors"] == [] and s0["camera_move"] == "dramatic_zoom"
+    assert s1["set_id"] is None and s1["actors"] == []
+    assert s1["graphic"]["item_icons"] == ["user", "globe", "bank"]
+    assert s1["graphic"]["attacker_index"] == 2
+

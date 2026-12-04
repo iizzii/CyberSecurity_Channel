@@ -296,7 +296,9 @@ def _build_director_prompt(
         "- CONNECT CLAUSES ACROSS CUTS: Do NOT write 16 standalone choppy sentences! Chain 2–3 visual cuts into one smooth "
         "conversational sentence using bridges like 'and', 'while', 'until', 'without even checking' (omit trailing '.', '!', '?' "
         "on continuation shots so our audio engine stitches them with a 20ms gap instead of robotic stops).\n"
-        "- Use sharp rhetorical questions ('?') and punchy exclamations ('!') on twists and warnings.\n\n"
+        "- Use sharp rhetorical questions ('?') and punchy exclamations ('!') on twists and warnings.\n"
+        "- ALWAYS USE NATURAL CONTRACTIONS like a real person talking: \"Let's\", \"don't\", \"it's\", \"you're\", \"they've\", "
+        "\"here's\", \"can't\". NEVER write stiff uncontracted phrasing such as 'Let us', 'do not', 'it is', 'you are'.\n\n"
         "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 40-47 SECONDS TOTAL!) ===\n"
         "- Generate 16 to 19 shots (sequential shot_id 1..N). Each shot duration_sec between 1.5 and 2.8.\n"
         "- STRICT WORD COUNT BUDGET: 112 to 132 TOTAL words across ALL shots combined (6 to 8 punchy words per shot!). "
@@ -744,6 +746,9 @@ def check_editorial_quality(
         errors.append(
             f"Narration contains raw snake_case code tokens ({snake_tokens[:4]}); keep technical tokens on screen_ui only and speak plain English."
         )
+
+    if re.search(r"\blet\s+us\b(?!\s+know\b)", all_narration_lower):
+        errors.append("Narration uses stiff 'Let us ...'; use the natural contraction \"Let's\" like a real narrator.")
 
     role_acc_seen: dict[str, set[str]] = {}
     for s in episode.shots:

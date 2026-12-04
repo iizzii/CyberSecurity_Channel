@@ -207,6 +207,8 @@ function parseArgs(argv) {
     showDebugSetTag: false,
     noWatermark: false,
     chapterLabel: null,
+    noAudio: false,
+    allowOverflow: false,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -265,6 +267,12 @@ function parseArgs(argv) {
       case "--chapter-label":
         opts.chapterLabel = next();
         break;
+      case "--no-audio":
+        opts.noAudio = true;
+        break;
+      case "--allow-overflow":
+        opts.allowOverflow = true;
+        break;
       default:
         throw new Error(`Unknown CLI argument: ${arg}`);
     }
@@ -293,7 +301,22 @@ function parseArgs(argv) {
   if (opts.format !== "jpeg" && opts.format !== "png") {
     throw new Error(`Invalid --format '${opts.format}'. Must be 'jpeg' or 'png'.`);
   }
+  if (opts.noAudio && (opts.audio || opts.sfxDir)) {
+    console.warn("WARN: --no-audio overrides --audio/--sfx-dir; encoding video only.");
+  }
   return opts;
+}
+
+function formatOverflowList(overflow) {
+  return overflow
+    .map((rec, idx) => {
+      const sid = rec && rec.shot_id !== undefined && rec.shot_id !== null ? String(rec.shot_id) : "?";
+      const field = rec && rec.field ? String(rec.field) : "?";
+      const text = rec && typeof rec.text === "string" ? rec.text : "";
+      const detail = rec && rec.detail ? ` | ${rec.detail}` : "";
+      return `  ${idx + 1}. shot_id=${sid} field=${field} text=${JSON.stringify(text)}${detail}`;
+    })
+    .join("\n");
 }
 
 export async function renderStoryboardVideo(opts) {
@@ -355,8 +378,35 @@ export async function renderStoryboardVideo(opts) {
       }
     );
 
+    const initOverflow = Array.isArray(initSummary.overflow) ? initSummary.overflow : [];
+    if (initOverflow.length > 0) {
+      if (!opts.allowOverflow) {
+        throw new Error(
+          `Text overflow detected by the layout pre-pass (${initOverflow.length}); refusing to render. ` +
+            `Shorten the text or pass --allow-overflow:\n${formatOverflowList(initOverflow)}`
+        );
+      }
+      console.warn(
+        `WARN: ${initOverflow.length} text overflow(s) allowed by --allow-overflow:\n${formatOverflowList(initOverflow)}`
+      );
+    }
+
     const totalDurationSec = initSummary.totalDurationSec;
-    const totalFrames = Math.max(1, Math.ceil(totalDurationSec * opts.fps));
+    const sbFps = Number(storyboard.fps);
+    const explicitFrames =
+      Number.isInteger(storyboard.total_frames) && storyboard.total_frames > 0 ? storyboard.total_frames : null;
+    const useExplicitFrames =
+      explicitFrames !== null && (!Number.isFinite(sbFps) || sbFps <= 0 || sbFps === opts.fps);
+    if (explicitFrames !== null && !useExplicitFrames) {
+      console.warn(
+        `WARN: storyboard fps ${sbFps} != --fps ${opts.fps}; deriving the frame count from the duration instead of total_frames.`
+      );
+    }
+    const totalFrames = useExplicitFrames
+      ? explicitFrames
+      : Math.max(1, Math.ceil(totalDurationSec * opts.fps - 1e-3));
+    // Audio (when present) is trimmed to exactly the encoded video length.
+    const encodeDurationSec = useExplicitFrames ? totalFrames / opts.fps : totalDurationSec;
 
     // Compute midpoint frame index per shot for optional snapshot capture
     const snapshotFrames = new Map();
@@ -369,7 +419,9 @@ export async function renderStoryboardVideo(opts) {
             : shot.duration_sec || 2.0
         );
         const midFrame = Math.min(totalFrames - 1, Math.floor((cursor + dur * 0.5) * opts.fps));
-        snapshotFrames.set(midFrame, `shot_${String(shot.shot_id).padStart(2, "0")}_${shot.set_id}`);
+        const tag = String(shot.set_id || (shot.graphic && shot.graphic.type) || "shot");
+        const snapName = `shot_${String(shot.shot_id).padStart(2, "0")}_${tag}`.replace(/[^A-Za-z0-9_-]/g, "_");
+        snapshotFrames.set(midFrame, snapName);
         cursor += dur;
       }
     }
@@ -392,7 +444,10 @@ export async function renderStoryboardVideo(opts) {
     ];
 
     let audioMode = "silent";
-    if (opts.audio) {
+    if (opts.noAudio) {
+      ffmpegArgs.push("-map", "0:v:0", "-an");
+      audioMode = "none";
+    } else if (opts.audio) {
       if (!fs.existsSync(opts.audio)) {
         throw new Error(`Audio file not found: ${opts.audio}`);
       }
@@ -414,7 +469,7 @@ export async function renderStoryboardVideo(opts) {
       );
       audioMode = "external_mix";
     } else if (opts.sfxDir) {
-      const sfxMix = buildSfxAudioArgs(storyboard, opts.sfxDir, totalDurationSec);
+      const sfxMix = buildSfxAudioArgs(storyboard, opts.sfxDir, encodeDurationSec);
       if (sfxMix) {
         ffmpegArgs.push(
           ...sfxMix.inputArgs,
@@ -475,12 +530,18 @@ export async function renderStoryboardVideo(opts) {
       "bt709",
       "-r",
       String(opts.fps),
-      "-t",
-      totalDurationSec.toFixed(4),
-      "-movflags",
-      "+faststart",
-      opts.output
+      "-frames:v",
+      String(totalFrames)
     );
+    if (audioMode !== "none") {
+      // Bounds the (possibly infinite) audio inputs; the video length is fixed by -frames:v.
+      ffmpegArgs.push("-t", encodeDurationSec.toFixed(4));
+    }
+    if (storyboard.longform === true) {
+      // Identical MP4 timescale for every chapter so the files stream-copy concatenate cleanly.
+      ffmpegArgs.push("-video_track_timescale", "90000");
+    }
+    ffmpegArgs.push("-movflags", "+faststart", opts.output);
 
     ffmpeg = spawn("ffmpeg", ffmpegArgs, {
       stdio: ["pipe", "ignore", "pipe"],
@@ -534,6 +595,10 @@ export async function renderStoryboardVideo(opts) {
     if (errors.length > 0) {
       throw new Error(`Browser runtime errors detected (${errors.length}):\n${errors.join("\n")}`);
     }
+    const finalOverflowRaw = await page.evaluate(() =>
+      typeof window.getOverflowReport === "function" ? window.getOverflowReport() : []
+    );
+    const overflow = Array.isArray(finalOverflowRaw) ? finalOverflowRaw : [];
 
     const elapsedSec = (performance.now() - tStart) / 1000;
     const outputBytes = fs.statSync(opts.output).size;
@@ -556,12 +621,23 @@ export async function renderStoryboardVideo(opts) {
       loaded_fonts: initSummary.loadedFonts,
       snapshots: savedSnapshots,
       errors,
+      overflow,
       webgl: sceneStats,
     };
 
     if (opts.statsOut) {
       fs.mkdirSync(path.dirname(opts.statsOut), { recursive: true });
       fs.writeFileSync(opts.statsOut, JSON.stringify(stats, null, 2) + "\n", "utf-8");
+    }
+
+    if (overflow.length > 0) {
+      if (!opts.allowOverflow) {
+        throw new Error(
+          `Text overflow detected while rendering (${overflow.length}); failing the render. ` +
+            `Shorten the text or pass --allow-overflow:\n${formatOverflowList(overflow)}`
+        );
+      }
+      console.warn(`WARN: ${overflow.length} text overflow(s) allowed by --allow-overflow.`);
     }
 
     console.log(

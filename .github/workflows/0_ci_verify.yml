@@ -230,6 +230,94 @@ jobs:
             --mode preview \
             --whisper-model base.en
 
+      - name: Smoke-render 16:9 long-form v2 cards & all graphics (1920x1080 @ 2fps, overflow-checked)
+        run: |
+          python -m src.director.longform_schema --validate longform_drafts/2026_12_06_how_hackers_bypass_2fa_v2.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.director.longform_schema import validate_longform_file
+
+          doc = validate_longform_file(Path("longform_drafts/2026_12_06_how_hackers_bypass_2fa_v2.json"))
+          shots = []
+          prev_threat = 0
+          sample_3d_added = 0
+          for ci, ch in enumerate(doc.chapters):
+              if ch.show_title_card:
+                  shots.append({
+                      "shot_id": len(shots) + 1, "kind": "card",
+                      "actual_duration_sec": 3.0, "duration_sec": 3.0,
+                      "set_id": None, "camera_move": "static", "actors": [], "screen_ui": None,
+                      "props": [], "sfx": "none", "hud_label": None, "beat_label": None, "beat": None,
+                      "mood": None, "music_mood": "card", "narration_text": "",
+                      "graphic": {
+                          "type": "title_card", "kicker": ch.card_kicker, "title": ch.chapter_title,
+                          "subtitle": ch.card_subtitle, "source": ch.source_name,
+                          "threat_from": prev_threat if ch.threat_level is not None else None,
+                          "threat_to": ch.threat_level, "threat_label": ch.threat_label, "chapter_kind": ch.kind,
+                      },
+                  })
+              if ch.threat_level is not None:
+                  prev_threat = ch.threat_level
+              for block in ch.blocks:
+                  for s in block.shots:
+                      if s.graphic is not None:
+                          shots.append({
+                              "shot_id": len(shots) + 1, "kind": "shot",
+                              "actual_duration_sec": 1.0, "duration_sec": 1.0,
+                              "set_id": None, "camera_move": "static", "actors": [], "screen_ui": None,
+                              "props": [], "sfx": "none", "hud_label": None, "beat_label": None, "beat": None,
+                              "mood": block.mood.value, "music_mood": "investigate", "narration_text": s.narration_text,
+                              "graphic": s.graphic.model_dump(mode="json"),
+                          })
+                      elif sample_3d_added < 2 and s.beat_label:
+                          sample_3d_added += 1
+                          d = s.model_dump(mode="json")
+                          shots.append({
+                              "shot_id": len(shots) + 1, "kind": "shot",
+                              "actual_duration_sec": 1.0, "duration_sec": 1.0,
+                              "set_id": d["set_id"], "camera_move": d["camera_move"], "actors": d["actors"],
+                              "screen_ui": d["screen_ui"], "props": d["props"], "sfx": "none",
+                              "hud_label": None, "beat_label": d["beat_label"], "beat": None,
+                              "mood": block.mood.value, "music_mood": "tension", "narration_text": d["narration_text"],
+                              "graphic": None,
+                          })
+          shots.append({
+              "shot_id": len(shots) + 1, "kind": "end_screen",
+              "actual_duration_sec": 2.0, "duration_sec": 2.0,
+              "set_id": None, "camera_move": "static", "actors": [], "screen_ui": None,
+              "props": [], "sfx": "none", "hud_label": None, "beat_label": None, "beat": None,
+              "mood": None, "music_mood": "resolve", "narration_text": "",
+              "graphic": {"type": "end_screen", "kicker": "TRAPBLOCK", "title": doc.title,
+                          "subtitle": "Real scams, exposed. New breakdowns every day."},
+          })
+          fps = 2
+          total_frames = int(round(sum(s["duration_sec"] for s in shots) * fps))
+          sb = {
+              "storyboard_schema": "longform-2", "episode_id": "longform_graphics_smoke",
+              "title": doc.title, "longform": True, "chapter_index": 3, "chapter_count": len(doc.chapters),
+              "chapter_kind": "trap", "chapter_label": "TRAP 03 / 05 · MFA FATIGUE",
+              "threat_level": 7, "threat_from": 6, "threat_label": "SEVERE",
+              "fps": fps, "total_frames": total_frames,
+              "global_offset_sec": 180.0, "documentary_total_sec": 600.0,
+              "chapter_marks": [0.0, 0.05, 0.22, 0.4, 0.58, 0.75, 0.9],
+              "caption_mode": "cc_only", "shots": shots,
+          }
+          Path("out").mkdir(exist_ok=True)
+          Path("out/lf_smoke_sb.json").write_text(json.dumps(sb, indent=2), encoding="utf-8")
+          print(f"Prepared {len(shots)} shots ({total_frames} frames @ {fps} fps)")
+          PY
+          node renderer/three_stage/render_video.mjs \
+            --input out/lf_smoke_sb.json \
+            --output out/lf_smoke.mp4 \
+            --mode longform \
+            --width 1920 \
+            --height 1080 \
+            --fps 2 \
+            --no-audio \
+            --snapshot-dir out/lf_smoke_snaps \
+            --stats-out out/lf_smoke_stats.json
+
       - name: Render full 42s sample delivery scam MASTER (1080x1920 @ 30fps) + QA Gate
         if: github.event_name == 'workflow_dispatch' && inputs.render_1080p == true
         run: |
@@ -254,6 +342,8 @@ jobs:
             out/work_sample/audio/mix_report.json
             out/work_sample/audio/captions.json
             out/work_sample/captions_*/captions_*.ass
+            out/lf_smoke_snaps/*.jpg
+            out/lf_smoke_stats.json
           retention-days: 3
 
       - name: Send voiced & captioned sample scam reel to Telegram

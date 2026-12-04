@@ -39,8 +39,10 @@ def test_sample_delivery_scam_fixture_validates() -> None:
 def test_pronunciation_sanitizer_spec_examples() -> None:
     san = PronunciationSanitizer.from_file(REPO_ROOT / "config/pronunciation.json")
     assert int_to_words(4500) == "four thousand five hundred"
-    assert san.sanitize("CISA warned about a CVE.") == "See-suh warned about a C V E."
-    assert san.sanitize("Enable 2FA on WhatsApp SMS.") == "Enable two F A on Whats App S M S."
+    assert san.sanitize("CISA warned about a CVE.") == "CISA warned about a CVE."
+    assert san.sanitize("Enable 2FA on WhatsApp SMS.") == "Enable 2FA on Whats App SMS."
+    assert san.sanitize("A SIM swap hit Lapsus$ targets.") == "A sim swap hit Lapsus targets."
+    assert san.sanitize("Let us rewind. Let us know below.") == "Let's rewind. Let us know below."
     assert san.sanitize("This phishing scam stole $4,500!") == (
         "This fishing scam stole four thousand five hundred dollars!"
     )

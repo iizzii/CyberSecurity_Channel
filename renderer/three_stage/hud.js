@@ -6,6 +6,15 @@
  *   - 3D hero phone band:   y = 385..1245px (NEVER drawn over by HUD pills!)
  *   - Kinetic captions:     y = 1320..1440px (centered at 1380px, >= 75px below phone bezel!)
  *   - Bottom safe edge:     1500px (bottom margin = 420px)
+ *
+ * v2 LONG-FORM layer (only when storyboard.longform === true on a 16:9 canvas; the Shorts and
+ * v1 paths below are unchanged):
+ *   - Top-left brand pill + measured, auto-fit chapter breadcrumb (never squashed or cut).
+ *   - Top hairline shows GLOBAL documentary progress with tick marks at chapter_marks.
+ *   - Top-right compact animated THREAT meter (trap) or DEFENSE MODE pill (defense); hidden on
+ *     title cards and the end screen, slides in once after the title card.
+ *   - No top-center label pill; 3D shots get a subtle auto-hiding beat_label lower-third.
+ *   - freeze_frame shots keep the red vignette + white flash plus a short FREEZE stamp.
  */
 
 import {
@@ -17,6 +26,7 @@ import {
   formatCurrency,
   lerp,
 } from "./materials.js";
+import { drawIcon, fitText, normalizeText, resolvePalette, rgba, threatSegmentColor } from "./graphics.js";
 
 const DEFAULT_SAFE_9X16 = {
   top: 220,
@@ -24,6 +34,386 @@ const DEFAULT_SAFE_9X16 = {
   left: 60,
   right: 160,
 };
+
+const LONGFORM_METER_SLIDE_SEC = 0.55;
+const revealStartCache = new WeakMap();
+
+function posMod(value, mod) {
+  const r = value % mod;
+  return r < 0 ? r + mod : r;
+}
+
+function isTitleOrEndShot(shot) {
+  if (!shot) return false;
+  const type = shot.graphic && typeof shot.graphic === "object" ? shot.graphic.type : null;
+  return shot.kind === "card" || shot.kind === "end_screen" || type === "title_card" || type === "end_screen";
+}
+
+function isEndScreenShot(shot) {
+  if (!shot) return false;
+  const type = shot.graphic && typeof shot.graphic === "object" ? shot.graphic.type : null;
+  return shot.kind === "end_screen" || type === "end_screen";
+}
+
+function shotDurationSec(shot) {
+  const raw =
+    shot.actual_duration_sec !== undefined && shot.actual_duration_sec !== null
+      ? shot.actual_duration_sec
+      : shot.duration_sec || 2.0;
+  return Number(raw) || 0;
+}
+
+function longformChapterKind(storyboard) {
+  const kind = storyboard ? storyboard.chapter_kind : null;
+  if (kind === "intro" || kind === "trap" || kind === "defense") return kind;
+  const lvl = storyboard ? storyboard.threat_level : null;
+  return lvl !== null && lvl !== undefined && Number.isFinite(Number(lvl)) ? "trap" : "intro";
+}
+
+/** Chapter time at which the top-right status badge slides in (first non-card shot). */
+function threatRevealStartSec(storyboard, explicitSec) {
+  if (Number.isFinite(explicitSec)) return explicitSec;
+  if (!storyboard || typeof storyboard !== "object") return 0;
+  if (revealStartCache.has(storyboard)) return revealStartCache.get(storyboard);
+  let cursor = 0;
+  let start = 0;
+  for (const s of storyboard.shots || []) {
+    if (s && !isTitleOrEndShot(s)) {
+      start = cursor;
+      break;
+    }
+    cursor += s ? shotDurationSec(s) : 0;
+  }
+  revealStartCache.set(storyboard, start);
+  return start;
+}
+
+function moodAccent(shot, pal) {
+  const mood = String(shot.mood || shot.music_mood || "").toLowerCase();
+  if (/defen|resolve|safe/.test(mood)) return pal.safe;
+  if (/tension|tense|impact|freeze|silence|danger|alarm/.test(mood)) return pal.danger;
+  return pal.secondary;
+}
+
+function fitBreadcrumb(ctx, text, scale) {
+  return fitText(ctx, String(text).toUpperCase(), {
+    maxWidth: 760 * scale,
+    maxFont: 20 * scale,
+    minFont: 16 * scale,
+    weight: 700,
+    maxLines: 1,
+    lineHeight: 1.1,
+    shotId: "hud",
+    field: "chapter_label",
+  });
+}
+
+function fitBeatLabel(ctx, text, scale, shotId) {
+  return fitText(ctx, String(text).toUpperCase(), {
+    maxWidth: 760 * scale,
+    maxFont: 26 * scale,
+    minFont: 20 * scale,
+    weight: 800,
+    maxLines: 1,
+    lineHeight: 1.1,
+    shotId: shotId === undefined ? null : shotId,
+    field: "beat_label",
+  });
+}
+
+function fitThreatBadge(ctx, text, scale) {
+  return fitText(ctx, String(text).toUpperCase(), {
+    maxWidth: 200 * scale,
+    maxFont: 15 * scale,
+    minFont: 12 * scale,
+    weight: 800,
+    maxLines: 1,
+    lineHeight: 1.1,
+    shotId: "hud",
+    field: "threat_label",
+  });
+}
+
+/**
+ * Long-form HUD text pre-pass (breadcrumb, threat badge, every 3D beat_label) so HUD overflow is
+ * registered during initScene, before any frame is rendered. No-op outside 16:9 long-form.
+ */
+export function prepassHudText(ctx, width, height, storyboard, options = {}) {
+  if (!storyboard || storyboard.longform !== true || height >= width) return;
+  const scale = height / 1080;
+  const label = options.chapterLabel ? String(options.chapterLabel) : "";
+  if (label && options.showWatermark !== false) fitBreadcrumb(ctx, label, scale);
+  if (longformChapterKind(storyboard) === "trap" && normalizeText(storyboard.threat_label)) {
+    fitThreatBadge(ctx, normalizeText(storyboard.threat_label), scale);
+  }
+  for (const shot of storyboard.shots || []) {
+    if (shot && !shot.graphic && normalizeText(shot.beat_label)) {
+      fitBeatLabel(ctx, normalizeText(shot.beat_label), scale, shot.shot_id);
+    }
+  }
+}
+
+function drawDocumentaryProgress(ctx, width, scale, storyboard, chapterTimeSec, accent) {
+  const total = Number(storyboard.documentary_total_sec);
+  if (!Number.isFinite(total) || total <= 0) return false;
+  const offset = Number(storyboard.global_offset_sec);
+  const base = Number.isFinite(offset) ? Math.max(0, offset) : 0;
+  const frac = clamp((base + Math.max(0, chapterTimeSec)) / total, 0, 1);
+  const barH = Math.max(3, Math.round(4 * scale));
+  ctx.save();
+  ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+  ctx.fillRect(0, 0, width, barH);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, Math.round(width * frac), barH);
+  const marks = Array.isArray(storyboard.chapter_marks) ? storyboard.chapter_marks : [];
+  const tickW = Math.max(2, Math.round(2 * scale));
+  const tickH = barH + Math.max(2, Math.round(3 * scale));
+  for (const raw of marks) {
+    const m = Number(raw);
+    if (!Number.isFinite(m) || m <= 0.0005 || m >= 0.9995) continue;
+    const x = Math.round(width * m - tickW / 2);
+    ctx.fillStyle = "rgba(11, 15, 26, 0.9)";
+    ctx.fillRect(x - 1, 0, tickW + 2, barH);
+    ctx.fillStyle = m <= frac ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.45)";
+    ctx.fillRect(x, 0, tickW, tickH);
+  }
+  ctx.restore();
+  return true;
+}
+
+function drawLongformBreadcrumb(ctx, label, x, y, h, scale) {
+  const fit = fitBreadcrumb(ctx, label, scale);
+  if (!fit.lines.length) return;
+  const text = fit.lines.join(" ");
+  ctx.save();
+  ctx.font = fit.font;
+  const textW = ctx.measureText(text).width;
+  const padX = 15 * scale;
+  const w = textW + padX * 2;
+  ctx.fillStyle = "rgba(11, 15, 26, 0.78)";
+  drawRoundedRect(ctx, x, y, w, h, 10 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.52)";
+  ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+  ctx.stroke();
+  ctx.fillStyle = "#E2E8F0";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + padX, y + h / 2 + 0.5 * scale);
+  ctx.restore();
+}
+
+function drawCompactThreatMeter(ctx, o) {
+  const { storyboard, scale, right, top, timeSec, reveal, pal } = o;
+  const level = clamp(Math.round(Number(storyboard.threat_level) || 0), 0, 10);
+  const labelRaw = normalizeText(storyboard.threat_label);
+  const badge = labelRaw ? fitThreatBadge(ctx, labelRaw, scale) : null;
+  const h = 40 * scale;
+  const pad = 14 * scale;
+  const gap = 10 * scale;
+  const segW = 10 * scale;
+  const segH = 20 * scale;
+  const segGap = 3 * scale;
+  const segsW = 10 * segW + 9 * segGap;
+  const titleFont = `800 ${15 * scale}px ${FONT_STACK}`;
+  const valueFont = `800 ${18 * scale}px ${FONT_STACK}`;
+  const valueText = `${level}/10`;
+  const topColor = threatSegmentColor(pal, Math.max(0, level - 1));
+
+  ctx.save();
+  ctx.font = titleFont;
+  const titleW = ctx.measureText("THREAT").width;
+  ctx.font = valueFont;
+  const valueW = ctx.measureText(valueText).width;
+  let badgeText = "";
+  let badgeW = 0;
+  if (badge && badge.lines.length) {
+    badgeText = badge.lines.join(" ");
+    ctx.font = badge.font;
+    badgeW = ctx.measureText(badgeText).width + 16 * scale;
+  }
+  const w = pad + titleW + gap + segsW + gap + valueW + (badgeW ? gap + badgeW : 0) + pad;
+  const x = right - w + (1 - reveal) * (w + 60 * scale);
+  const midY = top + h / 2;
+  ctx.globalAlpha *= clamp(reveal * 1.4, 0, 1);
+
+  ctx.fillStyle = "rgba(11, 15, 26, 0.8)";
+  drawRoundedRect(ctx, x, top, w, h, h / 2);
+  ctx.fill();
+  ctx.strokeStyle = rgba(topColor, 0.75);
+  ctx.lineWidth = Math.max(1.2, 2 * scale);
+  ctx.stroke();
+
+  let cx = x + pad;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = titleFont;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText("THREAT", cx, midY + 0.5 * scale);
+  cx += titleW + gap;
+
+  const shimmer = Math.floor(posMod(timeSec * 4, level + 6));
+  for (let i = 0; i < 10; i++) {
+    const sx = cx + i * (segW + segGap);
+    const lit = i < level;
+    let a = lit ? 0.95 : 0.12;
+    if (lit && i === level - 1) a = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(timeSec * 5.2));
+    if (lit && i === shimmer) a = 1;
+    ctx.fillStyle = lit ? rgba(threatSegmentColor(pal, i), a) : `rgba(255, 255, 255, ${a})`;
+    drawRoundedRect(ctx, sx, midY - segH / 2, segW, segH, 2.5 * scale);
+    ctx.fill();
+    if (lit && i === shimmer) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.fill();
+    }
+  }
+  cx += segsW + gap;
+
+  ctx.font = valueFont;
+  ctx.fillStyle = rgba(topColor, 1);
+  ctx.fillText(valueText, cx, midY + 0.5 * scale);
+  cx += valueW;
+
+  if (badgeW) {
+    cx += gap;
+    const bh = 24 * scale;
+    ctx.fillStyle = rgba(topColor, 1);
+    drawRoundedRect(ctx, cx, midY - bh / 2, badgeW, bh, bh / 2);
+    ctx.fill();
+    ctx.font = badge.font;
+    ctx.fillStyle = "#0B0F1A";
+    ctx.fillText(badgeText, cx + 8 * scale, midY + 0.5 * scale);
+  }
+  ctx.restore();
+}
+
+function drawDefenseModePill(ctx, o) {
+  const { scale, right, top, timeSec, reveal, pal } = o;
+  const h = 40 * scale;
+  const pad = 14 * scale;
+  const iconSize = 24 * scale;
+  const iconGap = 10 * scale;
+  const text = "DEFENSE MODE";
+  const font = `800 ${16 * scale}px ${FONT_STACK}`;
+  ctx.save();
+  ctx.font = font;
+  const tw = ctx.measureText(text).width;
+  const w = pad + iconSize + iconGap + tw + pad;
+  const x = right - w + (1 - reveal) * (w + 60 * scale);
+  const glow = 0.5 + 0.5 * Math.sin(timeSec * 3.2);
+  ctx.globalAlpha *= clamp(reveal * 1.4, 0, 1);
+  ctx.fillStyle = "rgba(11, 15, 26, 0.8)";
+  drawRoundedRect(ctx, x, top, w, h, h / 2);
+  ctx.fill();
+  ctx.fillStyle = rgba(pal.safe, 0.14);
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.safe, 0.6 + 0.3 * glow);
+  ctx.lineWidth = Math.max(1.2, 2 * scale);
+  ctx.stroke();
+  drawIcon(ctx, "shield", x + pad + iconSize / 2, top + h / 2, iconSize, pal.safe, { lineWidth: 9 });
+  ctx.font = font;
+  ctx.fillStyle = pal.safe;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + pad + iconSize + iconGap, top + h / 2 + 0.5 * scale);
+  ctx.restore();
+}
+
+function drawLongformStatus(ctx, o) {
+  const { storyboard, shot, timeSec, revealSec } = o;
+  if (isTitleOrEndShot(shot)) return;
+  const kind = longformChapterKind(storyboard);
+  if (kind === "intro") return;
+  const reveal = easeOutCubic(clamp((timeSec - revealSec) / LONGFORM_METER_SLIDE_SEC, 0, 1));
+  if (reveal <= 0) return;
+  if (kind === "defense") {
+    drawDefenseModePill(ctx, { ...o, reveal });
+  } else {
+    drawCompactThreatMeter(ctx, { ...o, reveal });
+  }
+}
+
+function drawBeatLowerThird(ctx, o) {
+  const { shot, localT, duration, scale, height, pal } = o;
+  const raw = normalizeText(shot.beat_label);
+  if (!raw) return;
+  const inStart = 0.15;
+  const inDur = 0.38;
+  const outStart = Math.min(duration - 0.35, 3.4);
+  const outDur = 0.3;
+  if (outStart - (inStart + inDur) < 0.5) return;
+  if (localT < inStart || localT >= outStart + outDur) return;
+  const pin = easeOutCubic(clamp((localT - inStart) / inDur, 0, 1));
+  const pout = clamp((localT - outStart) / outDur, 0, 1);
+  const vis = pin * (1 - pout * pout);
+  if (vis <= 0.001) return;
+
+  const fit = fitBeatLabel(ctx, raw, scale, shot.shot_id);
+  const text = fit.lines.join(" ");
+  ctx.save();
+  ctx.font = fit.font;
+  const tw = ctx.measureText(text).width;
+  const barW = 6 * scale;
+  const padL = 22 * scale;
+  const padR = 26 * scale;
+  const h = 58 * scale;
+  const w = barW + padL + tw + padR;
+  const x = 64 * scale - (1 - pin) * 70 * scale - pout * 40 * scale;
+  const y = height - 150 * scale;
+  const accent = moodAccent(shot, pal);
+  ctx.globalAlpha *= vis;
+  ctx.fillStyle = "rgba(11, 15, 26, 0.8)";
+  drawRoundedRect(ctx, x, y, w, h, 12 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.lineWidth = Math.max(1, 1.5 * scale);
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  drawRoundedRect(ctx, x, y, barW, h, Math.min(3 * scale, barW / 2));
+  ctx.fill();
+  const ul = tw * easeOutCubic(clamp((localT - inStart - 0.1) / 0.5, 0, 1));
+  ctx.fillStyle = rgba(accent, 0.85);
+  ctx.fillRect(x + barW + padL, y + h - 12 * scale, ul, Math.max(1, 2 * scale));
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + barW + padL, y + h / 2 - 2 * scale);
+  ctx.restore();
+}
+
+function drawFreezeStamp(ctx, o) {
+  const { localT, width, height, scale, pal } = o;
+  if (localT > 1.3) return;
+  const pin = clamp(localT / 0.2, 0, 1);
+  const sc = lerp(1.4, 1, easeOutBack(pin));
+  const fade = 1 - clamp((localT - 1.05) / 0.25, 0, 1);
+  const alpha = clamp(pin * 1.6, 0, 1) * fade;
+  if (alpha <= 0.001) return;
+  const text = "FREEZE";
+  ctx.save();
+  ctx.translate(width / 2, height * 0.46);
+  ctx.rotate(-0.07);
+  ctx.scale(sc, sc);
+  ctx.globalAlpha *= alpha * 0.94;
+  ctx.font = `800 ${Math.round(66 * scale)}px ${FONT_STACK}`;
+  const tw = ctx.measureText(text).width;
+  const w = tw + 70 * scale;
+  const h = 104 * scale;
+  ctx.fillStyle = "rgba(255, 46, 76, 0.16)";
+  drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 14 * scale);
+  ctx.fill();
+  ctx.strokeStyle = pal.danger;
+  ctx.lineWidth = Math.max(2, 7 * scale);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1, 2.5 * scale);
+  drawRoundedRect(ctx, -w / 2 + 10 * scale, -h / 2 + 10 * scale, w - 20 * scale, h - 20 * scale, 8 * scale);
+  ctx.stroke();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 0, 2 * scale);
+  ctx.restore();
+}
 
 export function renderHud(ctx, width, height, state) {
   const {
@@ -38,12 +428,18 @@ export function renderHud(ctx, width, height, state) {
     chapterLabel = null,
     globalTimeSec = 0,
     totalDurationSec = 0,
+    skipClear = false,
+    isGraphicShot = false,
+    threatRevealSec = null,
   } = state;
 
-  ctx.clearRect(0, 0, width, height);
+  if (!skipClear) {
+    ctx.clearRect(0, 0, width, height);
+  }
   if (!shot) return;
 
   const isPortrait = height >= width;
+  const isLongform = !isPortrait && storyboard?.longform === true;
   const scale = isPortrait ? width / 1080 : height / 1080;
   const safeCfg = brand?.video?.safe_zone_9x16 || DEFAULT_SAFE_9X16;
   const safeLeft = isPortrait ? Math.max(safeCfg.left, 60) * scale : 48 * scale;
@@ -60,39 +456,47 @@ export function renderHud(ctx, width, height, state) {
   const safeGreen = brand?.colors?.safe_green || "#00E676";
   const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 5.0);
 
-  // Subtle dark cinematic edge vignette
-  const vig = ctx.createRadialGradient(
-    width / 2,
-    height / 2,
-    Math.min(width, height) * 0.36,
-    width / 2,
-    height / 2,
-    Math.max(width, height) * 0.74
-  );
-  vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.32)" : "rgba(5,9,20,0.24)");
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, width, height);
-
-  // Brief impact flash on freeze_frame or shake_impact entry
-  if ((shot.camera_move === "freeze_frame" || shot.camera_move === "shake_impact") && localT < 0.12) {
-    const alpha = (1 - localT / 0.12) * 0.28;
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+  // 2D documentary graphics paint their own backdrop: never darken them with the vignette/flash.
+  if (!isGraphicShot) {
+    // Subtle dark cinematic edge vignette
+    const vig = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      Math.min(width, height) * 0.36,
+      width / 2,
+      height / 2,
+      Math.max(width, height) * 0.74
+    );
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.32)" : "rgba(5,9,20,0.24)");
+    ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
+
+    // Brief impact flash on freeze_frame or shake_impact entry
+    if ((shot.camera_move === "freeze_frame" || shot.camera_move === "shake_impact") && localT < 0.12) {
+      const alpha = (1 - localT / 0.12) * 0.28;
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
 
-  // Sleek 16:9 documentary top progress hairline
+  // Sleek 16:9 documentary top progress hairline (long-form: GLOBAL documentary progress)
   if (!isPortrait && totalDurationSec > 0) {
-    const frac = clamp(globalTimeSec / totalDurationSec, 0, 1);
-    const barH = Math.max(3, Math.round(4 * scale));
-    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
-    ctx.fillRect(0, 0, width, barH);
-    ctx.fillStyle = secondaryAccent;
-    ctx.fillRect(0, 0, Math.round(width * frac), barH);
+    const drewGlobal =
+      isLongform && drawDocumentaryProgress(ctx, width, scale, storyboard, globalTimeSec, secondaryAccent);
+    if (!drewGlobal) {
+      const frac = clamp(globalTimeSec / totalDurationSec, 0, 1);
+      const barH = Math.max(3, Math.round(4 * scale));
+      ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.fillRect(0, 0, width, barH);
+      ctx.fillStyle = secondaryAccent;
+      ctx.fillRect(0, 0, Math.round(width * frac), barH);
+    }
   }
 
   // Compact top brand pill strictly inside y = 222..256px (portrait) or top-left (landscape)
-  if (showWatermark) {
+  const hideTopLeft = isLongform && isEndScreenShot(shot);
+  if (showWatermark && !hideTopLeft) {
     const pillH = 34 * scale;
     const pillW = 186 * scale;
     const px = safeLeft;
@@ -119,24 +523,29 @@ export function renderHud(ctx, width, height, state) {
 
     // Optional 16:9 chapter badge right beside the brand pill
     if (!isPortrait && chapterLabel) {
-      const chText = String(chapterLabel).toUpperCase().slice(0, 44);
-      ctx.save();
-      ctx.font = `700 ${Math.round(16 * scale)}px ${FONT_STACK}`;
-      const chTextW = ctx.measureText(chText).width;
-      const chW = Math.min(620 * scale, chTextW + 30 * scale);
-      const chX = px + pillW + 12 * scale;
-      ctx.fillStyle = "rgba(11, 15, 26, 0.78)";
-      drawRoundedRect(ctx, chX, py, chW, pillH, 10 * scale);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(0, 229, 255, 0.52)";
-      ctx.lineWidth = Math.max(1.2, 1.8 * scale);
-      ctx.stroke();
+      if (isLongform) {
+        // Measured + auto-fit (shrinks, never squashes or drops words; overflow is registered).
+        drawLongformBreadcrumb(ctx, chapterLabel, px + pillW + 12 * scale, py, pillH, scale);
+      } else {
+        const chText = String(chapterLabel).toUpperCase().slice(0, 44);
+        ctx.save();
+        ctx.font = `700 ${Math.round(16 * scale)}px ${FONT_STACK}`;
+        const chTextW = ctx.measureText(chText).width;
+        const chW = Math.min(620 * scale, chTextW + 30 * scale);
+        const chX = px + pillW + 12 * scale;
+        ctx.fillStyle = "rgba(11, 15, 26, 0.78)";
+        drawRoundedRect(ctx, chX, py, chW, pillH, 10 * scale);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.52)";
+        ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+        ctx.stroke();
 
-      ctx.fillStyle = "#E2E8F0";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(chText, chX + 15 * scale, py + pillH / 2 + 0.5 * scale, chW - 24 * scale);
-      ctx.restore();
+        ctx.fillStyle = "#E2E8F0";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(chText, chX + 15 * scale, py + pillH / 2 + 0.5 * scale, chW - 24 * scale);
+        ctx.restore();
+      }
     }
   }
 
@@ -183,8 +592,10 @@ export function renderHud(ctx, width, height, state) {
   }
 
   // Compact single-row context pill strictly at y = 266..320px (ZERO bezel collision!)
-  const labelText =
-    shot.hud_label || (shot.camera_move === "freeze_frame" ? "HOLD UP!" : null);
+  // Long-form never draws this top-center pill (nor the automatic "HOLD UP!" label).
+  const labelText = isLongform
+    ? null
+    : shot.hud_label || (shot.camera_move === "freeze_frame" ? "HOLD UP!" : null);
   if (labelText && !hasRealDrain) {
     const pop = easeOutBack(clamp(localT / 0.2, 0, 1));
     const upper = String(labelText).toUpperCase().slice(0, 32);
@@ -237,8 +648,27 @@ export function renderHud(ctx, width, height, state) {
     ctx.restore();
   }
 
-  // Optional 16:9 side telemetry rail
-  if (!isPortrait && storyboard?.threat_level) {
+  if (isLongform) {
+    // v2 long-form: compact top-right status + (3D only) FREEZE stamp and beat lower-third.
+    const pal = resolvePalette(brand);
+    drawLongformStatus(ctx, {
+      storyboard,
+      shot,
+      scale,
+      right: safeRight,
+      top: safeTop - 1 * scale,
+      timeSec: globalTimeSec,
+      revealSec: threatRevealStartSec(storyboard, threatRevealSec),
+      pal,
+    });
+    if (!isGraphicShot) {
+      if (shot.camera_move === "freeze_frame") {
+        drawFreezeStamp(ctx, { localT, width, height, scale, pal });
+      }
+      drawBeatLowerThird(ctx, { shot, localT, duration, scale, height, pal });
+    }
+  } else if (!isPortrait && storyboard?.threat_level) {
+    // Optional 16:9 side telemetry rail
     const railW = 240 * scale;
     const railH = 120 * scale;
     const rx = safeRight - railW;
@@ -278,7 +708,8 @@ export function renderHud(ctx, width, height, state) {
     ctx.font = `800 ${Math.round(26 * scale)}px ${FONT_STACK}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(shot.set_id, safeCenterX, ty + tagH / 2 + 1 * scale, tagW - 20 * scale);
+    const debugText = String(shot.set_id ?? shot.graphic?.type ?? "");
+    ctx.fillText(debugText, safeCenterX, ty + tagH / 2 + 1 * scale, tagW - 20 * scale);
     ctx.restore();
   }
 }

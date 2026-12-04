@@ -1,0 +1,159 @@
+name: 6 - Research & Draft 16:9 Long-Form Documentary (TrapBlock)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Documentary topic (leave blank to auto-pick a fresh topic from FTC/FBI/CISA/BleepingComputer feeds)"
+        required: false
+        default: ""
+        type: string
+      trap_count:
+        description: "Number of escalating real-world traps (5 = ~10 min documentary)"
+        required: false
+        default: "5"
+        type: choice
+        options:
+          - "5"
+          - "4"
+          - "3"
+      auto_render:
+        description: "Immediately trigger Workflow 5 to render the new documentary after committing the draft"
+        required: false
+        default: false
+        type: boolean
+      publish_youtube:
+        description: "If auto_render=true, also upload to YouTube (otherwise sends GitHub artifact link to Telegram)"
+        required: false
+        default: false
+        type: boolean
+      youtube_privacy:
+        description: "YouTube visibility if publish_youtube=true"
+        required: false
+        default: "unlisted"
+        type: choice
+        options:
+          - unlisted
+          - public
+          - private
+      notify_telegram:
+        description: "Send drafted outline, verified sources and render instructions to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: longform-draft
+  cancel-in-progress: false
+
+jobs:
+  research-and-draft:
+    name: Research Real Cases & Draft Schema-2.x Documentary
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Research topic (Google Search grounded + primary feeds) & generate screenplay
+        id: draft
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TOPIC_IN: ${{ inputs.topic }}
+          TRAP_COUNT: ${{ inputs.trap_count || '5' }}
+        run: |
+          python -m src.longform.generate_documentary \
+            --topic "$TOPIC_IN" \
+            --trap-count "$TRAP_COUNT" \
+            --drafts-dir longform_drafts \
+            --github-output
+      - name: Strictly validate generated documentary
+        env:
+          DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
+        run: |
+          python -m src.director.longform_schema --validate "$DOC_PATH"
+          python -m scripts.render_longform_episode plan --input "$DOC_PATH" --out out/draft_plan.json
+      - name: Commit validated documentary draft to longform_drafts/
+        env:
+          DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
+          DOC_ID: ${{ steps.draft.outputs.documentary_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DOC_PATH"
+          if ! git diff --cached --quiet; then
+            git commit -m "feat(longform): autonomous draft ${DOC_ID} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
+      - name: Upload drafted screenplay artifact
+        id: upload-draft
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-draft-${{ steps.draft.outputs.documentary_id }}
+          path: |
+            ${{ steps.draft.outputs.documentary_path }}
+            out/draft_plan.json
+          retention-days: 14
+      - name: Notify Telegram with outline & sources
+        if: inputs.notify_telegram == true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AUTO_RENDER: ${{ inputs.auto_render }}
+        run: |
+          MSG="$(python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          plan = json.loads(Path("out/draft_plan.json").read_text(encoding="utf-8"))
+          est = float(plan["estimated_duration_sec"])
+          mins, secs = divmod(int(round(est)), 60)
+          lines = [
+              f"NEW LONG-FORM DRAFT READY: {plan['title']}",
+              f"File: {os.environ['DOC_PATH']}",
+              f"Est runtime: {mins}:{secs:02d} | {plan['chapter_count']} chapters | {plan['total_words']} words | {plan['total_shots']} shots",
+              "",
+              "Chapters:",
+          ]
+          for ch in plan["chapters"]:
+              th = f" [Threat {ch['threat_level']}/10]" if ch.get("threat_level") else ""
+              lines.append(f"- {ch['title']}{th} ({ch['words']}w, {ch['graphics']} graphics)")
+          if os.environ.get("AUTO_RENDER") == "true":
+              lines.append("\nAuto-render triggered -> Workflow 5 will send the video artifact link when ready.")
+          lines.append(f"\nRun: {os.environ['RUN_URL']}")
+          print("\n".join(lines)[:3900])
+          PY
+          )"
+          python -m src.publish.telegram_bot --message "$MSG" --skip-if-unconfigured
+      - name: Trigger Workflow 5 to render this documentary
+        if: inputs.auto_render == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
+          PUBLISH_YT: ${{ inputs.publish_youtube }}
+          PRIVACY: ${{ inputs.youtube_privacy || 'unlisted' }}
+          NOTIFY_TG: ${{ inputs.notify_telegram }}
+        run: |
+          gh workflow run 5_render_longform_episode.yml \
+            --repo "${{ github.repository }}" \
+            -f documentary_path="$DOC_PATH" \
+            -f fps="24" \
+            -f narrator_engine="config" \
+            -f publish_youtube="$PUBLISH_YT" \
+            -f youtube_privacy="$PRIVACY" \
+            -f notify_telegram="$NOTIFY_TG"

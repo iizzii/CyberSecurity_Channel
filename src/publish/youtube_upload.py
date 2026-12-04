@@ -27,6 +27,7 @@ OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token"
 YOUTUBE_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
 YOUTUBE_THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
 YOUTUBE_COMMENTS_URL = "https://www.googleapis.com/youtube/v3/commentThreads"
+YOUTUBE_CAPTIONS_URL = "https://www.googleapis.com/upload/youtube/v3/captions"
 ALLOWED_PRIVACY = frozenset({"public", "unlisted", "private"})
 DEFAULT_CATEGORY_ID = "28"  # Science & Technology
 CHUNK_SIZE_BYTES = 8 * 1024 * 1024  # 8 MiB (must be multiple of 256 KiB per YouTube API spec)
@@ -298,6 +299,56 @@ def upload_thumbnail(
     return True
 
 
+def upload_captions(
+    video_id: str,
+    srt_path: Path,
+    *,
+    access_token: str,
+    language: str = "en",
+    name: str = "English",
+    timeout_sec: float = 60.0,
+) -> str | None:
+    """Upload an SRT closed-caption track (``captions.insert``); returns caption ID or ``None``."""
+    if not srt_path.is_file():
+        raise FileNotFoundError(f"Caption file not found: {srt_path}")
+    body = srt_path.read_bytes()
+    if not body.strip() or len(body) > 5 * 1024 * 1024:
+        raise ValueError(f"Caption file must be 1 byte..5 MiB: {srt_path}")
+    boundary = "trapblock_caption_boundary_7f3a9c"
+    meta = json.dumps(
+        {"snippet": {"videoId": video_id, "language": language, "name": name, "isDraft": False}}
+    ).encode("utf-8")
+    payload = (
+        f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".encode()
+        + meta
+        + f"\r\n--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n".encode()
+        + body
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
+    _assert_google_https(YOUTUBE_CAPTIONS_URL)
+    resp = requests.post(
+        YOUTUBE_CAPTIONS_URL,
+        params={"uploadType": "multipart", "part": "snippet"},
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": f"multipart/related; boundary={boundary}",
+        },
+        data=payload,
+        timeout=timeout_sec,
+    )
+    if resp.status_code not in (200, 201):
+        detail = redact_secrets(resp.text[:300], access_token)
+        print(
+            f"  WARN: Caption upload returned HTTP {resp.status_code} ({detail}); "
+            "upload captions.srt manually in YouTube Studio > Subtitles.",
+            file=sys.stderr,
+        )
+        return None
+    caption_id = str(resp.json().get("id") or "") or None
+    print(f"OK: Uploaded closed captions ({len(body):,} bytes) for video id={video_id}")
+    return caption_id
+
+
 def post_top_level_comment(
     video_id: str,
     comment_text: str,
@@ -339,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--video", type=Path, required=True, help="Path to QA-verified MP4 file.")
     parser.add_argument("--metadata-json", type=Path, required=True, help="Episode or compilation JSON.")
     parser.add_argument("--thumbnail", type=Path, default=None, help="Optional 1280x720 JPEG/PNG custom thumbnail.")
+    parser.add_argument("--captions", type=Path, default=None, help="Optional SRT closed-caption file to attach.")
     parser.add_argument("--privacy", choices=sorted(ALLOWED_PRIVACY), default="public")
     parser.add_argument("--category-id", type=str, default=DEFAULT_CATEGORY_ID)
     parser.add_argument("--allow-long-title", action="store_true", help="Allow titles up to 95 chars (long-form).")
@@ -394,6 +446,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.thumbnail is not None:
         thumbnail_uploaded = upload_thumbnail(video_id, args.thumbnail, access_token=access_token)
 
+    caption_id: str | None = None
+    if args.captions is not None and args.captions.is_file():
+        caption_id = upload_captions(video_id, args.captions, access_token=access_token)
+
     comment_id: str | None = None
     pinned = str(episode.get("pinned_comment") or "").strip()
     if args.post_comment and pinned:
@@ -407,6 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         "privacy_status": actual_privacy,
         "title": metadata["snippet"]["title"],
         "thumbnail_uploaded": thumbnail_uploaded,
+        "caption_uploaded": caption_id is not None,
         "comment_id": comment_id,
     }
     if args.result_out:

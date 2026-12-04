@@ -69,6 +69,8 @@ _DOMAIN_RE = re.compile(
 _STRIP_MARKDOWN_RE = re.compile(r"(?:[*`~]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9]))")
 _SNAKE_SEP_RE = re.compile(r"(?<=[A-Za-z0-9])_+(?=[A-Za-z0-9])")
 _MULTI_SPACE_RE = re.compile(r"\s+")
+# "Let us start" -> "Let's start" (natural speech), but keep "let us know" (= allow us to know).
+_LET_US_RE = re.compile(r"\b([Ll])et\s+us\b(?!\s+know\b)")
 
 
 def int_to_words(n: int) -> str:
@@ -136,6 +138,7 @@ class PronunciationSanitizer:
     def __init__(self, config: dict[str, Any]) -> None:
         self.expand_currencies = bool(config.get("expand_currencies", True))
         self.expand_domains = bool(config.get("expand_domains", True))
+        self.contract_let_us = bool(config.get("contract_let_us", True))
         self.currency_symbols: dict[str, dict[str, str]] = dict(config.get("currency_symbols", {}))
         self.domain_tld_map: dict[str, str] = {
             k.lower(): str(v) for k, v in config.get("domain_tld_map", {}).items()
@@ -162,6 +165,8 @@ class PronunciationSanitizer:
         out = _STRIP_MARKDOWN_RE.sub("", text)
         out = out.replace("—", ", ").replace("–", " to ")
         out = out.replace("’", "'").replace("“", '"').replace("”", '"')
+        if self.contract_let_us:
+            out = _LET_US_RE.sub(lambda m: f"{m.group(1)}et's", out)
 
         if self.expand_domains and self.domain_tld_map:
 

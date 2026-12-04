@@ -5,12 +5,22 @@
  *   - window.initScene(storyboard, options) -> Promise<summary>
  *   - window.renderFrame(timeSeconds) -> frameInfo
  *   - window.getSceneStats() -> diagnostic stats
+ *   - window.getOverflowReport() -> [{shot_id, field, text, detail}] text that could not fit
+ *
+ * v2 long-form: shots carrying `graphic` are 2D documentary motion graphics painted opaquely on
+ * the HUD canvas by graphics.js (no 3D set is mounted and WebGL rendering is skipped).
  */
 
 import * as THREE from "/vendor/three/three.module.js";
 import { updateCamera } from "./camera.js";
 import { createBlockyCharacter, updateBlockyCharacter } from "./characters.js";
-import { renderHud } from "./hud.js";
+import {
+  getOverflowReport,
+  layoutStoryboardGraphics,
+  renderGraphic,
+  resetOverflowReport,
+} from "./graphics.js";
+import { prepassHudText, renderHud } from "./hud.js";
 import { createPropInstance } from "./props.js";
 import { createHeroPhoneMesh, createScreenSurface, updateScreenSurface } from "./screen_ui.js";
 import { ALL_SET_IDS, createMiniSet } from "./sets.js";
@@ -35,6 +45,8 @@ const state = {
   activeProps: [],
   floatingPhone: null,
   screenSurface: null,
+  activeGraphic: null,
+  hudMeta: { threatRevealSec: null },
   options: {
     showWatermark: true,
     showDebugSetTag: false,
@@ -121,6 +133,13 @@ function mountShot(shotIdx) {
   const entry = state.timeline[shotIdx];
   const shot = entry.shot;
   state.activeShotIdx = shotIdx;
+
+  // v2 long-form 2D documentary graphic: nothing 3D to mount (set_id is null).
+  if (shot.graphic) {
+    state.activeGraphic = shot.graphic;
+    return;
+  }
+  state.activeGraphic = null;
 
   // Determine if split_screen_call represents an actual phone call so audio wave bars don't appear on non-call stories
   const actors = Array.isArray(shot.actors) ? shot.actors : [];
@@ -216,9 +235,35 @@ function findShotIndex(timeSeconds) {
   return state.timeline.length - 1;
 }
 
+function hasFrameExactShots(storyboard) {
+  const shots = Array.isArray(storyboard.shots) ? storyboard.shots : [];
+  const fps = Number(storyboard.fps);
+  return (
+    storyboard.longform === true &&
+    Number.isInteger(fps) &&
+    fps > 0 &&
+    shots.length > 0 &&
+    shots.every((s) => s && Number.isInteger(s.frame_count) && s.frame_count > 0)
+  );
+}
+
+function isTitleOrEndScreenShot(shot) {
+  const type = shot.graphic && typeof shot.graphic === "object" ? shot.graphic.type : null;
+  return shot.kind === "card" || shot.kind === "end_screen" || type === "title_card" || type === "end_screen";
+}
+
+/** Chapter time at which the long-form HUD threat badge slides in (first non-card shot). */
+function computeThreatRevealSec(timeline) {
+  for (const entry of timeline) {
+    if (entry.shot && !isTitleOrEndScreenShot(entry.shot)) return entry.start;
+  }
+  return 0;
+}
+
 async function initScene(storyboard, options = {}) {
   const width = Number(options.width) || 360;
   const height = Number(options.height) || 640;
+  const isLongform = Boolean(storyboard) && storyboard.longform === true;
   state.width = width;
   state.height = height;
   state.brand = options.brand || null;
@@ -227,9 +272,15 @@ async function initScene(storyboard, options = {}) {
   state.options = {
     showWatermark: options.showWatermark !== false,
     showDebugSetTag: Boolean(options.showDebugSetTag),
-    chapterLabel: options.chapterLabel ? String(options.chapterLabel) : null,
+    chapterLabel: options.chapterLabel
+      ? String(options.chapterLabel)
+      : isLongform && storyboard.chapter_label
+        ? String(storyboard.chapter_label)
+        : null,
   };
   state.framesRendered = 0;
+  state.activeGraphic = null;
+  resetOverflowReport();
 
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
@@ -281,23 +332,55 @@ async function initScene(storyboard, options = {}) {
   }
 
   state.timeline = [];
-  let cursor = 0;
-  for (const shot of storyboard.shots || []) {
-    const dur = Number(
-      shot.actual_duration_sec !== undefined && shot.actual_duration_sec !== null
-        ? shot.actual_duration_sec
-        : shot.duration_sec || 2.0
-    );
-    state.timeline.push({
-      shot,
-      start: cursor,
-      end: cursor + dur,
-      duration: dur,
-    });
-    cursor += dur;
+  if (hasFrameExactShots(storyboard)) {
+    // v2 long-form: frame-exact shot boundaries so cuts land on the exact quantized frames.
+    const fps = Number(storyboard.fps);
+    let frameCursor = 0;
+    for (const shot of storyboard.shots) {
+      const start = frameCursor / fps;
+      frameCursor += shot.frame_count;
+      const end = frameCursor / fps;
+      state.timeline.push({
+        shot,
+        start,
+        end,
+        duration: end - start,
+      });
+    }
+    state.totalDurationSec = frameCursor / fps;
+  } else {
+    let cursor = 0;
+    for (const shot of storyboard.shots || []) {
+      const dur = Number(
+        shot.actual_duration_sec !== undefined && shot.actual_duration_sec !== null
+          ? shot.actual_duration_sec
+          : shot.duration_sec || 2.0
+      );
+      state.timeline.push({
+        shot,
+        start: cursor,
+        end: cursor + dur,
+        duration: dur,
+      });
+      cursor += dur;
+    }
+    state.totalDurationSec = Number(cursor.toFixed(4));
   }
-  state.totalDurationSec = Number(cursor.toFixed(4));
   state.activeShotIdx = -1;
+  state.hudMeta = { threatRevealSec: isLongform ? computeThreatRevealSec(state.timeline) : null };
+
+  // Layout pre-pass: every graphic (and long-form HUD text) is measured BEFORE any frame renders,
+  // so text that cannot fit is reported in the summary and the render job can fail fast.
+  let graphicShotCount = 0;
+  if (state.timeline.some((entry) => entry.shot && entry.shot.graphic)) {
+    graphicShotCount = layoutStoryboardGraphics(state.hudCtx, width, height, storyboard, state.brand).graphicShots;
+  }
+  if (isLongform) {
+    prepassHudText(state.hudCtx, width, height, storyboard, {
+      chapterLabel: state.options.chapterLabel,
+      showWatermark: state.options.showWatermark,
+    });
+  }
 
   if (state.timeline.length > 0) {
     renderFrame(0);
@@ -306,11 +389,52 @@ async function initScene(storyboard, options = {}) {
   return {
     totalDurationSec: state.totalDurationSec,
     shotCount: state.timeline.length,
-    distinctSets: Array.from(new Set(state.timeline.map((s) => s.shot.set_id))),
+    distinctSets: Array.from(
+      new Set(state.timeline.map((s) => s.shot.set_id).filter((id) => id !== null && id !== undefined))
+    ),
     availableSetsCount: ALL_SET_IDS.length,
     width,
     height,
     loadedFonts: document.fonts ? document.fonts.size : 0,
+    graphicShotCount,
+    overflow: getOverflowReport(),
+  };
+}
+
+function renderGraphicFrame(entry, shot, localT, t) {
+  const ctx = state.hudCtx;
+  ctx.clearRect(0, 0, state.width, state.height);
+  renderGraphic(ctx, state.width, state.height, shot.graphic, {
+    localT,
+    duration: entry.duration,
+    globalT: t,
+    brand: state.brand,
+    storyboard: state.storyboard,
+    shot,
+  });
+  renderHud(ctx, state.width, state.height, {
+    brand: state.brand,
+    shot,
+    localT,
+    duration: entry.duration,
+    isFrozen: false,
+    storyboard: state.storyboard,
+    showWatermark: state.options.showWatermark,
+    showDebugSetTag: state.options.showDebugSetTag,
+    chapterLabel: state.options.chapterLabel,
+    globalTimeSec: t,
+    totalDurationSec: state.totalDurationSec,
+    skipClear: true,
+    isGraphicShot: true,
+    threatRevealSec: state.hudMeta.threatRevealSec,
+  });
+  state.framesRendered += 1;
+  return {
+    shotId: shot.shot_id,
+    setId: null,
+    graphicType: typeof shot.graphic.type === "string" ? shot.graphic.type : null,
+    localT: Number(localT.toFixed(4)),
+    isFrozen: false,
   };
 }
 
@@ -328,6 +452,12 @@ function renderFrame(timeSeconds) {
   const entry = state.timeline[idx];
   const shot = entry.shot;
   const localT = Math.max(0, t - entry.start);
+
+  // v2 long-form 2D graphic: skip every 3D update and the WebGL render (big speed win).
+  if (shot.graphic) {
+    return renderGraphicFrame(entry, shot, localT, t);
+  }
+
   const isFrozen = shot.camera_move === "freeze_frame" && localT <= MAX_FREEZE_HOLD_SEC;
   const animT = isFrozen ? 0.22 : localT;
 
@@ -401,6 +531,7 @@ function renderFrame(timeSeconds) {
     chapterLabel: state.options.chapterLabel,
     globalTimeSec: t,
     totalDurationSec: state.totalDurationSec,
+    threatRevealSec: state.hudMeta.threatRevealSec,
   });
 
   state.framesRendered += 1;
@@ -430,3 +561,4 @@ function getSceneStats() {
 window.initScene = initScene;
 window.renderFrame = renderFrame;
 window.getSceneStats = getSceneStats;
+window.getOverflowReport = getOverflowReport;

@@ -144,10 +144,12 @@ def test_pronunciation_dictionary_has_required_terms() -> None:
     data = json.loads((REPO_ROOT / "config/pronunciation.json").read_text(encoding="utf-8"))
     cs = data["case_sensitive_replacements"]
     ci = data["case_insensitive_replacements"]
-    assert cs["CISA"] == "See-suh"
-    assert cs["CVE"] == "C V E"
-    assert cs["2FA"] == "two F A"
-    assert cs["SMS"] == "S M S"
+    for raw_ok in ("CISA", "CVE", "2FA", "MFA", "SMS", "OTP", "FBI", "ATM", "AI", "IT", "QR"):
+        assert raw_ok not in cs, f"{raw_ok} must stay raw (espeak spells it with natural stress)"
+    for value in cs.values():
+        assert not re.search(r"(?<![A-Za-z])A(?![A-Za-z'])", value), f"Lone 'A' is read as 'uh': {value!r}"
+    assert cs["SIM"] == "sim"
+    assert cs["PIN"] == "pin"
     assert ci["phishing"] == "fishing"
     assert ci["whatsapp"] == "Whats App"
     assert data["expand_currencies"] is True
