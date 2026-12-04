@@ -1,5 +1,28 @@
 {
   "schema_version": "1.0.0",
   "description": "Deduplication and publishing ledger for TrapBlock episodes.",
-  "episodes": []
+  "episodes": [
+    {
+      "episode_id": "2026_12_03_fake_meta_ads_manager_apps_in_app_store_st",
+      "title": "19 Fake Meta Apps Bypassed Apple & Stole 2FA Logins!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/fake-meta-ads-manager-apps-in-app-store-stole-facebook-accounts",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "f6a1046f88fe7a57",
+      "entity_tags": [
+        "meta",
+        "facebook",
+        "app_store",
+        "apple",
+        "session_cookies"
+      ],
+      "published_at_utc": "2026-12-04T17:37:02.901378+00:00",
+      "published_date_ist": "2026-12-04",
+      "publish_target": "both",
+      "youtube_id": "HilOscrUqKs",
+      "youtube_url": "https://www.youtube.com/shorts/HilOscrUqKs",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18098406656662358",
+      "instagram_permalink": "https://www.instagram.com/reel/DgiQXrVNnL-/"
+    }
+  ]
 }
