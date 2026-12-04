@@ -43,6 +43,18 @@ Until these are configured, run **`2_render_and_publish.yml`** with **`publish_t
 
 > **Zero-cost public MP4 hosting:** Because Instagram's Graph API requires a public HTTPS `video_url`, `instagram_upload.py` automatically creates an ephemeral pre-release on this repo (`tmp-ig-<episode_id>-<timestamp>`) using GitHub's built-in `GITHUB_TOKEN`, polls until Instagram reports `FINISHED`, publishes the Reel, and **always deletes both the release and git tag in a `finally:` block**. *(Note: temporary GitHub Release staging requires a **public** repository; for a private repository, pass a pre-hosted HTTPS URL such as Cloudflare R2 via `--video-url`.)*
 
+### 3. Facebook Page Reels (`src/publish/facebook_upload.py`)
+
+Publishes **strictly to your standalone Facebook Page** (never your personal profile) via Meta's 3-phase direct binary `rupload.facebook.com` API (no temporary GitHub Release needed).
+
+| Secret | Description |
+|---|---|
+| `FACEBOOK_PAGE_ID` | Numeric standalone Facebook Page ID (e.g., `1424969477373796` for `Trap Block HQ`). Once set, daily scheduled runs automatically publish to YouTube + Instagram + Facebook (`all`). |
+| `FACEBOOK_ACCESS_TOKEN` *(optional)* | Never-expiring Meta System User token with **`pages_manage_posts`** enabled. If omitted, automatically reuses `INSTAGRAM_ACCESS_TOKEN`. |
+
+**Additional Meta Permission Required:**
+- `pages_manage_posts` (alongside `pages_show_list` and `pages_read_engagement`)
+
 ---
 
 ## Daily Operating Loop (4 Workflows)

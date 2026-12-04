@@ -146,6 +146,93 @@ def test_longform_chapter_timestamps_and_episode_selection(tmp_path: Path) -> No
     assert "http://" not in meta["description"] and "https://" not in meta["description"]
 
 
+def test_facebook_reels_caption_allowlist_and_three_phase_upload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.publish import facebook_upload
+
+    sample = json.loads((REPO_ROOT / "fixtures/sample_delivery_scam.json").read_text(encoding="utf-8"))
+    cap = facebook_upload.build_facebook_caption(sample)
+    assert sample["title"] in cap
+    assert "Trap Block HQ" in cap
+    assert "Sources:" in cap
+    assert "#trapblock" in cap
+    assert "#shorts" not in cap.lower()
+    assert cap.count("#") <= 5
+    assert len(cap) <= 2200
+
+    with pytest.raises(ValueError, match="insecure"):
+        facebook_upload._assert_rupload_https("http://rupload.facebook.com/video-upload/v21.0/1")
+    with pytest.raises(ValueError, match="non-Facebook"):
+        facebook_upload._assert_rupload_https("https://evil.example.com/upload")
+    facebook_upload._assert_rupload_https("https://rupload.facebook.com/video-upload/v21.0/12345")
+
+    fake_mp4 = tmp_path / "fb_reel.mp4"
+    fake_mp4.write_bytes(b"ftypmp42" * 16)
+    calls: list[str] = []
+
+    class _Resp:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.status_code = 200
+            self._payload = payload
+            self.text = json.dumps(payload)
+
+        def json(self) -> dict[str, object]:
+            return self._payload
+
+    def fake_get(
+        url: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        timeout: float = 0,
+    ) -> _Resp:
+        assert headers and headers["Authorization"].startswith("Bearer ")
+        if url.endswith("/1424969477373796"):
+            calls.append("page_token")
+            return _Resp({"id": "1424969477373796", "name": "Trap Block HQ", "access_token": "PAGE_TOK_123"})
+        calls.append("permalink")
+        return _Resp({"permalink_url": "/reel/99887766/"})
+
+    def fake_post(
+        url: str,
+        headers: dict[str, str] | None = None,
+        json: dict[str, str] | None = None,
+        data: object = None,
+        timeout: float = 0,
+    ) -> _Resp:
+        if json and json.get("upload_phase") == "start":
+            calls.append("start")
+            return _Resp(
+                {
+                    "video_id": "99887766",
+                    "upload_url": "https://rupload.facebook.com/video-upload/v21.0/99887766",
+                }
+            )
+        if url.startswith("https://rupload.facebook.com/"):
+            calls.append("binary")
+            assert headers and headers["Authorization"] == "OAuth PAGE_TOK_123"
+            assert headers["offset"] == "0"
+            assert headers["file_size"] == str(fake_mp4.stat().st_size)
+            return _Resp({"success": True})
+        calls.append("finish")
+        assert isinstance(data, dict) and data["upload_phase"] == "finish" and data["video_state"] == "PUBLISHED"
+        return _Resp({"success": True})
+
+    monkeypatch.setattr(facebook_upload.requests, "get", fake_get)
+    monkeypatch.setattr(facebook_upload.requests, "post", fake_post)
+
+    res = facebook_upload.publish_facebook_reel(
+        video_path=fake_mp4,
+        episode=sample,
+        page_id="1424969477373796",
+        access_token="SYS_USER_TOK_999",
+    )
+    assert calls == ["page_token", "start", "binary", "finish", "permalink"]
+    assert res["video_id"] == "99887766"
+    assert res["page_name"] == "Trap Block HQ"
+    assert res["permalink"] == "https://www.facebook.com/reel/99887766/"
+
+
 def test_phase5_workflows_and_meta_draft_validate() -> None:
     wf_dir = REPO_ROOT / ".github/workflows"
     assert (wf_dir / "2_render_and_publish.yml").is_file()

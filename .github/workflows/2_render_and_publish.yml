@@ -33,15 +33,17 @@ on:
       publish_target:
         description: "Where to publish after 6/6 QA Gate passes"
         required: false
-        default: "both"
+        default: "all"
         type: choice
         options:
           - artifact_only
           - youtube
           - instagram
+          - facebook
           - both
+          - all
       youtube_privacy:
-        description: "YouTube visibility (used when publish_target is youtube or both)"
+        description: "YouTube visibility (used when publish_target includes youtube)"
         required: false
         default: "public"
         type: choice
@@ -76,17 +78,26 @@ jobs:
           IN_PUBLISH_TARGET: ${{ inputs.publish_target }}
           IN_YT_PRIVACY: ${{ inputs.youtube_privacy }}
           IN_NOTIFY: ${{ inputs.notify_telegram }}
+          HAS_FB_PAGE: ${{ secrets.FACEBOOK_PAGE_ID != '' }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
             RENDER_MODE="shorts"
-            PUBLISH_TARGET="both"
+            if [ "$HAS_FB_PAGE" = "true" ]; then
+              PUBLISH_TARGET="all"
+            else
+              PUBLISH_TARGET="both"
+            fi
             YT_PRIVACY="public"
             NOTIFY_TG="true"
             EP_ID=""
           else
             RENDER_MODE="${IN_RENDER_MODE:-shorts}"
             PUBLISH_TARGET="${IN_PUBLISH_TARGET:-both}"
+            if [ "$PUBLISH_TARGET" = "all" ] && [ "$HAS_FB_PAGE" != "true" ]; then
+              echo "INFO: publish_target=all requested without FACEBOOK_PAGE_ID secret; defaulting to youtube+instagram (both)."
+              PUBLISH_TARGET="both"
+            fi
             YT_PRIVACY="${IN_YT_PRIVACY:-public}"
             NOTIFY_TG="${IN_NOTIFY:-true}"
             EP_ID="$(printf '%s' "${IN_EPISODE_ID:-}" | tr -d '[:space:]')"
@@ -98,7 +109,7 @@ jobs:
             echo "notify_telegram=${NOTIFY_TG}"
             echo "requested_episode_id=${EP_ID}"
           } >> "$GITHUB_OUTPUT"
-          echo "Config: event=${EVENT_NAME} mode=${RENDER_MODE} target=${PUBLISH_TARGET} yt_privacy=${YT_PRIVACY} notify=${NOTIFY_TG} ep='${EP_ID:-auto}'"
+          echo "Config: event=${EVENT_NAME} mode=${RENDER_MODE} target=${PUBLISH_TARGET} fb_enabled=${HAS_FB_PAGE} yt_privacy=${YT_PRIVACY} notify=${NOTIFY_TG} ep='${EP_ID:-auto}'"
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -125,8 +136,8 @@ jobs:
           hist = json.loads(os.environ["HIST_JSON"])
           published_today = []
           for ep in hist.get("episodes", []):
-              target = str(ep.get("publish_target") or "")
-              if target not in ("both", "youtube", "instagram"):
+              target = str(ep.get("publish_target") or "").strip().lower()
+              if target in ("", "artifact_only", "none"):
                   continue
               raw_ts = str(ep.get("published_at_utc") or "").strip()
               if not raw_ts:
@@ -409,7 +420,7 @@ jobs:
           today_ist = os.environ["TODAY_IST"]
           hist = json.loads(os.environ["HIST_JSON"])
           for ep in hist.get("episodes", []):
-              if str(ep.get("publish_target") or "") not in ("both", "youtube", "instagram"):
+              if str(ep.get("publish_target") or "").strip().lower() in ("", "artifact_only", "none"):
                   continue
               raw_ts = str(ep.get("published_at_utc") or "").strip()
               if not raw_ts:
@@ -444,11 +455,12 @@ jobs:
         run: |
           python -m src.publish.youtube_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --privacy "$YT_PRIVACY" --dry-run
           python -m src.publish.instagram_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --dry-run
+          python -m src.publish.facebook_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --dry-run
 
       - name: Upload to YouTube Shorts (Data API v3)
         id: yt_upload
         continue-on-error: true
-        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'youtube' || steps.config.outputs.publish_target == 'both')
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'youtube' || steps.config.outputs.publish_target == 'both' || steps.config.outputs.publish_target == 'all')
         env:
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
@@ -467,7 +479,7 @@ jobs:
       - name: Publish to Instagram Reels (Graph API + ephemeral GitHub Release staging)
         id: ig_upload
         continue-on-error: true
-        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'instagram' || steps.config.outputs.publish_target == 'both')
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'instagram' || steps.config.outputs.publish_target == 'both' || steps.config.outputs.publish_target == 'all')
         env:
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
           MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
@@ -482,6 +494,22 @@ jobs:
             --github-repo "$GITHUB_REPOSITORY" \
             --result-out out/instagram_result.json
 
+      - name: Publish to Facebook Page Reels (Graph API direct binary rupload — standalone Page only)
+        id: fb_upload
+        continue-on-error: true
+        if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && (steps.config.outputs.publish_target == 'facebook' || steps.config.outputs.publish_target == 'all')
+        env:
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: |
+          python -m src.publish.facebook_upload \
+            --video "$MP4_PATH" \
+            --metadata-json "$JSON_PATH" \
+            --result-out out/facebook_result.json
+
       - name: Evaluate upload outcomes
         id: outcome
         if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only'
@@ -491,31 +519,49 @@ jobs:
           set -euo pipefail
           YT_OK="false"
           IG_OK="false"
+          FB_OK="false"
           [ -f "out/youtube_result.json" ] && YT_OK="true"
           [ -f "out/instagram_result.json" ] && IG_OK="true"
-          ACTUAL_TARGET="none"
-          ALL_OK="true"
-          if [ "$YT_OK" = "true" ] && [ "$IG_OK" = "true" ]; then
+          [ -f "out/facebook_result.json" ] && FB_OK="true"
+          SUCCEEDED=()
+          [ "$YT_OK" = "true" ] && SUCCEEDED+=("youtube")
+          [ "$IG_OK" = "true" ] && SUCCEEDED+=("instagram")
+          [ "$FB_OK" = "true" ] && SUCCEEDED+=("facebook")
+          if [ "${#SUCCEEDED[@]}" -eq 3 ]; then
+            ACTUAL_TARGET="all"
+          elif [ "$YT_OK" = "true" ] && [ "$IG_OK" = "true" ]; then
             ACTUAL_TARGET="both"
-          elif [ "$YT_OK" = "true" ]; then
-            ACTUAL_TARGET="youtube"
-          elif [ "$IG_OK" = "true" ]; then
-            ACTUAL_TARGET="instagram"
+          elif [ "${#SUCCEEDED[@]}" -eq 0 ]; then
+            ACTUAL_TARGET="none"
+          else
+            ACTUAL_TARGET="$(IFS=,; echo "${SUCCEEDED[*]}")"
           fi
-          if [ "$TARGET" = "both" ] && [ "$ACTUAL_TARGET" != "both" ]; then
-            ALL_OK="false"
-          elif [ "$TARGET" = "youtube" ] && [ "$YT_OK" != "true" ]; then
-            ALL_OK="false"
-          elif [ "$TARGET" = "instagram" ] && [ "$IG_OK" != "true" ]; then
-            ALL_OK="false"
-          fi
+          ALL_OK="true"
+          case "$TARGET" in
+            all)
+              [ "$YT_OK" = "true" ] && [ "$IG_OK" = "true" ] && [ "$FB_OK" = "true" ] || ALL_OK="false"
+              ;;
+            both)
+              [ "$YT_OK" = "true" ] && [ "$IG_OK" = "true" ] || ALL_OK="false"
+              ;;
+            youtube)
+              [ "$YT_OK" = "true" ] || ALL_OK="false"
+              ;;
+            instagram)
+              [ "$IG_OK" = "true" ] || ALL_OK="false"
+              ;;
+            facebook)
+              [ "$FB_OK" = "true" ] || ALL_OK="false"
+              ;;
+          esac
           {
             echo "yt_ok=${YT_OK}"
             echo "ig_ok=${IG_OK}"
+            echo "fb_ok=${FB_OK}"
             echo "actual_target=${ACTUAL_TARGET}"
             echo "all_ok=${ALL_OK}"
           } >> "$GITHUB_OUTPUT"
-          echo "Upload outcome: requested=${TARGET} actual=${ACTUAL_TARGET} yt_ok=${YT_OK} ig_ok=${IG_OK} all_ok=${ALL_OK}"
+          echo "Upload outcome: requested=${TARGET} actual=${ACTUAL_TARGET} yt_ok=${YT_OK} ig_ok=${IG_OK} fb_ok=${FB_OK} all_ok=${ALL_OK}"
 
       - name: Move draft to published/ & append to data/published_history.json
         if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only' && steps.outcome.outputs.actual_target != 'none'
@@ -542,9 +588,22 @@ jobs:
           hist_path = Path("data/published_history.json")
           hist = json.loads(hist_path.read_text(encoding="utf-8"))
           episodes = hist.setdefault("episodes", [])
+          prev = next((e for e in episodes if e.get("episode_id") == ep_id), {})
           yt_res = json.loads(Path("out/youtube_result.json").read_text(encoding="utf-8")) if Path("out/youtube_result.json").is_file() else None
           ig_res = json.loads(Path("out/instagram_result.json").read_text(encoding="utf-8")) if Path("out/instagram_result.json").is_file() else None
+          fb_res = json.loads(Path("out/facebook_result.json").read_text(encoding="utf-8")) if Path("out/facebook_result.json").is_file() else None
           now_utc = datetime.now(tz=UTC)
+
+          yt_id = yt_res.get("video_id") if yt_res else prev.get("youtube_id")
+          ig_id = ig_res.get("media_id") if ig_res else prev.get("instagram_media_id")
+          fb_id = fb_res.get("video_id") if fb_res else prev.get("facebook_video_id")
+          merged_platforms = [p for p, ok in (("youtube", yt_id), ("instagram", ig_id), ("facebook", fb_id)) if ok]
+          if len(merged_platforms) == 3:
+              merged_target = "all"
+          elif merged_platforms == ["youtube", "instagram"]:
+              merged_target = "both"
+          else:
+              merged_target = ",".join(merged_platforms) or os.environ["PUBLISH_TARGET"]
 
           entry = {
               "episode_id": ep_id,
@@ -553,14 +612,16 @@ jobs:
               "source_name": ep_data.get("source_name"),
               "topic_fingerprint": compute_topic_fingerprint(str(ep_data.get("title") or ep_id)),
               "entity_tags": ep_data.get("entity_tags") or [],
-              "published_at_utc": now_utc.isoformat(),
-              "published_date_ist": now_utc.astimezone(IST).strftime("%Y-%m-%d"),
-              "publish_target": os.environ["PUBLISH_TARGET"],
-              "youtube_id": yt_res.get("video_id") if yt_res else None,
-              "youtube_url": yt_res.get("url") if yt_res else None,
-              "youtube_privacy": yt_res.get("privacy_status") if yt_res else None,
-              "instagram_media_id": ig_res.get("media_id") if ig_res else None,
-              "instagram_permalink": ig_res.get("permalink") if ig_res else None,
+              "published_at_utc": prev.get("published_at_utc") or now_utc.isoformat(),
+              "published_date_ist": prev.get("published_date_ist") or now_utc.astimezone(IST).strftime("%Y-%m-%d"),
+              "publish_target": merged_target,
+              "youtube_id": yt_id,
+              "youtube_url": yt_res.get("url") if yt_res else prev.get("youtube_url"),
+              "youtube_privacy": yt_res.get("privacy_status") if yt_res else prev.get("youtube_privacy"),
+              "instagram_media_id": ig_id,
+              "instagram_permalink": ig_res.get("permalink") if ig_res else prev.get("instagram_permalink"),
+              "facebook_video_id": fb_id,
+              "facebook_permalink": fb_res.get("permalink") if fb_res else prev.get("facebook_permalink"),
           }
           episodes = [e for e in episodes if e.get("episode_id") != ep_id]
           episodes.append(entry)
@@ -620,8 +681,10 @@ jobs:
           mix = json.loads(mix_p.read_text(encoding="utf-8")) if mix_p.is_file() else {}
           yt_p = Path("out/youtube_result.json")
           ig_p = Path("out/instagram_result.json")
+          fb_p = Path("out/facebook_result.json")
           yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
           ig = json.loads(ig_p.read_text(encoding="utf-8")) if ig_p.is_file() else None
+          fb = json.loads(fb_p.read_text(encoding="utf-8")) if fb_p.is_file() else None
 
           actual_t = os.environ["PUBLISH_TARGET"]
           req_t = os.environ["REQUESTED_TARGET"]
@@ -641,6 +704,9 @@ jobs:
           if ig:
               ig_link = ig.get("permalink") or f"media_id={ig.get('media_id', '')}"
               lines.append(f"Instagram: {ig_link}")
+          if fb:
+              fb_link = fb.get("permalink") or f"video_id={fb.get('video_id', '')}"
+              lines.append(f"Facebook: {fb_link}")
           if ep.get("pinned_comment"):
               lines.append(f"\nPinned comment: {ep['pinned_comment']}")
           lines.append(f"\nRun: {os.environ['RUN_URL']}")
@@ -657,5 +723,5 @@ jobs:
       - name: Fail job if any requested publish platform failed
         if: steps.guard.outputs.should_run == 'true' && steps.release_gate.outputs.still_needed == 'true' && steps.config.outputs.publish_target != 'artifact_only' && steps.outcome.outputs.all_ok != 'true'
         run: |
-          echo "ERROR: Requested publish_target=${{ steps.config.outputs.publish_target }}, actual=${{ steps.outcome.outputs.actual_target }} (yt_ok=${{ steps.outcome.outputs.yt_ok }}, ig_ok=${{ steps.outcome.outputs.ig_ok }})." >&2
+          echo "ERROR: Requested publish_target=${{ steps.config.outputs.publish_target }}, actual=${{ steps.outcome.outputs.actual_target }} (yt_ok=${{ steps.outcome.outputs.yt_ok }}, ig_ok=${{ steps.outcome.outputs.ig_ok }}, fb_ok=${{ steps.outcome.outputs.fb_ok }})." >&2
           exit 1

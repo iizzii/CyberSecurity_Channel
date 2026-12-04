@@ -19,6 +19,8 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -228,6 +230,49 @@ jobs:
               else:
                   err_msg = (ig_data.get("error") or {}).get("message") or str(ig_data)[:200]
                   record("Instagram Account", False, f"HTTP {ig_code} for id={ig_id}: {err_msg} | {expiry_note}")
+
+          # 3b. Facebook Page Reels (optional until FACEBOOK_PAGE_ID is added; reuses INSTAGRAM_ACCESS_TOKEN if FACEBOOK_ACCESS_TOKEN unset)
+          fb_page_id = os.environ.get("FACEBOOK_PAGE_ID", "").strip()
+          fb_tok = os.environ.get("FACEBOOK_ACCESS_TOKEN", "").strip() or ig_tok
+          if fb_tok and fb_tok not in SECRETS:
+              SECRETS.append(fb_tok)
+          if not fb_page_id:
+              print("[INFO] Facebook Page Reels: SKIP (FACEBOOK_PAGE_ID secret not set yet)")
+              summary_rows.append(("Facebook Page", "SKIP", "FACEBOOK_PAGE_ID not configured yet"))
+          elif not re.match(r"^\d{5,32}$", fb_page_id):
+              record("Facebook Page", False, f"FACEBOOK_PAGE_ID is not numeric (len={len(fb_page_id)})")
+          elif not fb_tok:
+              record("Facebook Page", False, "No FACEBOOK_ACCESS_TOKEN or INSTAGRAM_ACCESS_TOKEN available")
+          else:
+              fb_hdr = {"Authorization": f"Bearer {fb_tok}"}
+              fp_code, fp_data = http_json("https://graph.facebook.com/v21.0/me/permissions", headers=fb_hdr)
+              fb_granted = {
+                  item.get("permission", "")
+                  for item in (fp_data.get("data") or [])
+                  if item.get("status") == "granted"
+              } if fp_code == 200 else set()
+              has_manage = "pages_manage_posts" in fb_granted
+              pg_code, pg_data = http_json(
+                  f"https://graph.facebook.com/v21.0/{fb_page_id}?fields=id,name,access_token",
+                  headers=fb_hdr,
+              )
+              page_tok = str(pg_data.get("access_token") or "").strip()
+              if page_tok:
+                  SECRETS.append(page_tok)
+                  print(f"::add-mask::{page_tok}")
+              if pg_code == 200 and page_tok and has_manage:
+                  record(
+                      "Facebook Page",
+                      True,
+                      f"{pg_data.get('name', '?')} (page_id={fb_page_id}) | page_token=OK | pages_manage_posts=True",
+                  )
+              else:
+                  err_m = (pg_data.get("error") or {}).get("message", "")
+                  record(
+                      "Facebook Page",
+                      False,
+                      f"HTTP {pg_code} page_token={bool(page_tok)} pages_manage_posts={has_manage} {err_m}".strip(),
+                  )
 
           # 4. Gemini API key
           gem_key = os.environ.get("GEMINI_API_KEY", "").strip()
