@@ -1,5 +1,19 @@
 {
   "schema_version": "1.0.0",
   "description": "Ledger of bi-weekly 16:9 long-form compilations built from published TrapBlock Shorts.",
-  "compilations": []
+  "compilations": [],
+  "documentaries": [
+    {
+      "documentary_id": "2026_12_05_how_hackers_bypass_2fa_5_real_traps",
+      "title": "How Hackers Bypass 2FA Without Your Code (5 Real Traps)",
+      "published_at_utc": "2026-12-04T20:04:36.193479+00:00",
+      "chapter_count": 7,
+      "total_duration_sec": 584.38,
+      "measured_lufs": -14.01,
+      "youtube_id": "dEyytMEpr-8",
+      "youtube_url": "https://www.youtube.com/watch?v=dEyytMEpr-8",
+      "privacy_status": "public",
+      "thumbnail_uploaded": false
+    }
+  ]
 }
