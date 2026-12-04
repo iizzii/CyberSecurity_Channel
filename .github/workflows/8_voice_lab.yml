@@ -1,0 +1,70 @@
+name: 8 - Voice & Pronunciation Lab (TrapBlock)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Comma-separated Gemini prebuilt voices to sample"
+        required: false
+        default: "Charon,Algenib,Sadaltager,Orus"
+        type: string
+
+concurrency:
+  group: voice-lab
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: Phoneme & Gemini TTS Probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Cache Kokoro ONNX int8 weights
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install FFmpeg & espeak-ng
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+
+      - name: Run voice & pronunciation lab
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICES: ${{ inputs.voices }}
+        run: python -m scripts.voice_lab --out-dir out/voice_lab --voices "$VOICES"
+
+      - name: Upload lab report & samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-lab
+          path: out/voice_lab
+          retention-days: 3
