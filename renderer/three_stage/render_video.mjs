@@ -450,6 +450,8 @@ export async function renderStoryboardVideo(opts) {
     }
 
     ffmpegArgs.push(
+      "-vf",
+      "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
       "-c:v",
       "libx264",
       "-preset",
@@ -458,6 +460,14 @@ export async function renderStoryboardVideo(opts) {
       "20",
       "-pix_fmt",
       "yuv420p",
+      "-color_range",
+      "tv",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "bt709",
       "-r",
       String(opts.fps),
       "-t",
