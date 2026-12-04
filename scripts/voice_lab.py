@@ -1,11 +1,12 @@
 """Remote-only TrapBlock voice & pronunciation lab (GitHub Actions ubuntu-latest ONLY).
 
 Produces objective, text-based evidence (no human listening required) to tune narration:
-  1. Prints Kokoro / espeak-ng phonemes for acronym spelling candidates (e.g. '2FA', 'MFA', 'SMS')
-     so we can pick spellings that yield letter names (/eɪ/) instead of the schwa article (/ə/, /ɐ/).
-  2. Probes Gemini TTS availability (models.list -> *tts* models), synthesizes short documentary
-     samples with prebuilt voices, and transcribes them with faster-whisper to confirm the model
-     read ONLY the script (never the style instructions) and to measure words-per-minute.
+  1. Prints Kokoro / espeak-ng phonemes for acronym spellings so we keep spellings that yield
+     letter names with natural acronym stress (e.g. ``2FA`` -> /tuː ˌɛfˈeɪ/) instead of the
+     schwa-article bug (``two F A`` -> /tuː ɛf ɐ/, heard as "two eff-uh").
+  2. Synthesizes short documentary samples with Gemini TTS across prompt formats and voices,
+     then transcribes them with faster-whisper to detect style-instruction leaks (the model
+     reading the director's notes aloud) and to measure words-per-minute.
 
 Security: the Gemini API key is sent ONLY via the ``x-goog-api-key`` header to the allowlisted
 host ``generativelanguage.googleapis.com`` and is redacted from every printed error.
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
 import os
 import re
@@ -33,36 +35,51 @@ ALLOWED_HOST = "generativelanguage.googleapis.com"
 
 PHONEME_CANDIDATES: list[str] = [
     "Turn on 2FA now.",
-    "Turn on two F A now.",
-    "Turn on two eff ay now.",
-    "Turn on two eff eh now.",
-    "Turn on two eff eigh now.",
-    "Turn on two-F-A now.",
-    "Turn on two F. A. now.",
-    "Turn on two-factor now.",
-    "Use M F A today.",
-    "Use em eff ay today.",
-    "Use em eff eh today.",
-    "Text S M S codes.",
-    "Text ess em ess codes.",
-    "Read an O T P code.",
-    "Read an oh tee pee code.",
-    "The F B I said.",
-    "The eff bee eye said.",
-    "Scan a Q R code.",
-    "Scan a cue are code.",
-    "Scan a Q-R code.",
-    "Call I C three.",
-    "Call eye see three.",
-    "A I T M phishing.",
-    "ay eye tee em phishing.",
-    "Let us start.",
-    "Let's start.",
-    "It's a SIM swap.",
-    "Use passkeys and FIDO keys.",
-    "Use passkeys and fye-doh keys.",
-    "Plug in a YubiKey.",
-    "Plug in a you-bee-key.",
+    "Use MFA today.",
+    "Text SMS codes.",
+    "Read an OTP code.",
+    "The FBI said.",
+    "Call IC3 today.",
+    "Scan a QR code.",
+    "A new CVE dropped.",
+    "Check the URL first.",
+    "Use a VPN.",
+    "An API key leaked.",
+    "The AI voice called.",
+    "The A.I. voice called.",
+    "The eh eye voice called.",
+    "Fake IT support called.",
+    "Fake I.T. support called.",
+    "Fake eye tee support called.",
+    "Show your ID now.",
+    "Show your I.D. now.",
+    "Your IP address.",
+    "Enter your PIN.",
+    "A SIM swap.",
+    "A sim swap.",
+    "AiTM phishing kits.",
+    "Adversary-in-the-middle phishing.",
+    "The FTC warned.",
+    "The SEC account.",
+    "The FCC rules.",
+    "The NCA said.",
+    "CISA warned.",
+    "See-suh warned.",
+    "HSBC customers.",
+    "AT&T store.",
+    "A TOTP code.",
+    "FIDO2 keys.",
+    "An eSIM.",
+    "A YubiKey.",
+    "WebAuthn login.",
+    "Lapsus$ hackers.",
+    "Monzo and Lloyds.",
+    "An ATM card.",
+    "Your SSN.",
+    "An OTP bot.",
+    "Uber IT.",
+    "The iOS app.",
+    "Passkeys beat SMS.",
 ]
 
 TTS_SAMPLE_SHORT = (
@@ -85,6 +102,26 @@ STYLE_PROMPT = (
     "confident, warm and conversational, with natural varied pacing, subtle tension in dramatic "
     "moments and calm reassurance when giving advice. Read the script exactly, word for word."
 )
+
+
+def build_prompt(fmt: str, text: str) -> str:
+    """Return a Gemini TTS prompt in one of the candidate instruction formats."""
+    if fmt == "colon":
+        return f"{STYLE_PROMPT}\n\n{text}"
+    if fmt == "say":
+        return (
+            "Say in a confident, warm, conversational documentary narrator voice with natural "
+            f"pacing and subtle tension: {text}"
+        )
+    if fmt == "transcript":
+        return (
+            "### DIRECTOR'S NOTES\n"
+            "Voice: a seasoned true-crime documentary narrator for a cybersecurity YouTube channel.\n"
+            "Style: confident, warm and conversational; natural varied pacing; tension in dramatic "
+            "moments; calm reassurance for advice. Speak ONLY the transcript below.\n\n"
+            f"#### TRANSCRIPT\n{text}"
+        )
+    raise ValueError(f"Unknown prompt format {fmt!r}")
 
 
 def _redact(text: str, *secrets: str) -> str:
@@ -139,44 +176,36 @@ def phonemize_candidates(models_dir: Path) -> list[dict[str, str]]:
     return rows
 
 
-def list_tts_models(api_key: str) -> list[dict[str, Any]]:
-    url = f"{GEMINI_API_BASE}/models"
-    _assert_gemini_host(url)
-    found: list[dict[str, Any]] = []
-    page_token = ""
-    for _ in range(10):
-        params: dict[str, str] = {"pageSize": "200"}
-        if page_token:
-            params["pageToken"] = page_token
-        resp = requests.get(url, headers={"x-goog-api-key": api_key}, params=params, timeout=30)
-        if resp.status_code != 200:
-            raise RuntimeError(f"models.list HTTP {resp.status_code}: {_redact(resp.text[:400], api_key)}")
-        payload = resp.json()
-        for model in payload.get("models", []):
-            name = str(model.get("name", ""))
-            methods = list(model.get("supportedGenerationMethods") or [])
-            if "tts" in name.lower():
-                found.append({"name": name, "methods": methods, "display": model.get("displayName")})
-        page_token = str(payload.get("nextPageToken") or "")
-        if not page_token:
-            break
-    return found
+def decode_inline_audio(data_b64: str, mime: str) -> tuple[np.ndarray, int]:
+    """Decode Gemini inline audio (``audio/wav`` RIFF or raw ``audio/L16`` PCM) to float32 mono."""
+    raw = base64.b64decode(data_b64)
+    if raw[:4] == b"RIFF" or "wav" in mime.lower():
+        with wave.open(io.BytesIO(raw), "rb") as wf:
+            sr = wf.getframerate()
+            ch = wf.getnchannels()
+            frames = wf.readframes(wf.getnframes())
+        pcm = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
+        if ch == 2:
+            pcm = pcm.reshape(-1, 2).mean(axis=1)
+        return pcm, sr
+    rate_match = re.search(r"rate=(\d+)", mime)
+    sr = int(rate_match.group(1)) if rate_match else 24000
+    return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0, sr
 
 
 def gemini_tts(
     api_key: str,
     model: str,
     voice: str,
-    text: str,
+    prompt: str,
     *,
-    style: str = STYLE_PROMPT,
     timeout: float = 240.0,
 ) -> tuple[np.ndarray, int, dict[str, Any]]:
     model_path = model if model.startswith("models/") else f"models/{model}"
     url = f"{GEMINI_API_BASE}/{model_path}:generateContent"
     _assert_gemini_host(url)
     body = {
-        "contents": [{"role": "user", "parts": [{"text": f"{style}\n\n{text}"}]}],
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
@@ -198,16 +227,13 @@ def gemini_tts(
     if not inline:
         raise RuntimeError(f"No inline audio in response: {json.dumps(payload)[:400]}")
     mime = str(inline.get("mimeType", ""))
-    rate_match = re.search(r"rate=(\d+)", mime)
-    sr = int(rate_match.group(1)) if rate_match else 24000
-    pcm = np.frombuffer(base64.b64decode(inline["data"]), dtype="<i2").astype(np.float32) / 32768.0
+    pcm, sr = decode_inline_audio(str(inline["data"]), mime)
     meta = {
         "mime": mime,
         "sample_rate": sr,
         "seconds": round(pcm.size / sr, 3),
         "latency_sec": round(elapsed, 2),
         "finish_reason": (payload.get("candidates") or [{}])[0].get("finishReason"),
-        "usage": payload.get("usageMetadata"),
     }
     return pcm, sr, meta
 
@@ -230,11 +256,27 @@ def transcribe(path: Path) -> str:
     return " ".join(seg.text.strip() for seg in segments).strip()
 
 
+def _norm_words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", text.lower())
+
+
+def leading_extra_words(heard: str, script: str) -> int:
+    """Count whisper words spoken BEFORE the script's first 3 words appear (style-leak detector)."""
+    heard_w = _norm_words(heard)
+    anchor = _norm_words(script)[:3]
+    for i in range(max(len(heard_w) - 2, 0)):
+        if heard_w[i : i + 3] == anchor:
+            return i
+    return len(heard_w)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="TrapBlock remote voice & pronunciation lab.")
     parser.add_argument("--out-dir", type=Path, default=Path("out/voice_lab"))
     parser.add_argument("--models-dir", type=Path, default=Path("models/kokoro"))
-    parser.add_argument("--voices", type=str, default="Charon,Algenib,Sadaltager,Orus")
+    parser.add_argument("--voices", type=str, default="Charon,Sadaltager")
+    parser.add_argument("--formats", type=str, default="colon,say,transcript")
+    parser.add_argument("--gemini-model", type=str, default="models/gemini-3.8-flash-tts")
     args = parser.parse_args(argv)
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -244,50 +286,43 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{row['text']!r:44} -> {row.get('phonemes') or row.get('error')}")
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    gemini: dict[str, Any] = {"available": False}
+    gemini: dict[str, Any] = {"available": False, "model": args.gemini_model}
     if not api_key:
         gemini["error"] = "GEMINI_API_KEY not configured"
     else:
-        try:
-            models = list_tts_models(api_key)
-            gemini["tts_models"] = models
-            print("=== GEMINI TTS MODELS ===")
-            for m in models:
-                print(f"{m['name']}  methods={m['methods']}")
-            usable = [m["name"] for m in models if "generateContent" in m["methods"]]
-            usable.sort(key=lambda n: (0 if "flash" in n else 1, 0 if "preview" not in n else 1, n))
-            gemini["chosen_model"] = usable[0] if usable else None
-            samples: list[dict[str, Any]] = []
-            if usable:
-                for idx, voice in enumerate([v.strip() for v in args.voices.split(",") if v.strip()]):
-                    text = TTS_SAMPLE_LONG if idx == 0 else TTS_SAMPLE_SHORT
-                    try:
-                        pcm, sr, meta = gemini_tts(api_key, usable[0], voice, text)
-                        wav_path = args.out_dir / f"gemini_{voice.lower()}.wav"
-                        write_wav(wav_path, pcm, sr)
-                        heard = transcribe(wav_path)
-                        words = len(text.split())
-                        meta.update(
-                            {
-                                "voice": voice,
-                                "wav": wav_path.name,
-                                "script_words": words,
-                                "wpm": round(words / max(meta["seconds"], 0.1) * 60.0, 1),
-                                "whisper_heard": heard,
-                                "style_leak": bool(re.search(r"narrat|documentary narrator|word for word", heard, re.I)),
-                            }
-                        )
-                        samples.append(meta)
-                        gemini["available"] = True
-                        print(f"=== GEMINI {voice} === {json.dumps(meta)[:900]}")
-                    except Exception as exc:
-                        samples.append({"voice": voice, "error": _redact(str(exc), api_key)})
-                        print(f"GEMINI {voice} FAILED: {_redact(str(exc), api_key)}")
-                    time.sleep(22)  # respect conservative free-tier RPM
-            gemini["samples"] = samples
-        except Exception as exc:
-            gemini["error"] = _redact(str(exc), api_key)
-            print(f"GEMINI PROBE FAILED: {gemini['error']}")
+        samples: list[dict[str, Any]] = []
+        voices = [v.strip() for v in args.voices.split(",") if v.strip()]
+        formats = [f.strip() for f in args.formats.split(",") if f.strip()]
+        for voice in voices:
+            for fmt in formats:
+                text = TTS_SAMPLE_LONG if (voice == voices[0] and fmt == "transcript") else TTS_SAMPLE_SHORT
+                try:
+                    pcm, sr, meta = gemini_tts(api_key, args.gemini_model, voice, build_prompt(fmt, text))
+                    wav_path = args.out_dir / f"gemini_{voice.lower()}_{fmt}.wav"
+                    write_wav(wav_path, pcm, sr)
+                    heard = transcribe(wav_path)
+                    words = len(text.split())
+                    extra = leading_extra_words(heard, text)
+                    meta.update(
+                        {
+                            "voice": voice,
+                            "format": fmt,
+                            "wav": wav_path.name,
+                            "script_words": words,
+                            "wpm": round(words / max(meta["seconds"], 0.1) * 60.0, 1),
+                            "leading_extra_words": extra,
+                            "style_leak": extra >= 3,
+                            "whisper_heard": heard,
+                        }
+                    )
+                    samples.append(meta)
+                    gemini["available"] = True
+                    print(f"=== GEMINI {voice}/{fmt} === {json.dumps(meta)[:700]}")
+                except Exception as exc:
+                    samples.append({"voice": voice, "format": fmt, "error": _redact(str(exc), api_key)})
+                    print(f"GEMINI {voice}/{fmt} FAILED: {_redact(str(exc), api_key)}")
+                time.sleep(12)
+        gemini["samples"] = samples
     report["gemini"] = gemini
 
     (args.out_dir / "voice_lab_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

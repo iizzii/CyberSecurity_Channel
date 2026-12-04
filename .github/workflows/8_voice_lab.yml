@@ -6,7 +6,17 @@ on:
       voices:
         description: "Comma-separated Gemini prebuilt voices to sample"
         required: false
-        default: "Charon,Algenib,Sadaltager,Orus"
+        default: "Charon,Sadaltager"
+        type: string
+      formats:
+        description: "Comma-separated prompt formats (colon,say,transcript)"
+        required: false
+        default: "colon,say,transcript"
+        type: string
+      gemini_model:
+        description: "Gemini TTS model to probe"
+        required: false
+        default: "models/gemini-3.8-flash-tts"
         type: string
 
 concurrency:
@@ -59,7 +69,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VOICES: ${{ inputs.voices }}
-        run: python -m scripts.voice_lab --out-dir out/voice_lab --voices "$VOICES"
+          FORMATS: ${{ inputs.formats }}
+          GEMINI_MODEL: ${{ inputs.gemini_model }}
+        run: python -m scripts.voice_lab --out-dir out/voice_lab --voices "$VOICES" --formats "$FORMATS" --gemini-model "$GEMINI_MODEL"
 
       - name: Upload lab report & samples
         if: always()
