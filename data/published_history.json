@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Deduplication and publishing ledger for TrapBlock episodes.",
+  "episodes": []
+}

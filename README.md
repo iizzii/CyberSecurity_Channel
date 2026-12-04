@@ -1,81 +1,42 @@
-# License-Safe 9:16 Recap Video Pipeline (GitHub Actions)
+# TrapBlock
 
-An automated, zero-local Python 3.11+ pipeline that converts legally cleared source videos (Public Domain, CC0, CC BY, CC BY-SA, owned, or licensed) into **1080x1920, 30 fps, 2:00–2:58 vertical recap Shorts/Reels** entirely inside GitHub Actions.
+> **Real scams. Exposed in 45 seconds.**
 
----
+Automated, **$0/month**, 100% GitHub Actions (`ubuntu-latest`) pipeline turning verified consumer scam, phishing, AI voice-cloning, and cyber-hack alerts into fast-cut, low-poly blocky 3D micro-movies (`9:16` Shorts/Reels) and bi-weekly `16:9` long-form compilations.
 
-## Legal Scope & Responsibilities
+> [!NOTE]
+> All former `News247` / `News246` source code and workflows have been archived verbatim under [`legacy_news247/`](legacy_news247/) with all legacy cron schedules disabled.
 
-- **You are responsible for source clearance.** Every project requires `projects/<slug>/rights.json` before any download begins (missing or invalid files exit with code `3`).
-- **Public Domain caveats:** Public domain status varies by country (e.g., US vs. EU/UK copyright terms). Verify your target distribution territories and document `pd_basis` + `pd_verified_by_human: true`.
-- **Soundtrack rights:** Source audio is stripped (`-an`) by default (`source_audio_mode: "off"`). Never enable `"ducked"` mode unless `soundtrack_rights_note` confirms separate music clearance.
-- **No copyright-evasion transforms:** No `hflip`, pitch-shifting, or hidden titles. Mandatory attribution and `"Narration generated with text-to-speech."` are appended programmatically.
-- **YouTube Unverified API Notice:** Unverified Google Cloud / YouTube Data API v3 projects may have uploads forced to `private` by YouTube regardless of `privacyStatus`. The pipeline detects and reports this honestly.
-- **GitHub Actions Terms:** Respect GitHub Actions usage limits and do not use runners for unauthorized scraping or copyrighted redistribution.
+## Architecture Overview
 
----
+- **Zero Local Execution:** All installs, linting, testing, asset synthesis, headless SwiftShader WebGL rendering, TTS, alignment, QA validation, and publishing execute exclusively on GitHub Actions `ubuntu-latest`.
+- **Strict Director JSON Contract:** The LLM never writes rendering code. It outputs a Pydantic v2 validated storyboard ([`src/director/schema.py`](src/director/schema.py) / [`src/director/director_schema.json`](src/director/director_schema.json)) referencing pre-built modular 3D sets, characters, expressions, animations, props, camera moves, and procedural CC0 SFX.
+- **Compliance First:** Every story is framed strictly as a dramatized real-world consumer warning — never personalized financial, legal, investment, or medical advice. Descriptions never include raw URLs or tracking parameters, only plain-text `Sources:` credits.
 
-## One-Time GitHub Setup (Browser Only)
+## Repository Layout
 
-1. Push or upload this repository to GitHub (private repo recommended).
-2. Go to **Settings -> Secrets and variables -> Actions -> New repository secret** and add:
-   - **Required for live LLM:** `GEMINI_API_KEY` (or `OPENAI_API_KEY`)
-   - **Optional voice:** `ELEVENLABS_API_KEY` (default `edge-tts` needs no key)
-   - **Optional R2 storage:** `R2_ENDPOINT_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_OUTPUT_BUCKET`
-   - **Optional Google Drive:** `GDRIVE_SERVICE_ACCOUNT_JSON`
-   - **Optional Telegram delivery:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
-   - **Optional YouTube upload:** `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
+```text
+config/                  # Channel identity (brand.json) & TTS pronunciation dictionary
+src/
+  ingest/                # Verified primary RSS/JSON feed fetcher & virality scorer (Phase 4)
+  director/              # Pydantic v2 Director schema + exported JSON Schema + generator
+  audio/                 # Procedural CC0 SFX/BGM generator, Kokoro TTS, captions, mixer
+  qa/                    # Automated pre-export QA gate (Phase 3)
+  publish/               # Telegram human gate, YouTube Shorts, Instagram Reels (Phases 4–5)
+renderer/three_stage/    # Modular Three.js + Playwright + FFmpeg 3D stage (Phase 2)
+assets/
+  fonts/                 # Vendored open-source OFL display + emoji/symbols fallback fonts
+  audio/                 # Deterministically synthesized CC0 SFX & loopable BGM beds
+drafts/                  # Pending Director JSON episodes awaiting Telegram approval
+published/               # Archive of published Director JSON episodes
+data/                    # Deduplication & compilation history JSON state
+fixtures/                # Deterministic test fixtures for CI smoke/full renders
+scripts/                 # CI maintenance helpers (e.g., pinned-SHA OFL font vendoring)
+tests/                   # Automated pytest suites executed on GitHub Actions
+.github/workflows/       # Active GitHub Actions pipelines (0_ci_verify.yml, etc.)
+legacy_news247/          # Archived legacy News247 codebase & disabled workflows
+```
 
----
+## Build Progress
 
-## Running the Zero-Secret Smoke Test
-
-1. Open the **Actions** tab in GitHub.
-2. Select **CI Smoke Test** -> **Run workflow**.
-3. Wait for `lint-and-unit` and `e2e-synthetic` to turn green, then download the `ci-final-short` artifact (`final_short.mp4`).
-
----
-
-## Creating `rights.json` via Browser
-
-1. Open **Actions -> Rights Check -> Run workflow**.
-2. Set `create_template: true` and run to print a ready-to-paste `rights.json` template in the workflow summary.
-3. In GitHub Web UI, click **Add file -> Create new file**, name it `projects/<your_slug>/rights.json`, paste & fill in your license details, and commit.
-4. Re-run **Rights Check** with `slug: <your_slug>` and `create_template: false` to verify it passes.
-
----
-
-## Two-Stage Browser QC (`plan_only` -> Edit -> `render_only`)
-
-1. Run **Actions -> Recap Pipeline -> Run workflow** with `mode: plan_only`.
-2. Open `projects/<slug>/02_script_manifest.json` in GitHub Web UI, click the pencil icon to edit narration/titles/windows, and commit.
-3. Re-run **Recap Pipeline** with `mode: render_only` (skips LLM calls and honors your edits).
-4. Review `projects/<slug>/04_storyboard.jpg`, Telegram preview, or the downloaded artifact (`retention-days: 2`).
-
----
-
-## Human Approval Gate & Weekly Cap
-
-- Public YouTube uploads (`youtube_public`) are **blocked and downgraded to private** unless `projects/<slug>/approval.json` has `"approved": true` AND `max_public_uploads_per_week` (default `3`) has not been reached.
-- Use `queue.json` + **Batch Queue** workflow for scheduled/queued runs.
-
----
-
-## Exit Codes
-
-| Code | Meaning |
-| :--- | :--- |
-| `2` | Invalid CLI/workflow input or insufficient disk space |
-| `3` | Rights Guard failure (missing/invalid `rights.json` or IA mismatch) |
-| `4` | No subtitles available and auto-transcribe disabled/failed |
-| `5` | Script validation failed after retries (see `debug/` artifact) |
-| `6` | Voiceover exceeds `max_duration` even after `1.18x` atempo |
-| `7` | QA Gate failure (resolution, sync, black/silence, or audio leak) |
-| `8` | Time budget exhausted (resume with `render_only`) |
-| `9` | All requested publish targets failed |
-
----
-
-## Running Elsewhere
-
-See [docs/run_elsewhere.md](docs/run_elsewhere.md) and [docker/Dockerfile](docker/Dockerfile) to run on Oracle Cloud Free Tier, a VPS, or Docker.
+See [`PROGRESS.md`](PROGRESS.md) for current phase status and GitHub Actions verification runs.

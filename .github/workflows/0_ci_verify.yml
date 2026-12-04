@@ -1,0 +1,174 @@
+name: 0 - CI Verify (TrapBlock)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      vendor_assets:
+        description: "Fetch pinned-SHA OFL fonts into assets/fonts/ and sync src/director/director_schema.json, then commit to main"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ci-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  vendor-assets:
+    name: Vendor OFL Fonts & Export Schema
+    if: github.event_name == 'workflow_dispatch' && inputs.vendor_assets == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      head_sha: ${{ steps.commit.outputs.head_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Phase 1 Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Fetch pinned-SHA OFL fonts & verify magic bytes
+        run: python scripts/vendor_fonts.py --output-dir assets/fonts --fetch --verify
+
+      - name: Export canonical Pydantic v2 Director JSON Schema
+        run: python -m src.director.schema --export src/director/director_schema.json --check src/director/director_schema.json
+
+      - name: Commit vendored fonts & schema to main
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts src/director/director_schema.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(phase1): vendor pinned OFL fonts and export director_schema.json [skip ci]"
+            git push origin main
+          fi
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Phase 1 Syntax, Schema, Fonts & SFX Verify
+    needs: [vendor-assets]
+    if: always() && (needs.vendor-assets.result == 'success' || needs.vendor-assets.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.vendor-assets.outputs.head_sha || github.sha }}
+
+      - name: Verify Phase 1 directory structure & legacy archive
+        run: |
+          set -euo pipefail
+          for dir in \
+            config src/ingest src/director src/audio src/qa src/publish \
+            renderer/three_stage assets/fonts assets/audio drafts published \
+            data fixtures scripts tests .github/workflows legacy_news247/.github/workflows
+          do
+            test -d "$dir" || { echo "Missing required directory: $dir"; exit 1; }
+          done
+          test ! -f .github/workflows/daily.yml || { echo "Legacy daily.yml still active!"; exit 1; }
+          test ! -f .github/workflows/discover_stories.yml || { echo "Legacy discover_stories.yml still active!"; exit 1; }
+          echo "OK: Directory tree verified and legacy workflows archived."
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Python bytecode syntax check
+        run: python -m compileall -q src scripts tests
+
+      - name: Lint with ruff
+        run: ruff check src scripts tests
+
+      - name: Validate JSON files & Draft 2020-12 Director schema
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import jsonschema
+
+          for rel in (
+              "config/brand.json",
+              "config/pronunciation.json",
+              "data/published_history.json",
+              "data/compilations_history.json",
+              "src/director/director_schema.json",
+              "assets/fonts/MANIFEST.json",
+          ):
+              p = Path(rel)
+              assert p.is_file(), f"Missing JSON file: {rel}"
+              json.loads(p.read_text(encoding="utf-8"))
+              print(f"OK JSON: {rel}")
+
+          schema = json.loads(Path("src/director/director_schema.json").read_text(encoding="utf-8"))
+          jsonschema.Draft202012Validator.check_schema(schema)
+          print("OK Draft 2020-12 schema check passed.")
+          PY
+
+      - name: Check director_schema.json matches Pydantic v2 model
+        run: python -m src.director.schema --check src/director/director_schema.json
+
+      - name: Verify vendored OFL fonts & SHA256 hashes
+        run: python scripts/vendor_fonts.py --output-dir assets/fonts --verify
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Synthesize & verify procedural CC0 SFX/BGM bank
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Run pytest verification suite
+        run: python -m pytest -v tests/
+
+      - name: Check runner toolchain readiness (Node & FFmpeg for Phase 2)
+        run: |
+          node --version
+          npm --version
+          ffmpeg -version | head -n 2
+
+      - name: Upload Phase 1 audio bank manifest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-manifests
+          path: |
+            assets/fonts/MANIFEST.json
+            assets/audio/MANIFEST.json
+            src/director/director_schema.json
+          retention-days: 3

@@ -1,4 +1,4 @@
-# Media files — never commit
+# Generated media & render outputs — never commit episode renders
 *.mp4
 *.mkv
 *.mov
@@ -9,43 +9,57 @@
 *.m4a
 *.webm
 *.ogg
+out/
+tmp_work/
+render_out/
 
-# Working directories
-/tmp
-.env
+# Allow vendored manifests & metadata in assets/
+!assets/fonts/*.ttf
+!assets/fonts/*.otf
+!assets/fonts/*.txt
+!assets/fonts/MANIFEST.json
+!assets/fonts/.gitkeep
+!assets/audio/.gitkeep
+!assets/audio/README.md
+
+# Node / Playwright
+node_modules/
+renderer/node_modules/
+.playwright/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.hypothesis/
 *.egg-info/
 dist/
 build/
-.mypy_cache/
+.venv/
+.local_cache/
 
-# OS
+# Secrets & env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+token*.json
+
+# Model caches (always cached remotely on GitHub Actions)
+models/
+.cache/
+*.onnx
+*.bin
+
+# OS & IDE
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Downloaded fonts (cached, not committed)
-assets/fonts/*.ttf
-assets/fonts/*.otf
-!assets/fonts/.gitkeep
-
-.env
-.venv/
-.local_cache/
-*.mp4
-*.mkv
-*.mov
-*.avi
-*.wav
-*.mp3
-*.flac
-*.m4a

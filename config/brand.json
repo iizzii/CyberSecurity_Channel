@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "channel": {
+    "name": "TrapBlock",
+    "tagline": "Real scams. Exposed in 45 seconds.",
+    "handle": "@TrapBlockHQ",
+    "language": "en-US",
+    "repository": "iizzii/news247",
+    "category": "consumer_security_storytelling"
+  },
+  "colors": {
+    "background_dark": "#0B0F1A",
+    "surface_panel": "#141B2D",
+    "primary_accent": "#FFE600",
+    "secondary_accent": "#00E5FF",
+    "danger_red": "#FF2E4C",
+    "warning_amber": "#FF9F1C",
+    "safe_green": "#00E676",
+    "text_primary": "#FFFFFF",
+    "text_muted": "#A9B4CC",
+    "caption_stroke": "#000000",
+    "caption_active_primary": "#FFE600",
+    "caption_active_secondary": "#00E5FF"
+  },
+  "fonts": {
+    "display_family": "Montserrat",
+    "display_extrabold": "assets/fonts/Montserrat-ExtraBold.ttf",
+    "display_bold": "assets/fonts/Montserrat-Bold.ttf",
+    "emoji_fallback": "assets/fonts/NotoEmoji-Variable.ttf",
+    "symbols_fallback": "assets/fonts/NotoSansSymbols2-Regular.ttf"
+  },
+  "video": {
+    "shorts": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "min_duration_sec": 35.0,
+      "target_min_sec": 40.0,
+      "target_max_sec": 52.0,
+      "max_duration_sec": 58.0
+    },
+    "preview": {
+      "width": 360,
+      "height": 640,
+      "fps": 15
+    },
+    "longform": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "target_min_minutes": 8,
+      "target_max_minutes": 12,
+      "chapter_card_sec": 3.0
+    },
+    "safe_zone_9x16": {
+      "top": 220,
+      "bottom": 420,
+      "left": 60,
+      "right": 160,
+      "caption_y_min": 1280,
+      "caption_y_max": 1420
+    }
+  },
+  "audio": {
+    "tts_engine": "kokoro-onnx",
+    "voice_id": "am_michael",
+    "speech_speed": 1.1,
+    "max_shot_silence_trim_sec": 0.08,
+    "max_inter_shot_gap_sec": 0.12,
+    "max_internal_silence_sec": 0.35,
+    "sample_rate": 48000,
+    "channels": 2,
+    "target_lufs": -14.0,
+    "lufs_min": -16.0,
+    "lufs_max": -12.0,
+    "true_peak_dbtp": -1.5,
+    "music_duck_db": -20.0,
+    "music_boost_db": -14.0,
+    "record_scratch_mute_sec": 0.6
+  },
+  "llm": {
+    "provider": "google-genai",
+    "scoring_model": "gemini-3.5-flash-lite",
+    "director_model": "gemini-3.8-flash",
+    "max_validation_retries": 3,
+    "target_word_count_min": 110,
+    "target_word_count_max": 140
+  },
+  "compliance": {
+    "framing_disclaimer": "Dramatized real-world consumer security story for awareness only — not financial, legal, investment, or medical advice.",
+    "max_title_length": 58,
+    "no_urls_in_description": true,
+    "source_credit_prefix": "Sources: ",
+    "banned_strings": [
+      "http://",
+      "https://",
+      "www.",
+      "?at_medium",
+      "traffic_source=rss",
+      "News246",
+      "news246",
+      "246NewsRoom",
+      "News247",
+      "news247",
+      "247NewsRoom",
+      "#Shorts",
+      "#shorts",
+      "TODO",
+      "FIXME",
+      "placeholder",
+      "PLACEHOLDER"
+    ]
+  }
+}

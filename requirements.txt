@@ -1,48 +1,8 @@
-# Core CLI & config
-python-dotenv>=1.0.0
-typer==0.15.1
+# Phase 1 — Core schema, validation, procedural audio & CI checks
+# Additional phase dependencies (kokoro-onnx, faster-whisper, google-genai,
+# feedparser, trafilatura, YouTube/R2 SDKs) are added in Phases 3–5.
 pydantic==2.10.4
-pyyaml==6.0.2
-
-# HTTP & download
-requests==2.32.3
-gdown==5.2.0
-boto3==1.35.86
-
-# Subtitle parsing
-pysrt==1.1.2
-
-# LLM clients
-google-genai==1.14.0
-openai==1.58.1
-
-# TTS
-edge-tts==7.3.1
-
-# Transcription
-faster-whisper==1.1.0
-
-# Scene detection & vision
-scenedetect==0.6.5
-opencv-python-headless==4.10.0.84
-
-# Image processing
-pillow==11.1.0
-
-# Numerical
+jsonschema==4.23.0
 numpy==2.1.3
-
-# YouTube upload
-google-api-python-client==2.157.0
-google-auth==2.37.0
-google-auth-oauthlib==1.2.1
-
-# News RSS & article extraction
-feedparser>=6.0.11
-trafilatura>=1.12.0
-lxml_html_clean>=0.3.0
-
-# Testing
 pytest==8.3.4
-hypothesis==6.119.3
 ruff==0.8.3

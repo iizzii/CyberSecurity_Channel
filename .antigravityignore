@@ -1,9 +1,14 @@
 .git/
 .venv/
 .local_cache/
+node_modules/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.hypothesis/
+out/
+tmp_work/
+models/
 *.mp4
 *.mkv
 *.mov
@@ -12,5 +17,6 @@ __pycache__/
 *.mp3
 *.flac
 *.m4a
-projects/*/04_storyboard.jpg
-scout_reports/
+*.onnx
+legacy_news247/scout_reports/
+legacy_news247/projects/*/04_storyboard.jpg
