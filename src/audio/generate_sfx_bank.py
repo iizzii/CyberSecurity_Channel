@@ -105,8 +105,8 @@ def synth_phone_buzz() -> np.ndarray:
     for start, end in ((0.03, 0.29), (0.40, 0.68)):
         seg = (t >= start) & (t <= end)
         local = (t[seg] - start) / (end - start)
-        pulse = np.sin(math.pi * np.clip(local / 0.08, 0.0, 1.0)) * np.sin(
-            math.pi * np.clip((1.0 - local) / 0.12, 0.0, 1.0)
+        pulse = np.sin(0.5 * math.pi * np.clip(local / 0.08, 0.0, 1.0)) * np.sin(
+            0.5 * math.pi * np.clip((1.0 - local) / 0.12, 0.0, 1.0)
         )
         env[seg] = np.clip(pulse, 0.0, 1.0)
     carrier = (
