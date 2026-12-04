@@ -206,6 +206,7 @@ function parseArgs(argv) {
     statsOut: null,
     showDebugSetTag: false,
     noWatermark: false,
+    chapterLabel: null,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -260,6 +261,9 @@ function parseArgs(argv) {
         break;
       case "--no-watermark":
         opts.noWatermark = true;
+        break;
+      case "--chapter-label":
+        opts.chapterLabel = next();
         break;
       default:
         throw new Error(`Unknown CLI argument: ${arg}`);
@@ -346,6 +350,7 @@ export async function renderStoryboardVideo(opts) {
           brand,
           showWatermark: !opts.noWatermark,
           showDebugSetTag: opts.showDebugSetTag,
+          chapterLabel: opts.chapterLabel,
         },
       }
     );

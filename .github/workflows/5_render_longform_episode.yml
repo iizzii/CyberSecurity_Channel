@@ -1,0 +1,363 @@
+name: 5 - Render & Publish 16:9 Long-Form Documentary (TrapBlock)
+
+on:
+  workflow_dispatch:
+    inputs:
+      documentary_path:
+        description: "Path to LongformDocumentary JSON inside longform_drafts/"
+        required: true
+        default: "longform_drafts/2026_12_05_how_hackers_bypass_2fa_5_real_traps.json"
+        type: string
+      fps:
+        description: "Master framerate (24 = cinematic documentary & fast parallel render, 30 = high-motion)"
+        required: false
+        default: "24"
+        type: choice
+        options:
+          - "24"
+          - "30"
+      publish_youtube:
+        description: "Upload QA-verified 16:9 (>8 min) master + custom thumbnail to YouTube"
+        required: false
+        default: false
+        type: boolean
+      youtube_privacy:
+        description: "YouTube visibility if publish_youtube=true"
+        required: false
+        default: "public"
+        type: choice
+        options:
+          - public
+          - unlisted
+          - private
+      notify_telegram:
+        description: "Send final link, runtime, chapters, and QA summary to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: longform-documentary
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Validate & Plan Parallel Chapters
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      documentary_id: ${{ steps.plan.outputs.documentary_id }}
+      chapter_count: ${{ steps.plan.outputs.chapter_count }}
+      chapters_json: ${{ steps.plan.outputs.chapters_json }}
+      thumbnail_path: ${{ steps.plan.outputs.thumbnail_path }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Validate documentary JSON & emit parallel chapter matrix
+        id: plan
+        env:
+          DOC_PATH: ${{ inputs.documentary_path }}
+        run: |
+          python -m scripts.render_longform_episode plan \
+            --input "$DOC_PATH" \
+            --out out/longform_plan.json \
+            --github-output
+
+  render-chapter:
+    name: Render 16:9 Chapter ${{ matrix.chapter_index }}
+    needs: [plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        chapter_index: ${{ fromJson(needs.plan.outputs.chapters_json) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Ensure procedural CC0 SFX/BGM bank
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Install Node renderer dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Cache Kokoro ONNX int8 weights
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+
+      - name: Render 1920x1080 chapter with Kokoro TTS, 16:9 captions & QA Gate
+        env:
+          DOC_PATH: ${{ inputs.documentary_path }}
+          CH_IDX: ${{ matrix.chapter_index }}
+          FPS_VAL: ${{ inputs.fps || '24' }}
+        run: |
+          CH_PAD=$(printf "%02d" "$CH_IDX")
+          python -m scripts.render_longform_episode render-chapter \
+            --input "$DOC_PATH" \
+            --chapter-index "$CH_IDX" \
+            --output "out/chapters/chapter_${CH_PAD}.mp4" \
+            --meta-out "out/chapters/chapter_${CH_PAD}.meta.json" \
+            --work-dir "out/work_ch_${CH_PAD}" \
+            --fps "$FPS_VAL" \
+            --whisper-model base.en
+
+      - name: Upload rendered chapter artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-chapter-${{ matrix.chapter_index }}
+          path: |
+            out/chapters/chapter_*.mp4
+            out/chapters/chapter_*.meta.json
+          retention-days: 2
+
+  assemble-and-publish:
+    name: Assemble >8-Min 16:9 Master, QA Gate & Publish
+    needs: [plan, render-chapter]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies & FFmpeg
+        run: |
+          python -m pip install --upgrade pip && pip install -r requirements.txt
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Ensure procedural CC0 SFX/BGM bank
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Download all parallel chapter artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: longform-chapter-*
+          path: out/chapters
+          merge-multiple: true
+
+      - name: Assemble 16:9 master with animated chapter cards, -14 LUFS & Long-Form QA Gate
+        env:
+          DOC_PATH: ${{ inputs.documentary_path }}
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
+          FPS_VAL: ${{ inputs.fps || '24' }}
+        run: |
+          ls -lh out/chapters
+          python -m scripts.render_longform_episode assemble \
+            --input "$DOC_PATH" \
+            --chapters-dir out/chapters \
+            --work-dir out/assemble_work \
+            --output "out/${DOC_ID}_16x9_master.mp4" \
+            --metadata-out out/longform_metadata.json \
+            --qa-report-out out/longform_qa_report.json \
+            --fps "$FPS_VAL" \
+            --min-duration 485.0
+
+      - name: Upload 16:9 (>8 min) documentary & custom thumbnail to YouTube
+        if: inputs.publish_youtube == true
+        env:
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
+          THUMB_PATH: ${{ needs.plan.outputs.thumbnail_path }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          THUMB_ARGS=()
+          if [ -n "$THUMB_PATH" ] && [ -f "$THUMB_PATH" ]; then
+            THUMB_ARGS=(--thumbnail "$THUMB_PATH")
+          fi
+          python -m src.publish.youtube_upload \
+            --video "out/${DOC_ID}_16x9_master.mp4" \
+            --metadata-json out/longform_metadata.json \
+            "${THUMB_ARGS[@]}" \
+            --privacy "${{ inputs.youtube_privacy || 'public' }}" \
+            --allow-long-title \
+            --post-comment \
+            --result-out out/youtube_longform_result.json
+
+      - name: Record published documentary in data/compilations_history.json
+        if: inputs.publish_youtube == true
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          meta = json.loads(Path("out/longform_metadata.json").read_text(encoding="utf-8"))
+          yt_p = Path("out/youtube_longform_result.json")
+          yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          hist_path = Path("data/compilations_history.json")
+          hist = json.loads(hist_path.read_text(encoding="utf-8"))
+          hist.setdefault("documentaries", []).append({
+              "documentary_id": meta["documentary_id"],
+              "title": meta["title"],
+              "published_at_utc": datetime.now(tz=UTC).isoformat(),
+              "chapter_count": meta["chapter_count"],
+              "total_duration_sec": meta["total_duration_sec"],
+              "measured_lufs": meta.get("measured_lufs"),
+              "youtube_id": yt.get("video_id") if yt else None,
+              "youtube_url": yt.get("url") if yt else None,
+              "privacy_status": yt.get("privacy_status") if yt else None,
+              "thumbnail_uploaded": yt.get("thumbnail_uploaded") if yt else False,
+          })
+          hist_path.write_text(json.dumps(hist, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/compilations_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(longform): publish documentary ${{ needs.plan.outputs.documentary_id }} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Upload 16:9 long-form master & QA reports artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-doc-${{ needs.plan.outputs.documentary_id }}
+          path: |
+            out/*_16x9_master.mp4
+            out/longform_metadata.json
+            out/longform_qa_report.json
+            out/youtube_longform_result.json
+          retention-days: 30
+
+      - name: Notify Telegram with YouTube link & chapter list
+        if: inputs.notify_telegram == true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MSG="$(python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          meta = json.loads(Path("out/longform_metadata.json").read_text(encoding="utf-8"))
+          qa = json.loads(Path("out/longform_qa_report.json").read_text(encoding="utf-8"))
+          yt_p = Path("out/youtube_longform_result.json")
+          yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          dur = float(meta["total_duration_sec"])
+          mins, secs = divmod(int(round(dur)), 60)
+          lines = [
+              f"16:9 LONG-FORM DOCUMENTARY READY: {meta['title']}",
+              f"Runtime: {mins}:{secs:02d} ({dur:.1f}s) | {meta['chapter_count']} chapters | {meta.get('measured_lufs', -14.0):.2f} LUFS | QA {qa['checks_passed']}/{qa['checks_total']} PASS",
+          ]
+          if yt:
+              lines.append(
+                  f"YouTube ({yt.get('privacy_status', '')}, thumb={yt.get('thumbnail_uploaded', False)}): {yt.get('url', '')}"
+              )
+          lines.append("\nChapters:\n" + "\n".join(meta.get("chapters", [])))
+          lines.append(f"\nWorkflow Run: {os.environ['RUN_URL']}")
+          print("\n".join(lines)[:3900])
+          PY
+          )"
+          python -m src.publish.telegram_bot --message "$MSG" --skip-if-unconfigured

@@ -38,6 +38,7 @@ const state = {
   options: {
     showWatermark: true,
     showDebugSetTag: false,
+    chapterLabel: null,
   },
   roleContinuity: new Map(),
   framesRendered: 0,
@@ -226,6 +227,7 @@ async function initScene(storyboard, options = {}) {
   state.options = {
     showWatermark: options.showWatermark !== false,
     showDebugSetTag: Boolean(options.showDebugSetTag),
+    chapterLabel: options.chapterLabel ? String(options.chapterLabel) : null,
   };
   state.framesRendered = 0;
 
@@ -396,6 +398,9 @@ function renderFrame(timeSeconds) {
     storyboard: state.storyboard,
     showWatermark: state.options.showWatermark,
     showDebugSetTag: state.options.showDebugSetTag,
+    chapterLabel: state.options.chapterLabel,
+    globalTimeSec: t,
+    totalDurationSec: state.totalDurationSec,
   });
 
   state.framesRendered += 1;

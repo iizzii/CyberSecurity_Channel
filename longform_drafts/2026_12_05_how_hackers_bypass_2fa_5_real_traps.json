@@ -1,0 +1,3108 @@
+{
+  "schema_version": "1.0.0",
+  "documentary_id": "2026_12_05_how_hackers_bypass_2fa_5_real_traps",
+  "published_date": "2026-12-05",
+  "title": "How Hackers Bypass 2FA Without Your Code (5 Real Traps)",
+  "description": "You turned on Two-Factor Authentication to protect your Gmail, banking, Instagram, and crypto — so how are criminals still draining accounts past 2FA every single day?\n\nIn this TrapBlock deep dive, we break down five real-world 2FA bypass attacks documented by CISA, the FBI IC3, the FTC, and BleepingComputer — including the invisible reverse-proxy trap that hijacks your live session cookie even when you type your real code into a real login flow.\n\nDramatized real-world consumer security stories for educational awareness only.\n\nWatch through Trap #5 and the 3-Step Unhackable Vault at the end to lock down your phone number, email, and banking accounts today. Subscribe to TrapBlock for one real scam exposed every day.\n\nSources: CISA, FBI IC3, FTC Consumer Advice, BleepingComputer",
+  "pinned_comment": "Be honest: out of all 5 traps (Bank Call, SIM Swap, 2 AM Push Bomb, QR Quishing, or Session Cookie Hijack), which one would fool the most people you know?",
+  "tags": [
+    "2fa bypass",
+    "how hackers bypass 2fa",
+    "cybersecurity documentary",
+    "session cookie hijacking",
+    "sim swapping",
+    "mfa fatigue",
+    "quishing qr scam",
+    "bank impersonation scam",
+    "passkeys vs 2fa",
+    "cisa security alert",
+    "fbi ic3 report",
+    "online safety",
+    "account takeover",
+    "phishing explained",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "2fa",
+    "cisa",
+    "fbi_ic3",
+    "ftc",
+    "passkeys",
+    "sim_swap",
+    "aitm",
+    "session_cookies"
+  ],
+  "threat_level": 9,
+  "thumbnail_path": "assets/thumbnails/how_hackers_bypass_2fa_5_real_traps.jpg",
+  "speech_speed": 1.08,
+  "chapter_card_sec": 3.5,
+  "outro_sec": 5.0,
+  "sources": [
+    {
+      "name": "FBI IC3",
+      "url": "https://www.ic3.gov/AnnualReport/Reports"
+    },
+    {
+      "name": "CISA",
+      "url": "https://www.cisa.gov/resources-tools/resources/implementing-phishing-resistant-mfa"
+    },
+    {
+      "name": "FTC Consumer Advice",
+      "url": "https://consumer.ftc.gov/articles/how-avoid-scam"
+    },
+    {
+      "name": "BleepingComputer",
+      "url": "https://www.bleepingcomputer.com/news/security/fake-meta-ads-manager-apps-in-app-store-stole-facebook-accounts"
+    }
+  ],
+  "chapters": [
+    {
+      "chapter_num": 0,
+      "chapter_id": "ch00_the_2fa_illusion",
+      "chapter_title": "Why Your 6-Digit 2FA Code Won't Save You",
+      "card_kicker": "INTRO",
+      "card_subtitle": "Over $20.8 billion lost in one year — even with Two-Factor turned on.",
+      "hud_chapter_label": "INTRO · THE 2FA ILLUSION",
+      "show_title_card": false,
+      "source_name": "FBI IC3 & CISA",
+      "source_url": "https://www.ic3.gov/AnnualReport/Reports",
+      "threat_level": 9,
+      "verified_facts": [
+        "FBI IC3 recorded over $20.8 billion in cybercrime losses across more than one million complaints in its 2025 annual report.",
+        "Phishing and spoofing ranked as the most frequently reported cybercrime category by complaint volume with over 191,000 reports.",
+        "CISA formally warns that SMS codes and basic push prompts can be bypassed by modern adversary-in-the-middle and social engineering attacks."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on giant_phone_ui showing a 6-digit 2FA OTP code being intercepted in red, matching the spoken opening hook.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "You think that six-digit text code makes your accounts unhackable.",
+          "duration_sec": 2.8,
+          "set_id": "giant_phone_ui",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "2FA SECURITY CODE",
+            "body": "Your one-time verification code is 482910. Never share it.",
+            "highlight_red_text": "482910",
+            "badge_text": "2FA BYPASS ALERT"
+          },
+          "props": ["lock_icon", "red_arrow"],
+          "sfx": "bass_drop",
+          "music_mood": "tense_pulse",
+          "hud_label": "THE 2FA ILLUSION"
+        },
+        {
+          "shot_id": 2,
+          "beat": "hook",
+          "narration_text": "Every bank and tech company promised two-factor authentication would stop hackers cold.",
+          "duration_sec": 3.0,
+          "set_id": "bank_vault",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "FALSE SENSE OF SAFETY"
+        },
+        {
+          "shot_id": 3,
+          "beat": "hook",
+          "narration_text": "Yet in one year, the FBI logged over twenty billion dollars in cybercrime losses.",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "shake_impact",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "FBI IC3 ANNUAL TOLL",
+            "body": "Over $20.8 billion reported lost across more than 1,000,000 victim complaints.",
+            "highlight_red_text": "$20.8 BILLION LOST",
+            "badge_text": "OFFICIAL IC3 DATA"
+          },
+          "props": ["data_packets"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "$20.8B IN ONE YEAR"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "And phishing ranked number one with nearly two hundred thousand victim complaints.",
+          "duration_sec": 3.0,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "smug",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "TOP ATTACK VECTOR",
+            "body": "191,561 phishing and spoofing complaints filed in a single year.",
+            "highlight_red_text": "191,561 REPORTS",
+            "badge_text": "#1 CYBERCRIME"
+          },
+          "props": ["glowing_cable"],
+          "sfx": "typing_fast",
+          "music_mood": "escalation_drive",
+          "hud_label": "#1 ENTRY VECTOR"
+        },
+        {
+          "shot_id": 5,
+          "beat": "setup",
+          "narration_text": "Here is the terrifying truth people learn after their balance hits zero.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "shocked",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "whoosh",
+          "music_mood": "tense_pulse",
+          "hud_label": "WHY 2FA FAILS"
+        },
+        {
+          "shot_id": 6,
+          "beat": "setup",
+          "narration_text": "Modern hackers stopped trying to crack passwords by brute force years ago.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "evil_grin",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["data_packets"],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "NO BRUTE FORCE"
+        },
+        {
+          "shot_id": 7,
+          "beat": "setup",
+          "narration_text": "Instead, they walk straight past your 2FA shield in five documented ways.",
+          "duration_sec": 2.9,
+          "set_id": "crypto_tunnel",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "5 REAL 2FA BYPASS TRAPS",
+            "body": "Documented by CISA, FBI IC3, FTC Consumer Advice, and BleepingComputer.",
+            "highlight_red_text": "5 VERIFIED TRAPS",
+            "badge_text": "TRAPBLOCK DEEP DIVE"
+          },
+          "props": ["data_packets", "glowing_cable"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "5 REAL BYPASS TRAPS"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "Trap one uses a spoofed bank call to pull your code live.",
+          "duration_sec": 2.8,
+          "set_id": "split_screen_call",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "smug",
+              "anim": "answering_call",
+              "accessory": "hoodie"
+            },
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "panicked",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["ai_voice_box"],
+          "sfx": "phone_buzz",
+          "music_mood": "escalation_drive",
+          "hud_label": "TRAP 1: FAKE BANK CALL"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "Trap two hijacks your entire phone number straight from your mobile carrier.",
+          "duration_sec": 2.9,
+          "set_id": "cafe_wifi",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "shocked",
+              "anim": "panic_wave",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "CARRIER STATUS",
+            "body": "SIM deactivated. Phone number ported to unauthorized device.",
+            "highlight_red_text": "NO SERVICE",
+            "badge_text": "SIM SWAP"
+          },
+          "props": ["wifi_waves"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "TRAP 2: SIM SWAPPING"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "Trap three blasts your phone with forty approval alerts at two AM.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "TRAP 3: PUSH BOMBING"
+        },
+        {
+          "shot_id": 11,
+          "beat": "escalation",
+          "narration_text": "Trap four hides login traps inside ordinary QR codes stuck over signs.",
+          "duration_sec": 2.9,
+          "set_id": "atm_street",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "whoosh",
+          "music_mood": "escalation_drive",
+          "hud_label": "TRAP 4: QR QUISHING"
+        },
+        {
+          "shot_id": 12,
+          "beat": "twist_defense",
+          "narration_text": "And trap five is the scariest bypass CISA is warning about right now.",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "pointing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "HOLD UP! TRAP #5"
+        },
+        {
+          "shot_id": 13,
+          "beat": "twist_defense",
+          "narration_text": "It steals your live session cookie so attackers never need your 2FA code.",
+          "duration_sec": 3.0,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "SESSION TOKEN CAPTURED",
+            "body": "Live authentication cookie intercepted via invisible reverse proxy.",
+            "highlight_red_text": "SESSION HIJACKED",
+            "badge_text": "NO CODE NEEDED"
+          },
+          "props": ["red_arrow", "data_packets"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "COOKIE HIJACK"
+        },
+        {
+          "shot_id": 14,
+          "beat": "twist_defense",
+          "narration_text": "By the end, you will spot every single red flag in seconds.",
+          "duration_sec": 2.8,
+          "set_id": "office_hr_desk",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "SPOT EVERY RED FLAG"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "Plus, you will get the three-step vault setup that stops all five.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "PHISHING-RESISTANT MFA",
+            "body": "Cryptographic domain-bound passkeys and hardware security keys.",
+            "badge_text": "CISA GOLD STANDARD"
+          },
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "3-STEP VAULT AT END"
+        },
+        {
+          "shot_id": 16,
+          "beat": "loop_ending",
+          "narration_text": "Let us start with Trap one: the spoofed bank fraud phone call.",
+          "duration_sec": 2.8,
+          "set_id": "living_room_night",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "whoosh",
+          "music_mood": "tense_pulse",
+          "hud_label": "STARTING TRAP #1"
+        }
+      ]
+    },
+    {
+      "chapter_num": 1,
+      "chapter_id": "ch01_fake_bank_otp_call",
+      "chapter_title": "The Fake Bank Fraud Call (Live OTP Relay)",
+      "card_kicker": "TRAP #01",
+      "card_subtitle": "Caller ID shows your real bank — and they ask for the code just sent to your phone.",
+      "hud_chapter_label": "TRAP 01 / 05 · FAKE BANK CALL",
+      "show_title_card": true,
+      "source_name": "FTC Consumer Advice",
+      "source_url": "https://consumer.ftc.gov/articles/how-avoid-scam",
+      "threat_level": 8,
+      "verified_facts": [
+        "FTC warns scammers spoof legitimate bank phone numbers and names on Caller ID to create panic over fake unauthorized transactions.",
+        "Fraudsters trigger a real password reset or wire transfer while on the line and ask victims to read the live OTP aloud to verify identity.",
+        "Legitimate bank fraud departments will never call you out of the blue and ask you to read back a one-time passcode."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on giant_phone_ui showing an incoming spoofed bank Caller ID alert, matching the opening line.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "Friday evening, your phone rings displaying your bank's exact official name.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "caller_id",
+            "header": "INCOMING CALL",
+            "body": "National Bank Fraud Dept — Official Toll-Free Number",
+            "highlight_red_text": "SPOOFED CALLER ID",
+            "badge_text": "VERIFY CALLER"
+          },
+          "props": ["red_arrow"],
+          "sfx": "phone_buzz",
+          "music_mood": "tense_pulse",
+          "hud_label": "SPOOFED BANK CALL"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "The number on screen matches the hotline printed on your debit card.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "MATCHES REAL NUMBER"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "That is hook one: spoofing software lets scammers display any caller number.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "smug",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "caller_id",
+            "header": "VOIP SPOOF CONSOLE",
+            "body": "Masking outbound line as official bank fraud hotline.",
+            "highlight_red_text": "FAKE CALLER ID ACTIVE",
+            "badge_text": "CALLER SPOOFED"
+          },
+          "props": ["ai_voice_box"],
+          "sfx": "typing_fast",
+          "music_mood": "tense_pulse",
+          "hud_label": "VOIP SPOOFING"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "You pick up, and a calm agent greets you by full name.",
+          "duration_sec": 2.8,
+          "set_id": "split_screen_call",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "calm",
+              "anim": "answering_call",
+              "accessory": "hoodie"
+            },
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "calm",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "USES LEAKED INFO"
+        },
+        {
+          "shot_id": 5,
+          "beat": "setup",
+          "narration_text": "They bought your name, phone, and zip code from old data breaches.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "orbit_reveal",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "BREACHED DATA PROFILE",
+            "body": "Full name, phone number, email address, and billing zip code loaded.",
+            "highlight_red_text": "DATA BREACH LEAK",
+            "badge_text": "STOLEN PII"
+          },
+          "props": ["data_packets"],
+          "sfx": "pop_msg",
+          "music_mood": "tense_pulse",
+          "hud_label": "BOUGHT FROM BREACHES"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "Then they trigger panic: someone just wired four thousand eight hundred dollars!",
+          "duration_sec": 3.0,
+          "set_id": "split_screen_call",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "smug",
+              "anim": "answering_call",
+              "accessory": "hoodie"
+            },
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "shocked",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "MANUFACTURED PANIC"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "Your heart races, and you shout no — cancel that wire right now!",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "escalation_drive",
+          "hud_label": "ADRENALINE SPIKES"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "Now watch what the scammer secretly clicks on their second screen.",
+          "duration_sec": 2.8,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "phishing_url",
+            "header": "REAL BANK PORTAL",
+            "body": "Scammer clicks Forgot Password and triggers a genuine 6-digit SMS code.",
+            "highlight_red_text": "RESET TRIGGERED LIVE",
+            "badge_text": "LIVE RELAY ATTACK"
+          },
+          "props": ["glowing_cable"],
+          "sfx": "typing_fast",
+          "music_mood": "escalation_drive",
+          "hud_label": "LIVE LOGIN TRIGGERED"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "They hit your real bank login and trigger a genuine one-time passcode.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["data_packets"],
+          "sfx": "whoosh",
+          "music_mood": "escalation_drive",
+          "hud_label": "REAL BANK SENDS OTP"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "Seconds later, a completely real text from your bank chimes on screen.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "NATIONAL BANK SMS",
+            "body": "Code 739204 approves a new device and wire. NEVER share this code.",
+            "highlight_red_text": "739204",
+            "badge_text": "DO NOT READ ALOUD"
+          },
+          "props": ["red_arrow"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "GENUINE BANK SMS"
+        },
+        {
+          "shot_id": 11,
+          "beat": "escalation",
+          "narration_text": "The caller says: read me that six-digit cancellation code to block fraud!",
+          "duration_sec": 2.9,
+          "set_id": "split_screen_call",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "evil_grin",
+              "anim": "answering_call",
+              "accessory": "hoodie"
+            },
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "panicked",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "none",
+          "music_mood": "escalation_drive",
+          "hud_label": "FAKE CANCELLATION LIE"
+        },
+        {
+          "shot_id": 12,
+          "beat": "escalation",
+          "narration_text": "Because the text looks real, your guard drops and you read it aloud.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "shocked",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "CODE SPOKEN ALOUD"
+        },
+        {
+          "shot_id": 13,
+          "beat": "escalation",
+          "narration_text": "You did not cancel fraud — you just unlocked an instant wire transfer!",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "cash_flying",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "bank_balance",
+            "header": "CHECKING ACCOUNT",
+            "body": "Authorized external transfer completed via verified OTP.",
+            "amount_start": 6400.0,
+            "amount_end": 1600.0,
+            "badge_text": "FUNDS DRAINED"
+          },
+          "props": ["cash_stacks"],
+          "sfx": "cash_drain",
+          "music_mood": "escalation_drive",
+          "hud_label": "-$4,800 IN SECONDS"
+        },
+        {
+          "shot_id": 14,
+          "beat": "escalation",
+          "narration_text": "Some crews even use automated robocall bots that harvest keypad codes nonstop.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "smug",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "OTP BOT AUTOMATION",
+            "body": "Automated voice script harvesting 418902 from keypad tones.",
+            "highlight_red_text": "418902",
+            "badge_text": "OTP BOT TRAP"
+          },
+          "props": ["ai_voice_box"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "AUTOMATED OTP BOTS"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "Freeze! Let us rewind and break this trap in three seconds flat.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "RED FLAG CHECK"
+        },
+        {
+          "shot_id": 16,
+          "beat": "twist_defense",
+          "narration_text": "Rule one: a one-time passcode is only for logins YOU personally started.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "RULE OF IRON",
+            "body": "Code 739204 — Bank staff will NEVER ask you to read or type this code.",
+            "highlight_red_text": "739204",
+            "badge_text": "NEVER SHARE OTP"
+          },
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "GOLDEN OTP RULE"
+        },
+        {
+          "shot_id": 17,
+          "beat": "twist_defense",
+          "narration_text": "Rule two: real bank fraud teams never need your code to freeze cards.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "BANKS NEVER ASK OTP"
+        },
+        {
+          "shot_id": 18,
+          "beat": "twist_defense",
+          "narration_text": "Rule three: hang up fast — never trust incoming Caller ID, ever.",
+          "duration_sec": 2.8,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "HANG UP IMMEDIATELY"
+        },
+        {
+          "shot_id": 19,
+          "beat": "twist_defense",
+          "narration_text": "Open your official bank app or dial the card number yourself.",
+          "duration_sec": 2.8,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "OFFICIAL BANK APP",
+            "body": "Call back using the number printed on your physical card only.",
+            "badge_text": "VERIFIED SAFE STEP"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "CALL BACK YOURSELF"
+        },
+        {
+          "shot_id": 20,
+          "beat": "loop_ending",
+          "narration_text": "What if hackers steal your SMS codes without ever calling you?",
+          "duration_sec": 2.8,
+          "set_id": "cafe_wifi",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["wifi_waves"],
+          "sfx": "whoosh",
+          "music_mood": "tense_pulse",
+          "hud_label": "NEXT: SIM SWAPPING"
+        }
+      ]
+    },
+    {
+      "chapter_num": 2,
+      "chapter_id": "ch02_sim_swapping_hijack",
+      "chapter_title": "SIM Swapping: When Your Phone Goes Dead",
+      "card_kicker": "TRAP #02",
+      "card_subtitle": "Your signal drops to No Service — while a stranger receives every SMS code.",
+      "hud_chapter_label": "TRAP 02 / 05 · SIM SWAPPING",
+      "show_title_card": true,
+      "source_name": "FBI IC3 & FTC",
+      "source_url": "https://www.ic3.gov/AnnualReport/Reports",
+      "threat_level": 9,
+      "verified_facts": [
+        "FBI IC3 recorded nearly 1,000 SIM swap complaints annually with $17 million to $26 million in direct reported losses, excluding downstream crypto and bank thefts.",
+        "In a SIM swap attack, criminals social-engineer mobile carrier support to port a victim's phone number onto a hacker-controlled SIM or eSIM.",
+        "FTC advises setting a mobile carrier port-freeze PIN and moving sensitive accounts off SMS two-factor authentication."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on giant_phone_ui showing a sudden No Service carrier signal loss warning, matching the opening narration.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "You are grabbing coffee when your signal bars vanish and read: No Service.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "CELLULAR NETWORK LOST",
+            "body": "NO SERVICE — Your SIM card has been deactivated by carrier.",
+            "highlight_red_text": "NO SERVICE",
+            "badge_text": "CRITICAL SIGNAL DROP"
+          },
+          "props": ["wifi_waves", "red_arrow"],
+          "sfx": "glitch_zap",
+          "music_mood": "tense_pulse",
+          "hud_label": "SUDDEN NO SERVICE"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "You toggle airplane mode and blame bad reception — wasting precious minutes.",
+          "duration_sec": 2.8,
+          "set_id": "cafe_wifi",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["wifi_waves"],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "THINKING IT IS A GLITCH"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "Miles away, a criminal just finished chatting with your mobile carrier support.",
+          "duration_sec": 2.9,
+          "set_id": "split_screen_call",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "smug",
+              "anim": "answering_call",
+              "accessory": "hoodie"
+            },
+            {
+              "role": "bystander",
+              "slot": "right",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "cap"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "typing_fast",
+          "music_mood": "tense_pulse",
+          "hud_label": "CARRIER SOCIAL HACK"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "Using your leaked birthday and address, they claimed they lost their phone.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "bystander",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "cap"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "CARRIER SUPPORT TICKET",
+            "body": "Request: Activate replacement eSIM on new device for customer line.",
+            "highlight_red_text": "ESIM PORT APPROVED",
+            "badge_text": "IDENTITY IMPERSONATED"
+          },
+          "props": ["data_packets"],
+          "sfx": "pop_msg",
+          "music_mood": "tense_pulse",
+          "hud_label": "FAKE LOST PHONE STORY"
+        },
+        {
+          "shot_id": 5,
+          "beat": "escalation",
+          "narration_text": "One click later, your phone number activates on the hacker's fresh eSIM.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "sms",
+            "header": "CARRIER CONFIRMATION",
+            "body": "Welcome! Your mobile number is now active on this device.",
+            "highlight_red_text": "NUMBER HIJACKED",
+            "badge_text": "SIM SWAP COMPLETE"
+          },
+          "props": ["glowing_cable", "wifi_waves"],
+          "sfx": "bass_drop",
+          "music_mood": "escalation_drive",
+          "hud_label": "YOUR NUMBER IS THEIRS"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "Watch the domino effect that drains victims in under fifteen minutes.",
+          "duration_sec": 2.8,
+          "set_id": "crypto_tunnel",
+          "camera_move": "orbit_reveal",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "15-MINUTE TAKEOVER",
+            "body": "Step 1: Email reset. Step 2: Bank SMS code. Step 3: Crypto withdrawal.",
+            "highlight_red_text": "DOMINO CHAIN",
+            "badge_text": "FULL ACCOUNT LOSS"
+          },
+          "props": ["data_packets"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "THE DOMINO CHAIN"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "First, they hit Forgot Password on your email and request an SMS code.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "GMAIL RECOVERY SMS",
+            "body": "Your password recovery verification code is 904518.",
+            "highlight_red_text": "904518",
+            "badge_text": "SENT TO HACKER SIM"
+          },
+          "props": ["glowing_cable"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "EMAIL HIJACKED FIRST"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "Every text meant for your pocket now lights up on their desk.",
+          "duration_sec": 2.8,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "otp_alert",
+            "header": "BANK & CRYPTO CODES",
+            "body": "Bank OTP 552814 received. Exchange withdrawal code 883120 received.",
+            "highlight_red_text": "552814",
+            "badge_text": "ALL SMS INTERCEPTED"
+          },
+          "props": ["red_arrow"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "EVERY SMS INTERCEPTED"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "With your inbox and number captured, every SMS-protected bank and wallet falls.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "cash_flying",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "crypto_drain",
+            "header": "SAVINGS & CRYPTO WALLET",
+            "body": "Password reset and SMS 2FA passed. Assets liquidated.",
+            "amount_start": 18500.0,
+            "amount_end": 0.0,
+            "badge_text": "ACCOUNT WIPED"
+          },
+          "props": ["cash_stacks"],
+          "sfx": "cash_drain",
+          "music_mood": "escalation_drive",
+          "hud_label": "DRAINED IN 15 MINS"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "FBI IC3 logs nearly a thousand SIM swaps yearly — tens of millions lost.",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "static",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "FBI IC3 SIM SWAP TOLL",
+            "body": "971 to 982 annual complaints; $17M to $26M direct reported losses.",
+            "highlight_red_text": "$25.9M REPORTED",
+            "badge_text": "CONSERVATIVE FLOOR"
+          },
+          "props": ["data_packets"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "FBI IC3 WARNING"
+        },
+        {
+          "shot_id": 11,
+          "beat": "escalation",
+          "narration_text": "Analysts warn real losses run far higher once stolen crypto gets counted.",
+          "duration_sec": 2.9,
+          "set_id": "courtroom_jail",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "escalation_drive",
+          "hud_label": "HIDDEN DOWNSTREAM TOLL"
+        },
+        {
+          "shot_id": 12,
+          "beat": "escalation",
+          "narration_text": "You clicked zero links and downloaded nothing — yet SMS 2FA collapsed completely.",
+          "duration_sec": 2.9,
+          "set_id": "cafe_wifi",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "ZERO CLICKS NEEDED"
+        },
+        {
+          "shot_id": 13,
+          "beat": "twist_defense",
+          "narration_text": "Hold up! You can block SIM swappers permanently in under ten minutes.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "STOP SIM SWAPS NOW"
+        },
+        {
+          "shot_id": 14,
+          "beat": "twist_defense",
+          "narration_text": "First, open your carrier app and turn on Number Lock or Port Freeze.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "CARRIER SECURITY SETTINGS",
+            "body": "Number Transfer Lock: ENABLED. Custom Account PIN required for SIM changes.",
+            "badge_text": "PORT FREEZE ACTIVE"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "ENABLE NUMBER LOCK"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "Add a unique carrier PIN — never your birthday, zip, or reused code.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "typing_fast",
+          "music_mood": "defense_resolve",
+          "hud_label": "UNIQUE CARRIER PIN"
+        },
+        {
+          "shot_id": 16,
+          "beat": "twist_defense",
+          "narration_text": "Second, remove SMS text codes from your email, banking, and crypto accounts.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "right",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "UPGRADE 2FA METHOD",
+            "body": "Switch from SMS texts to an authenticator app or hardware passkey.",
+            "badge_text": "DITCH SMS 2FA"
+          },
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "MOVE OFF SMS CODES"
+        },
+        {
+          "shot_id": 17,
+          "beat": "twist_defense",
+          "narration_text": "An authenticator app creates codes offline — stealing your SIM cannot touch it.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "AUTHENTICATOR APP",
+            "body": "Time-based local TOTP codes stay locked on your device, off the cell network.",
+            "badge_text": "SIM-SWAP IMMUNE"
+          },
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "DEVICE-BOUND CODES"
+        },
+        {
+          "shot_id": 18,
+          "beat": "twist_defense",
+          "narration_text": "If signal ever drops suddenly, call your carrier from another phone immediately.",
+          "duration_sec": 2.9,
+          "set_id": "cafe_wifi",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "left",
+              "face": "suspicious",
+              "anim": "answering_call",
+              "accessory": "glasses"
+            },
+            {
+              "role": "bystander",
+              "slot": "right",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "cap"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "phone_buzz",
+          "music_mood": "defense_resolve",
+          "hud_label": "ACT WITHIN MINUTES"
+        },
+        {
+          "shot_id": 19,
+          "beat": "twist_defense",
+          "narration_text": "Freezing the line within minutes can save your email and entire savings.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "FREEZE FAST"
+        },
+        {
+          "shot_id": 20,
+          "beat": "loop_ending",
+          "narration_text": "You switched to push notifications — right into Trap three at two AM.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "whoosh",
+          "music_mood": "tense_pulse",
+          "hud_label": "NEXT: 2 AM PUSH BOMB"
+        }
+      ]
+    },
+    {
+      "chapter_num": 3,
+      "chapter_id": "ch03_mfa_fatigue_push_bomb",
+      "chapter_title": "MFA Fatigue: The 2 AM Push Notification Bomb",
+      "card_kicker": "TRAP #03",
+      "card_subtitle": "Forty login prompts in ten minutes — waiting for one exhausted tap on Approve.",
+      "hud_chapter_label": "TRAP 03 / 05 · MFA FATIGUE",
+      "show_title_card": true,
+      "source_name": "CISA Security Advisory",
+      "source_url": "https://www.cisa.gov/resources-tools/resources/implementing-phishing-resistant-mfa",
+      "threat_level": 8,
+      "verified_facts": [
+        "CISA warns attackers use stolen or reused passwords to spam victims with relentless mobile MFA push prompts late at night.",
+        "Known as MFA fatigue or push bombing, the attack relies on exhausting or confusing users until they tap Approve just to stop the alerts.",
+        "CISA recommends enforcing Number Matching on push prompts and migrating to phishing-resistant FIDO2 authenticators."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on living_room_night at 2 AM as the victim's phone buzzes nonstop, matching the spoken opening hook.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "Two fourteen AM — your phone starts vibrating nonstop like a fire alarm.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "shocked",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "phone_buzz",
+          "music_mood": "tense_pulse",
+          "hud_label": "2:14 AM ALERT FLOOD"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "You squint at the bright screen: Sign-In Approval Requested. Approve or Deny.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "APPROVE SIGN-IN?",
+            "body": "Someone is trying to sign into your account. Tap APPROVE or DENY.",
+            "highlight_red_text": "47 PENDING REQUESTS",
+            "badge_text": "MFA PUSH BOMB"
+          },
+          "props": ["red_arrow"],
+          "sfx": "pop_msg",
+          "music_mood": "tense_pulse",
+          "hud_label": "APPROVE OR DENY?"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "You tap Deny and roll over — three seconds later, buzz! Another prompt.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "phone_buzz",
+          "music_mood": "escalation_drive",
+          "hud_label": "NONSTOP BUZZING"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "Ten prompts. Twenty. Forty alerts hammering your screen while you are half asleep.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "shake_impact",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "NOTIFICATION FLOOD",
+            "body": "Request #38... #39... #40... Tap to silence repeated sign-in alerts.",
+            "highlight_red_text": "PUSH SPAM OVERLOAD",
+            "badge_text": "MFA FATIGUE ATTACK"
+          },
+          "props": ["warning_stamp"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "40 PROMPTS IN 10 MINS"
+        },
+        {
+          "shot_id": 5,
+          "beat": "escalation",
+          "narration_text": "CISA calls this MFA Fatigue — or Push Bombing — and it breaches huge companies.",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "orbit_reveal",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "CISA THREAT BRIEFING",
+            "body": "Attackers script automated login loops using leaked passwords to exhaust victims.",
+            "highlight_red_text": "MFA FATIGUE",
+            "badge_text": "REAL BREACH TACTIC"
+          },
+          "props": ["data_packets", "glowing_cable"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "CISA ADVISORY"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "The scary truth: if you get push-bombed, they ALREADY have your password!",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "CREDENTIAL STUFFING",
+            "body": "Reused password accepted. Waiting for victim to tap Approve.",
+            "highlight_red_text": "PASSWORD ALREADY STOLEN",
+            "badge_text": "STAGE 1 PASSED"
+          },
+          "props": ["glowing_cable"],
+          "sfx": "bass_drop",
+          "music_mood": "escalation_drive",
+          "hud_label": "PASSWORD COMPROMISED"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "They pulled it from an old site breach where you reused that password.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "smug",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["data_packets"],
+          "sfx": "typing_fast",
+          "music_mood": "escalation_drive",
+          "hud_label": "REUSED PASSWORD LEAK"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "An automated script re-submits your login every five seconds until you break.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "pointing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "AUTOMATED SPAM LOOP"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "Aggressive crews even message you on WhatsApp pretending to be IT support.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "whatsapp",
+            "header": "IT HELPDESK (FAKE)",
+            "body": "Hi! Our server is stuck updating your account. Please tap Approve once to stop the alerts.",
+            "highlight_red_text": "TAP APPROVE TO STOP",
+            "badge_text": "FAKE IT SUPPORT"
+          },
+          "props": ["warning_stamp"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "FAKE IT HELPDESK"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "Exhausted and desperate for sleep, the victim hits Approve just one time.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "ONE EXHAUSTED TAP"
+        },
+        {
+          "shot_id": 11,
+          "beat": "escalation",
+          "narration_text": "That tap unlocks everything — and they immediately add their own backup phone.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "INTRUDER INSIDE",
+            "body": "New attacker authenticator enrolled. Corporate files and payroll exposed.",
+            "highlight_red_text": "BACKUP DEVICE ADDED",
+            "badge_text": "ACCOUNT BREACHED"
+          },
+          "props": ["data_packets"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "ATTACKER LOCKS YOU OUT"
+        },
+        {
+          "shot_id": 12,
+          "beat": "twist_defense",
+          "narration_text": "Stop! Push bombing only works on outdated one-tap prompts — fix it fast.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "HOW TO KILL PUSH BOMBS"
+        },
+        {
+          "shot_id": 13,
+          "beat": "twist_defense",
+          "narration_text": "First, enable Number Matching in your authenticator app, just as CISA recommends.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "NUMBER MATCHING ON",
+            "body": "Type the 2-digit number shown on your own screen plus check map location.",
+            "badge_text": "BLIND TAPS BLOCKED"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "USE NUMBER MATCHING"
+        },
+        {
+          "shot_id": 14,
+          "beat": "twist_defense",
+          "narration_text": "You must type a random two-digit number displayed right on your login screen.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "ZERO BLIND APPROVALS"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "You never see the hacker's screen number — killing accidental taps instantly.",
+          "duration_sec": 2.8,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "ATTACKER BLOCKED"
+        },
+        {
+          "shot_id": 16,
+          "beat": "twist_defense",
+          "narration_text": "Second, treat any unexpected prompt like a burglar alarm: your password leaked.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "CHANGE PASSWORD FAST"
+        },
+        {
+          "shot_id": 17,
+          "beat": "twist_defense",
+          "narration_text": "Tap Deny, report fraud, and swap that password for a unique one.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "ACCOUNT LOCKED DOWN",
+            "body": "Request denied. Unique password updated. Active sessions reviewed.",
+            "badge_text": "PASSWORD ROTATED"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "DENY & ROTATE KEY"
+        },
+        {
+          "shot_id": 18,
+          "beat": "twist_defense",
+          "narration_text": "Never approve a login prompt because a random chat claims to be IT.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "VERIFY IT OUT-OF-BAND"
+        },
+        {
+          "shot_id": 19,
+          "beat": "loop_ending",
+          "narration_text": "Your calls and prompts are safe — until your camera scans one sticker.",
+          "duration_sec": 2.9,
+          "set_id": "atm_street",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "whoosh",
+          "music_mood": "tense_pulse",
+          "hud_label": "NEXT: QR QUISHING"
+        }
+      ]
+    },
+    {
+      "chapter_num": 4,
+      "chapter_id": "ch04_quishing_qr_trap",
+      "chapter_title": "Quishing: The Invisible QR Code Trap",
+      "card_kicker": "TRAP #04",
+      "card_subtitle": "A fake QR sticker or email code bypasses spam filters and pulls you onto your phone.",
+      "hud_chapter_label": "TRAP 04 / 05 · QR QUISHING",
+      "show_title_card": true,
+      "source_name": "FTC Consumer Advice",
+      "source_url": "https://consumer.ftc.gov/articles/how-avoid-scam",
+      "threat_level": 8,
+      "verified_facts": [
+        "FTC warns scammers embed malicious links inside QR codes pasted over real parking meters, menus, or sent in fake delivery and HR emails.",
+        "Email security filters often fail to inspect embedded QR images, allowing quishing attacks to slip straight into corporate and personal inboxes.",
+        "Scanning a QR code moves the victim from a protected desktop browser onto a smartphone where fake domains are harder to inspect."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on atm_street where a victim scans a pasted QR sticker on the street, matching the opening hook.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "You park downtown, spot a Scan to Pay sticker, and aim your camera.",
+          "duration_sec": 2.9,
+          "set_id": "atm_street",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "right",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": {
+            "type": "phishing_url",
+            "header": "city-park-pay-now.xyz",
+            "body": "Quick Meter Payment — Enter card or sign in to continue.",
+            "highlight_red_text": "city-park-pay-now.xyz",
+            "badge_text": "FAKE QR STICKER"
+          },
+          "props": ["red_arrow"],
+          "sfx": "pop_msg",
+          "music_mood": "tense_pulse",
+          "hud_label": "QUISHING TRAP"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "Or a work email claims your 2FA expires tonight unless you scan a QR.",
+          "duration_sec": 3.0,
+          "set_id": "office_hr_desk",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "HR SECURITY NOTICE (FAKE)",
+            "body": "Your 2FA token expires in 2 hours. Scan QR code below to re-enroll.",
+            "highlight_red_text": "SCAN QR IMMEDIATELY",
+            "badge_text": "QUISHING EMAIL"
+          },
+          "props": ["warning_stamp"],
+          "sfx": "alarm_ping",
+          "music_mood": "tense_pulse",
+          "hud_label": "FAKE HR QR EMAIL"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "Experts call this Quishing — QR phishing — and scammers love two sneaky advantages.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "smug",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["data_packets"],
+          "sfx": "typing_fast",
+          "music_mood": "tense_pulse",
+          "hud_label": "WHY HACKERS USE QRS"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "First, spam filters scan text links, while QR images slip straight through.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "static",
+          "actors": [],
+          "screen_ui": {
+            "type": "alert_report",
+            "header": "SPAM FILTER BYPASSED",
+            "body": "Zero clickable links in email body — malicious URL hidden inside QR image.",
+            "highlight_red_text": "FILTER EVADED",
+            "badge_text": "IMAGE PAYLOAD"
+          },
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "whoosh",
+          "music_mood": "escalation_drive",
+          "hud_label": "EVADES SPAM FILTERS"
+        },
+        {
+          "shot_id": 5,
+          "beat": "escalation",
+          "narration_text": "Second, scanning moves you off your protected laptop onto your personal phone.",
+          "duration_sec": 2.9,
+          "set_id": "front_door_delivery",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "escalation_drive",
+          "hud_label": "MOVES TO YOUR PHONE"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "Phone browsers hide half the address bar, making lookalike login domains look real.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "phishing_url",
+            "header": "login-microsoft-2fa-check.top",
+            "body": "Re-verify your work account and enter your 6-digit authenticator code.",
+            "highlight_red_text": "2fa-check.top",
+            "badge_text": "SPOOFED LOGIN PAGE"
+          },
+          "props": ["red_arrow"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "HIDDEN FAKE DOMAIN"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "The same scam appears on fake missed-delivery tags taped to front doors.",
+          "duration_sec": 2.9,
+          "set_id": "front_door_delivery",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "left",
+              "face": "suspicious",
+              "anim": "staring_at_phone",
+              "accessory": "glasses"
+            },
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "FAKE DELIVERY TAGS"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "Worse, criminals send live app-pairing QRs that silently link THEIR browser to your account!",
+          "duration_sec": 3.0,
+          "set_id": "hacker_den",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "whatsapp",
+            "header": "LINKED DEVICES ALERT",
+            "body": "Unauthorized remote browser paired via scanned login QR code.",
+            "highlight_red_text": "DEVICE PAIRED REMOTELY",
+            "badge_text": "SILENT HIJACK"
+          },
+          "props": ["glowing_cable"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "SILENT DEVICE PAIRING"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "Type your card or code on that spoofed page, and they grab everything.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "cash_flying",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "bank_balance",
+            "header": "CARD & ACCOUNT BREACH",
+            "body": "Payment credentials and live login harvested from spoofed QR checkout.",
+            "amount_start": 3250.0,
+            "amount_end": 410.0,
+            "badge_text": "CARD CHARGED"
+          },
+          "props": ["cash_stacks"],
+          "sfx": "cash_drain",
+          "music_mood": "escalation_drive",
+          "hud_label": "CREDENTIALS HARVESTED"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "Because you scanned it yourself, your desktop security never even saw it.",
+          "duration_sec": 2.9,
+          "set_id": "cafe_wifi",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "shocked",
+              "anim": "panic_wave",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "BYPASSED PC SECURITY"
+        },
+        {
+          "shot_id": 11,
+          "beat": "twist_defense",
+          "narration_text": "Freeze! Treat every QR code like a mystery link from a stranger.",
+          "duration_sec": 2.9,
+          "set_id": "atm_street",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "QR SAFETY RULES"
+        },
+        {
+          "shot_id": 12,
+          "beat": "twist_defense",
+          "narration_text": "First, check public signs closely — scammers slap cheap stickers over real codes.",
+          "duration_sec": 2.9,
+          "set_id": "atm_street",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "pointing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "CHECK FOR STICKERS"
+        },
+        {
+          "shot_id": 13,
+          "beat": "twist_defense",
+          "narration_text": "Second, inspect your camera's link preview and check the exact root domain.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "VERIFY DOMAIN FIRST",
+            "body": "Inspect the official domain name before tapping any camera preview.",
+            "badge_text": "READ THE REAL URL"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "INSPECT PREVIEW LINK"
+        },
+        {
+          "shot_id": 14,
+          "beat": "twist_defense",
+          "narration_text": "Third, never log into email or banking from an unexpected QR code.",
+          "duration_sec": 2.9,
+          "set_id": "office_hr_desk",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "NO EMAIL QR LOGINS"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "Type the official address yourself or launch the genuine app directly.",
+          "duration_sec": 2.8,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "typing_fast",
+          "music_mood": "defense_resolve",
+          "hud_label": "OPEN OFFICIAL APP"
+        },
+        {
+          "shot_id": 16,
+          "beat": "loop_ending",
+          "narration_text": "Now brace for Trap five — the deadliest bypass where authenticator apps fail.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "bass_drop",
+          "music_mood": "escalation_drive",
+          "hud_label": "NEXT: COOKIE HIJACK"
+        }
+      ]
+    },
+    {
+      "chapter_num": 5,
+      "chapter_id": "ch05_aitm_session_cookie_hijack",
+      "chapter_title": "The Invisible Proxy: Session Cookie Hijacking",
+      "card_kicker": "TRAP #05",
+      "card_subtitle": "You type your real password and real 2FA code — and an invisible proxy steals the key.",
+      "hud_chapter_label": "TRAP 05 / 05 · COOKIE HIJACK",
+      "show_title_card": true,
+      "source_name": "CISA & BleepingComputer",
+      "source_url": "https://www.bleepingcomputer.com/news/security/fake-meta-ads-manager-apps-in-app-store-stole-facebook-accounts",
+      "threat_level": 10,
+      "verified_facts": [
+        "CISA warns Adversary-in-the-Middle reverse proxy phishing kits relay live credentials and 2FA codes to steal authenticated session cookies.",
+        "BleepingComputer documented 19 fake Meta Ads Manager iPhone apps that opened genuine Facebook login webviews to steal c_user and xs session cookies.",
+        "Importing a stolen session cookie lets an attacker hijack an active account without ever needing the password or another 2FA code."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on server_rack_room with a glowing reverse-proxy cookie interception monitor, matching the opening hook.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "Trap five is why security agencies say old-school two-factor authentication is broken.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "AiTM REVERSE PROXY",
+            "body": "Adversary-in-the-Middle server relaying live traffic to capture session cookies.",
+            "highlight_red_text": "2FA COMPLETELY BYPASSED",
+            "badge_text": "THREAT LEVEL 10/10"
+          },
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "bass_drop",
+          "music_mood": "escalation_drive",
+          "hud_label": "THE #1 MODERN THREAT"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "It is called Adversary-in-the-Middle, or Session Cookie Hijacking — watch how it works.",
+          "duration_sec": 3.0,
+          "set_id": "hacker_den",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["glowing_cable"],
+          "sfx": "typing_fast",
+          "music_mood": "tense_pulse",
+          "hud_label": "ADVERSARY IN MIDDLE"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "Picture a session cookie like a VIP wristband inside a locked club.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "THE VIP WRISTBAND"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "Once you pass 2FA, the website hands your browser that digital wristband.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "BROWSER SESSION COOKIE",
+            "body": "Authenticated token keeps you signed in without re-entering your password or 2FA.",
+            "highlight_red_text": "LIVE AUTH TOKEN",
+            "badge_text": "DIGITAL WRISTBAND"
+          },
+          "props": ["data_packets"],
+          "sfx": "pop_msg",
+          "music_mood": "tense_pulse",
+          "hud_label": "HOW COOKIES WORK"
+        },
+        {
+          "shot_id": 5,
+          "beat": "setup",
+          "narration_text": "While wearing that wristband, the site never asks for your code again.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "tense_pulse",
+          "hud_label": "STAYS SIGNED IN"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "Now an attacker launches an automated reverse-proxy kit like EvilGinx.",
+          "duration_sec": 2.8,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "left",
+              "face": "evil_grin",
+              "anim": "typing",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "phishing_url",
+            "header": "accounts-login-verify.co",
+            "body": "Reverse proxy mirrors the real sign-in page pixel-for-pixel in real time.",
+            "highlight_red_text": "PROXY IN THE MIDDLE",
+            "badge_text": "EVILGINX STYLE KIT"
+          },
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "REVERSE PROXY KIT"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "Their server sits invisibly right between your browser and the real website.",
+          "duration_sec": 2.9,
+          "set_id": "crypto_tunnel",
+          "camera_move": "dramatic_zoom",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "TRAFFIC RELAY TUNNEL",
+            "body": "Victim -> Attacker Proxy -> Real Website -> Session Cookie Stolen.",
+            "highlight_red_text": "LIVE INTERCEPTION",
+            "badge_text": "MAN IN THE MIDDLE"
+          },
+          "props": ["glowing_cable", "data_packets"],
+          "sfx": "whoosh",
+          "music_mood": "escalation_drive",
+          "hud_label": "INVISIBLE MIDDLEMAN"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "You type your real password and authenticator code — the proxy relays both live!",
+          "duration_sec": 3.0,
+          "set_id": "cafe_wifi",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["wifi_waves"],
+          "sfx": "typing_fast",
+          "music_mood": "escalation_drive",
+          "hud_label": "EVEN APP CODES RELAYED"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "The real site approves your login and sends a live session cookie back.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "shake_impact",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "COOKIE CAPTURED!",
+            "body": "Authenticated session cookie copied straight into attacker database.",
+            "highlight_red_text": "WRISTBAND CLONED",
+            "badge_text": "2FA DEFEATED"
+          },
+          "props": ["data_packets", "red_arrow"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "SESSION COOKIE STOLEN"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "BleepingComputer even exposed nineteen fake Meta apps inside Apple's App Store!",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "app_store_listing",
+            "header": "APP STORE SEARCH",
+            "body": "Meta Ads Manager Pro — Sponsored fake clone above real app.",
+            "highlight_red_text": "19 FAKE APPS",
+            "badge_text": "BLEEPINGCOMPUTER"
+          },
+          "props": ["warning_stamp"],
+          "sfx": "pop_msg",
+          "music_mood": "escalation_drive",
+          "hud_label": "19 FAKE APP STORE APPS"
+        },
+        {
+          "shot_id": 11,
+          "beat": "escalation",
+          "narration_text": "Those fake apps opened real Facebook webviews and siphoned c_user cookies silently!",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "shake_impact",
+          "actors": [],
+          "screen_ui": {
+            "type": "cookie_hijack",
+            "header": "EMBEDDED WEBVIEW TRAP",
+            "body": "Stolen c_user and xs session tokens silently exfiltrated after 2FA.",
+            "highlight_red_text": "c_user & xs STOLEN",
+            "badge_text": "IN-APP HIJACK"
+          },
+          "props": ["red_arrow", "data_packets"],
+          "sfx": "glitch_zap",
+          "music_mood": "escalation_drive",
+          "hud_label": "WEBVIEW COOKIE THEFT"
+        },
+        {
+          "shot_id": 12,
+          "beat": "escalation",
+          "narration_text": "Hackers paste that stolen cookie into their browser and drop straight inside.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "evil_grin",
+              "anim": "smug_nod",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["glowing_cable"],
+          "sfx": "bass_drop",
+          "music_mood": "escalation_drive",
+          "hud_label": "INSTANT ACCOUNT ENTRY"
+        },
+        {
+          "shot_id": 13,
+          "beat": "escalation",
+          "narration_text": "No password prompt, no 2FA alert — even password resets can miss live cookies.",
+          "duration_sec": 3.0,
+          "set_id": "living_room_night",
+          "camera_move": "shake_impact",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "alarm_ping",
+          "music_mood": "escalation_drive",
+          "hud_label": "ZERO LOGIN ALERTS"
+        },
+        {
+          "shot_id": 14,
+          "beat": "escalation",
+          "narration_text": "Criminals hijack channels, forward emails silently, or charge stolen ads to your cards.",
+          "duration_sec": 3.0,
+          "set_id": "bank_vault",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "right",
+              "face": "evil_grin",
+              "anim": "cash_flying",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "bank_balance",
+            "header": "HIJACKED AD & BANK BILLING",
+            "body": "Unauthorized campaigns and wire transfers running under live session.",
+            "amount_start": 12000.0,
+            "amount_end": 850.0,
+            "badge_text": "SILENT DRAIN"
+          },
+          "props": ["cash_stacks"],
+          "sfx": "cash_drain",
+          "music_mood": "escalation_drive",
+          "hud_label": "SILENT TAKEOVER"
+        },
+        {
+          "shot_id": 15,
+          "beat": "twist_defense",
+          "narration_text": "Hold up! If proxies beat SMS AND authenticator apps, what stops Trap five?",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "suspicious",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "CAN ANYTHING STOP IT?"
+        },
+        {
+          "shot_id": 16,
+          "beat": "twist_defense",
+          "narration_text": "CISA's gold standard: Phishing-Resistant MFA — Passkeys and FIDO2 hardware keys.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "PASSKEY / FIDO2 SHIELD",
+            "body": "Cryptographic handshake bound strictly to the exact genuine domain.",
+            "badge_text": "AiTM PROXY BLOCKED"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "PASSKEYS DEFEAT AiTM"
+        },
+        {
+          "shot_id": 17,
+          "beat": "twist_defense",
+          "narration_text": "A passkey cryptographically checks the real domain address before signing a single byte.",
+          "duration_sec": 3.0,
+          "set_id": "crypto_tunnel",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon", "data_packets"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "DOMAIN-BOUND MATH"
+        },
+        {
+          "shot_id": 18,
+          "beat": "twist_defense",
+          "narration_text": "Land on a fake reverse-proxy domain, and your passkey simply refuses to fire!",
+          "duration_sec": 3.0,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "PROXY REJECTED",
+            "body": "Domain mismatch detected by WebAuthn. Zero credentials or cookies leaked.",
+            "badge_text": "ATTACK DEAD ON ARRIVAL"
+          },
+          "props": ["lock_icon"],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "ZERO COOKIES LEAKED"
+        },
+        {
+          "shot_id": 19,
+          "beat": "twist_defense",
+          "narration_text": "And always check the official app publisher before signing into any mobile app.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "VERIFY APP PUBLISHER",
+            "body": "Confirm the genuine developer name and revoke unknown active sessions.",
+            "badge_text": "CHECK SELLER NAME"
+          },
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "VERIFY APP SELLER"
+        },
+        {
+          "shot_id": 20,
+          "beat": "loop_ending",
+          "narration_text": "Now let us combine everything into your ten-minute Unhackable Vault checklist.",
+          "duration_sec": 2.8,
+          "set_id": "bank_vault",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "FINAL DEFENSE VAULT"
+        }
+      ]
+    },
+    {
+      "chapter_num": 6,
+      "chapter_id": "ch06_unhackable_3step_vault",
+      "chapter_title": "The 3-Step Defense Vault (Beat All 5 Traps)",
+      "card_kicker": "FINAL PLAYBOOK",
+      "card_subtitle": "Ten minutes today locks down your email, bank, phone number, and social accounts.",
+      "hud_chapter_label": "FINAL · 3-STEP DEFENSE VAULT",
+      "show_title_card": true,
+      "source_name": "CISA & FTC Consumer Advice",
+      "source_url": "https://www.cisa.gov/resources-tools/resources/implementing-phishing-resistant-mfa",
+      "threat_level": 2,
+      "verified_facts": [
+        "CISA classifies FIDO2 hardware keys and platform passkeys as phishing-resistant MFA capable of blocking adversary-in-the-middle proxies.",
+        "FTC advises locking cellular carrier accounts with a PIN or port-freeze and never reading verification codes to incoming callers.",
+        "Revoking active sessions and checking unfamiliar logged-in devices cuts off stolen session cookies after a suspected breach."
+      ],
+      "hook_visual_match_check": "Shot 1 opens on bank_vault with a glowing green CISA-verified 3-step vault screen, matching the opening narration.",
+      "shots": [
+        {
+          "shot_id": 1,
+          "beat": "hook",
+          "narration_text": "You do not need to be a security engineer to stop all five traps.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "THE 3-STEP DEFENSE VAULT",
+            "body": "1. Passkeys & FIDO2. 2. Carrier Port Freeze. 3. Session & Rule Audit.",
+            "badge_text": "10-MINUTE LOCKDOWN"
+          },
+          "props": ["lock_icon"],
+          "sfx": "bass_drop",
+          "music_mood": "defense_resolve",
+          "hud_label": "3-STEP VAULT PLAN"
+        },
+        {
+          "shot_id": 2,
+          "beat": "setup",
+          "narration_text": "Follow these three steps tonight — starting with your crown-jewel primary email account.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "typing_fast",
+          "music_mood": "defense_resolve",
+          "hud_label": "PROTECT EMAIL FIRST"
+        },
+        {
+          "shot_id": 3,
+          "beat": "setup",
+          "narration_text": "Step one: turn on Passkeys on Gmail, Apple ID, Microsoft, and major banks.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "STEP 1: ENABLE PASSKEYS",
+            "body": "Use Face ID, Touch ID, Windows Hello, or a hardware YubiKey.",
+            "badge_text": "PHISHING-RESISTANT"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "STEP 1: PASSKEYS"
+        },
+        {
+          "shot_id": 4,
+          "beat": "setup",
+          "narration_text": "Passkeys use phone biometrics or a YubiKey and verify the exact real domain.",
+          "duration_sec": 2.9,
+          "set_id": "crypto_tunnel",
+          "camera_move": "orbit_reveal",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "CRYPTOGRAPHIC LOCK",
+            "body": "Blocks EvilGinx reverse proxies, QR phishing, and SIM swaps automatically.",
+            "badge_text": "FIDO2 VERIFIED"
+          },
+          "props": ["lock_icon", "data_packets"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "BLOCKS PROXIES & QRS"
+        },
+        {
+          "shot_id": 5,
+          "beat": "setup",
+          "narration_text": "Where passkeys are unavailable, switch from SMS to an authenticator app with Number Matching.",
+          "duration_sec": 3.0,
+          "set_id": "office_hr_desk",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "AUTHENTICATOR BACKUP"
+        },
+        {
+          "shot_id": 6,
+          "beat": "escalation",
+          "narration_text": "Step two: enable Number Transfer Lock and a custom PIN inside your carrier app.",
+          "duration_sec": 3.0,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "STEP 2: CARRIER LOCK",
+            "body": "Turn on Number Transfer Lock plus a strong custom carrier support PIN.",
+            "badge_text": "PORT FREEZE ON"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "STEP 2: NUMBER LOCK"
+        },
+        {
+          "shot_id": 7,
+          "beat": "escalation",
+          "narration_text": "Write backup recovery codes on paper in a safe drawer — never plain notes.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "OFFLINE BACKUP CODES"
+        },
+        {
+          "shot_id": 8,
+          "beat": "escalation",
+          "narration_text": "Step three: run a sixty-second Active Session Audit on Google, Apple, and Meta.",
+          "duration_sec": 2.9,
+          "set_id": "server_rack_room",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "right",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "STEP 3: SESSION AUDIT",
+            "body": "Open Your Devices, click Sign Out All Unknown Sessions, check forwarding rules.",
+            "badge_text": "KICK OUT COOKIE THIEVES"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "STEP 3: REVOKE SESSIONS"
+        },
+        {
+          "shot_id": 9,
+          "beat": "escalation",
+          "narration_text": "Spot an unfamiliar city or browser? Hit Sign Out All Sessions immediately.",
+          "duration_sec": 2.9,
+          "set_id": "giant_phone_ui",
+          "camera_move": "phone_close_up",
+          "actors": [],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "REVOKE ACTIVE SESSIONS",
+            "body": "Signing out all devices destroys stolen session cookies instantly.",
+            "badge_text": "COOKIES INVALIDATED"
+          },
+          "props": ["lock_icon"],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "DESTROY STOLEN COOKIES"
+        },
+        {
+          "shot_id": 10,
+          "beat": "escalation",
+          "narration_text": "Then rotate passwords with a password manager so zero passwords stay reused.",
+          "duration_sec": 2.9,
+          "set_id": "cafe_wifi",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "typing",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "typing_fast",
+          "music_mood": "defense_resolve",
+          "hud_label": "UNIQUE PASSWORDS ONLY"
+        },
+        {
+          "shot_id": 11,
+          "beat": "twist_defense",
+          "narration_text": "Finally, build one free human habit that stops ninety percent of scams cold.",
+          "duration_sec": 2.9,
+          "set_id": "bank_vault",
+          "camera_move": "freeze_frame",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "record_scratch",
+          "music_mood": "freeze_cut",
+          "hud_label": "THE 5-SECOND PAUSE"
+        },
+        {
+          "shot_id": 12,
+          "beat": "twist_defense",
+          "narration_text": "Whenever a call, QR, or two AM alert creates sudden panic — pause five seconds.",
+          "duration_sec": 3.0,
+          "set_id": "living_room_night",
+          "camera_move": "static",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "glasses"
+            }
+          ],
+          "screen_ui": null,
+          "props": [],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "URGENCY = RED FLAG"
+        },
+        {
+          "shot_id": 13,
+          "beat": "twist_defense",
+          "narration_text": "Hang up and open your official app yourself — scammers collapse without your panic.",
+          "duration_sec": 2.9,
+          "set_id": "hacker_den",
+          "camera_move": "whip_pan",
+          "actors": [
+            {
+              "role": "scammer",
+              "slot": "center",
+              "face": "panicked",
+              "anim": "panic_wave",
+              "accessory": "hoodie"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["warning_stamp"],
+          "sfx": "whoosh",
+          "music_mood": "defense_resolve",
+          "hud_label": "SCAMMER DEFEATED"
+        },
+        {
+          "shot_id": 14,
+          "beat": "twist_defense",
+          "narration_text": "Share this video with family or friends still relying on SMS text codes.",
+          "duration_sec": 2.9,
+          "set_id": "living_room_night",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "victim",
+              "slot": "left",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "glasses"
+            },
+            {
+              "role": "bystander",
+              "slot": "right",
+              "face": "calm",
+              "anim": "staring_at_phone",
+              "accessory": "cap"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "SHARE TO PROTECT"
+        },
+        {
+          "shot_id": 15,
+          "beat": "loop_ending",
+          "narration_text": "Comment which trap surprised you most, and subscribe to TrapBlock for daily scam alerts.",
+          "duration_sec": 3.0,
+          "set_id": "bank_vault",
+          "camera_move": "dramatic_zoom",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "pointing",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": {
+            "type": "safe_verified_site",
+            "header": "TRAPBLOCK SECURITY",
+            "body": "Subscribe for daily 45-second scam alerts and deep-dive breakdowns.",
+            "badge_text": "STAY ONE STEP AHEAD"
+          },
+          "props": ["lock_icon"],
+          "sfx": "pop_msg",
+          "music_mood": "defense_resolve",
+          "hud_label": "SUBSCRIBE TO TRAPBLOCK"
+        },
+        {
+          "shot_id": 16,
+          "beat": "loop_ending",
+          "narration_text": "Stay sharp, lock down your passkeys tonight, and see you in the next TrapBlock.",
+          "duration_sec": 3.0,
+          "set_id": "server_rack_room",
+          "camera_move": "orbit_reveal",
+          "actors": [
+            {
+              "role": "authority",
+              "slot": "center",
+              "face": "calm",
+              "anim": "idle",
+              "accessory": "badge"
+            }
+          ],
+          "screen_ui": null,
+          "props": ["lock_icon"],
+          "sfx": "none",
+          "music_mood": "defense_resolve",
+          "hud_label": "STAY SHARP"
+        }
+      ]
+    }
+  ]
+}

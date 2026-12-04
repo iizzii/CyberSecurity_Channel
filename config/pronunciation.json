@@ -90,7 +90,15 @@
     "UI": "U I",
     "CVV": "C V V",
     "ACH": "A C H",
-    "PII": "P I I"
+    "PII": "P I I",
+    "AiTM": "A I T M",
+    "FIDO2": "fye-doh two",
+    "FIDO": "fye-doh",
+    "eSIM": "E sim",
+    "eSIMs": "E sims",
+    "TOTP": "T O T P",
+    "iPhone": "eye phone",
+    "Gmail": "G mail"
   },
   "case_insensitive_replacements": {
     "phishing": "fishing",
@@ -138,6 +146,11 @@
     "oauth": "O auth",
     "webview": "web view",
     "webviews": "web views",
-    "infostealer": "info stealer"
+    "infostealer": "info stealer",
+    "yubikey": "you-bee-key",
+    "yubikeys": "you-bee-keys",
+    "webauthn": "web auth N",
+    "evilginx": "evil jinks",
+    "authy": "aw-thee"
   }
 }

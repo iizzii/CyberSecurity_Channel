@@ -35,6 +35,9 @@ export function renderHud(ctx, width, height, state) {
     storyboard,
     showWatermark = true,
     showDebugSetTag = false,
+    chapterLabel = null,
+    globalTimeSec = 0,
+    totalDurationSec = 0,
   } = state;
 
   ctx.clearRect(0, 0, width, height);
@@ -78,7 +81,17 @@ export function renderHud(ctx, width, height, state) {
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Compact top brand pill strictly inside y = 222..256px
+  // Sleek 16:9 documentary top progress hairline
+  if (!isPortrait && totalDurationSec > 0) {
+    const frac = clamp(globalTimeSec / totalDurationSec, 0, 1);
+    const barH = Math.max(3, Math.round(4 * scale));
+    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.fillRect(0, 0, width, barH);
+    ctx.fillStyle = secondaryAccent;
+    ctx.fillRect(0, 0, Math.round(width * frac), barH);
+  }
+
+  // Compact top brand pill strictly inside y = 222..256px (portrait) or top-left (landscape)
   if (showWatermark) {
     const pillH = 34 * scale;
     const pillW = 186 * scale;
@@ -103,6 +116,28 @@ export function renderHud(ctx, width, height, state) {
     ctx.textBaseline = "middle";
     ctx.fillText(channelName, px + 32 * scale, py + pillH / 2 + 0.5 * scale);
     ctx.restore();
+
+    // Optional 16:9 chapter badge right beside the brand pill
+    if (!isPortrait && chapterLabel) {
+      const chText = String(chapterLabel).toUpperCase().slice(0, 44);
+      ctx.save();
+      ctx.font = `700 ${Math.round(16 * scale)}px ${FONT_STACK}`;
+      const chTextW = ctx.measureText(chText).width;
+      const chW = Math.min(620 * scale, chTextW + 30 * scale);
+      const chX = px + pillW + 12 * scale;
+      ctx.fillStyle = "rgba(11, 15, 26, 0.78)";
+      drawRoundedRect(ctx, chX, py, chW, pillH, 10 * scale);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.52)";
+      ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+      ctx.stroke();
+
+      ctx.fillStyle = "#E2E8F0";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(chText, chX + 15 * scale, py + pillH / 2 + 0.5 * scale, chW - 24 * scale);
+      ctx.restore();
+    }
   }
 
   // Only show floating drain HUD card for genuine >= $10 drains on NON-giant_phone_ui shots
@@ -117,7 +152,7 @@ export function renderHud(ctx, width, height, state) {
     typeof ui.amount_end === "number" &&
     ui.amount_start >= 10;
 
-  const badgeTopY = safeTop + 46 * scale; // y = 266px on 1080x1920
+  const badgeTopY = isPortrait ? safeTop + 46 * scale : safeTop + 52 * scale; // y = 266px (9:16) or 88px (16:9)
 
   if (hasRealDrain) {
     const progress = clamp(localT / Math.max(duration, 0.01), 0, 1);

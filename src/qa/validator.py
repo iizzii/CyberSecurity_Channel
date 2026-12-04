@@ -464,6 +464,52 @@ def check_safe_zones(
     ass_path: Path | None,
 ) -> CheckResult:
     issues: list[str] = []
+    cap = json.loads(captions_json_path.read_text(encoding="utf-8"))
+    is_landscape = str(cap.get("aspect_mode") or "") == "16x9"
+    if not is_landscape and ass_path and ass_path.is_file():
+        ass_head = ass_path.read_text(encoding="utf-8")
+        mx = PLAYRES_X_RE.search(ass_head)
+        my = PLAYRES_Y_RE.search(ass_head)
+        if mx and my and int(mx.group(1)) > int(my.group(1)):
+            is_landscape = True
+
+    if is_landscape:
+        for c in cap.get("chunks", []):
+            bbox = c.get("bbox_1080", {})
+            if bbox.get("left", 0) < 80:
+                issues.append(f"Chunk {c['index']} left={bbox.get('left')} < 80px (16:9)")
+            if bbox.get("right", 1920) > 1840:
+                issues.append(f"Chunk {c['index']} right={bbox.get('right')} > 1840px (16:9)")
+            if bbox.get("top", 0) < 60:
+                issues.append(f"Chunk {c['index']} top={bbox.get('top')} < 60px (16:9)")
+            if bbox.get("bottom", 1080) > 1020:
+                issues.append(f"Chunk {c['index']} bottom={bbox.get('bottom')} > 1020px (16:9)")
+
+        if ass_path and ass_path.is_file():
+            text = ass_path.read_text(encoding="utf-8")
+            mx = PLAYRES_X_RE.search(text)
+            my = PLAYRES_Y_RE.search(text)
+            res_x = int(mx.group(1)) if mx else 1920
+            res_y = int(my.group(1)) if my else 1080
+            for m in ASS_POS_RE.finditer(text):
+                x_1920 = int(m.group(1)) * (1920.0 / res_x)
+                y_1080 = int(m.group(2)) * (1080.0 / res_y)
+                if not (80 <= x_1920 <= 1840 and 60 <= y_1080 <= 1020):
+                    issues.append(
+                        f"ASS \\pos({m.group(1)},{m.group(2)}) maps outside 16:9 safe zone ({x_1920:.0f},{y_1080:.0f})."
+                    )
+                    break
+
+        ok = len(issues) == 0
+        return CheckResult(
+            "6_safe_zone_bounds",
+            ok,
+            f"All {len(cap.get('chunks', []))} caption bounds inside 16:9 safe zone [L>=80, R<=1840, T>=60, B<=1020]"
+            if ok
+            else "; ".join(issues[:5]),
+            {"aspect_mode": "16x9", "issues": issues[:10]},
+        )
+
     safe = brand.get("video", {}).get("safe_zone_9x16", {})
     top_m = int(safe.get("top", 0))
     bottom_m = int(safe.get("bottom", 0))
@@ -474,7 +520,6 @@ def check_safe_zones(
             f"brand.json safe_zone_9x16 below platform minimums: {safe}"
         )
 
-    cap = json.loads(captions_json_path.read_text(encoding="utf-8"))
     for c in cap.get("chunks", []):
         bbox = c.get("bbox_1080", {})
         if bbox.get("left", 0) < 60:
@@ -510,6 +555,143 @@ def check_safe_zones(
         else "; ".join(issues[:5]),
         {"safe_zone_9x16": safe, "issues": issues[:10]},
     )
+
+
+def run_longform_qa_gate(
+    *,
+    video_path: Path,
+    metadata: dict[str, Any],
+    brand_path: Path = Path("config/brand.json"),
+    report_out: Path | None = None,
+    min_duration_sec: float = 485.0,
+    max_duration_sec: float = 1200.0,
+) -> dict[str, Any]:
+    """Execute pre-publish QA checks for a 16:9 (>8 min) YouTube long-form master MP4."""
+    brand = json.loads(brand_path.read_text(encoding="utf-8"))
+    audio_cfg = brand.get("audio", {})
+    results: list[CheckResult] = []
+
+    # 1. Video stream & >8 minute runtime check
+    if not video_path.is_file():
+        results.append(CheckResult("1_longform_video_stream", False, f"Missing video: {video_path}", {}))
+        probe: dict[str, Any] | None = None
+    else:
+        probe = _ffprobe(video_path)
+        rt = check_runtime(probe, min_sec=min_duration_sec, max_sec=max_duration_sec)
+        w = int(rt.metrics.get("width", 0))
+        h = int(rt.metrics.get("height", 0))
+        dim_ok = (w == 1920 and h == 1080)
+        results.append(
+            CheckResult(
+                "1_longform_video_stream",
+                rt.passed and dim_ok,
+                rt.detail if dim_ok else f"{rt.detail}; expected 1920x1080",
+                rt.metrics,
+            )
+        )
+
+    # 2. YouTube long-form metadata, timestamp chapters & banned terms
+    meta_issues: list[str] = []
+    title = str(metadata.get("title") or "").strip()
+    desc = str(metadata.get("description") or "").strip()
+    chapters = list(metadata.get("chapters") or [])
+    if not (10 <= len(title) <= 95):
+        meta_issues.append(f"Title length {len(title)} outside 10..95 chars.")
+    if find_banned_terms(title, check_shorts_tag=True):
+        meta_issues.append(f"Title contains banned terms: {find_banned_terms(title, check_shorts_tag=True)}")
+    if find_banned_terms(desc, check_shorts_tag=True):
+        meta_issues.append(f"Description contains banned terms: {find_banned_terms(desc, check_shorts_tag=True)}")
+    if "Sources:" not in desc:
+        meta_issues.append("Description missing 'Sources:' line.")
+    if "00:00" not in desc:
+        meta_issues.append("Description missing '00:00' YouTube chapter anchor.")
+    if len(chapters) < 4:
+        meta_issues.append(f"Expected >= 4 chapters, got {len(chapters)}.")
+    results.append(
+        CheckResult(
+            "2_longform_metadata_and_chapters",
+            len(meta_issues) == 0,
+            f"title={len(title)}ch, {len(chapters)} chapters, clean Sources:"
+            if not meta_issues
+            else "; ".join(meta_issues),
+            {"title_len": len(title), "chapter_count": len(chapters), "issues": meta_issues},
+        )
+    )
+
+    if probe is not None:
+        # 3. Pixel variance & motion check sampled at 1.0 fps across full video
+        frames = _sample_video_frames(video_path, sample_fps=1.0, w=320, h=180)
+        dt = 1.0
+        max_black = 0.0
+        cur_black = 0.0
+        max_frozen = 0.0
+        cur_frozen = 0.0
+        diffs: list[float] = []
+        for idx, frame in enumerate(frames):
+            arr = frame.astype(np.float32)
+            if float(arr.std()) < 10.0 or float(arr.mean()) < 7.0:
+                cur_black += dt
+                max_black = max(max_black, cur_black)
+            else:
+                cur_black = 0.0
+            if idx > 0:
+                diff = float(np.abs(arr - frames[idx - 1].astype(np.float32)).mean())
+                diffs.append(diff)
+                if diff < 0.30:
+                    cur_frozen += dt
+                    max_frozen = max(max_frozen, cur_frozen)
+                else:
+                    cur_frozen = 0.0
+        vis_issues: list[str] = []
+        if max_black > 1.0:
+            vis_issues.append(f"Black/flat run {max_black:.1f}s > 1.0s")
+        if max_frozen > 3.0:
+            vis_issues.append(f"Frozen frame run {max_frozen:.1f}s > 3.0s")
+        results.append(
+            CheckResult(
+                "3_longform_visual_motion",
+                len(vis_issues) == 0,
+                f"sampled={frames.shape[0]} frames, avg_diff={float(np.mean(diffs)) if diffs else 0.0:.2f}, max_black={max_black:.1f}s, max_frozen={max_frozen:.1f}s"
+                if not vis_issues
+                else "; ".join(vis_issues),
+                {
+                    "sampled_frames": int(frames.shape[0]),
+                    "avg_frame_diff": round(float(np.mean(diffs)) if diffs else 0.0, 2),
+                    "max_black_sec": round(max_black, 2),
+                    "max_frozen_sec": round(max_frozen, 2),
+                },
+            )
+        )
+
+        # 4. Broadcast loudness & stereo 48 kHz check
+        results.append(
+            check_audio_loudness_and_silence(
+                video_path,
+                probe,
+                narration_wav=None,
+                lufs_min=float(audio_cfg.get("lufs_min", -16.0)),
+                lufs_max=float(audio_cfg.get("lufs_max", -12.0)),
+            )
+        )
+
+    overall_passed = all(r.passed for r in results)
+    report: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "documentary_id": metadata.get("documentary_id", "unknown"),
+        "video": str(video_path),
+        "video_bytes": video_path.stat().st_size if video_path.is_file() else 0,
+        "passed": overall_passed,
+        "checks_passed": sum(1 for r in results if r.passed),
+        "checks_total": len(results),
+        "checks": [asdict(r) for r in results],
+    }
+    if report_out:
+        report_out.parent.mkdir(parents=True, exist_ok=True)
+        report_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    for r in results:
+        tag = "PASS" if r.passed else "FAIL"
+        print(f"[{tag}] {r.name}: {r.detail}")
+    return report
 
 
 def run_qa_gate(

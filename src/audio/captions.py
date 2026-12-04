@@ -238,16 +238,59 @@ def estimate_chunk_layout_1080(text: str, safe_zone: dict[str, int]) -> tuple[in
     return font_size, cx, cy, bbox
 
 
+def estimate_chunk_layout_16x9(
+    text: str,
+    *,
+    width: int = 1920,
+    height: int = 1080,
+) -> tuple[int, int, int, dict[str, int]]:
+    """Compute centered lower-third documentary subtitle layout on a 1920x1080 16:9 canvas."""
+    safe_left = 140
+    safe_right = width - 140
+    safe_w = safe_right - safe_left
+    cx = width // 2
+    cy = int(round(height * 0.865))  # ~934px on 1080p: cleanly above YouTube scrubber bar
+
+    display_upper = text.upper()
+    char_count = max(len(display_upper), 1)
+    max_allowed_w = safe_w - 80
+    base_size = 58
+    est_width = char_count * base_size * 0.62 * 1.06
+    if est_width > max_allowed_w:
+        font_size = max(36, int(math.floor(max_allowed_w / (char_count * 0.62 * 1.06))))
+    else:
+        font_size = base_size
+
+    box_w = min(max_allowed_w, int(math.ceil(char_count * font_size * 0.62 * 1.06)))
+    box_h = int(math.ceil(font_size * 1.18))
+    half_w = box_w // 2
+    half_h = box_h // 2
+
+    bbox = {
+        "left": cx - half_w,
+        "right": cx + half_w,
+        "top": cy - half_h,
+        "bottom": cy + half_h,
+    }
+    return font_size, cx, cy, bbox
+
+
 def build_kinetic_chunks(
     words: list[WordTiming],
     safe_zone: dict[str, int],
     *,
     total_duration_sec: float,
     min_gap_sec: float = MIN_CHUNK_GAP_SEC,
+    width: int = 1080,
+    height: int = 1920,
 ) -> list[CaptionChunk]:
-    """Group aligned words into punchy 1–3 word non-overlapping kinetic chunks."""
+    """Group aligned words into punchy non-overlapping chunks (1-3 words 9:16, 3-5 words 16:9)."""
     if not words:
         return []
+
+    is_landscape = width > height
+    max_words = 5 if is_landscape else MAX_WORDS_PER_CHUNK
+    max_chars = 34 if is_landscape else MAX_CHARS_PER_CHUNK
 
     raw_groups: list[list[WordTiming]] = []
     buf: list[WordTiming] = []
@@ -257,8 +300,8 @@ def build_kinetic_chunks(
         same_shot = not buf or buf[0].shot_id == wt.shot_id
         if buf and (
             not same_shot
-            or len(candidate) > MAX_WORDS_PER_CHUNK
-            or (len(cand_text) > MAX_CHARS_PER_CHUNK and len(buf) >= 1)
+            or len(candidate) > max_words
+            or (len(cand_text) > max_chars and len(buf) >= 1)
         ):
             raw_groups.append(buf)
             buf = [wt]
@@ -342,7 +385,10 @@ def build_kinetic_chunks(
         if banned:
             raise ValueError(f"Caption chunk {idx} contains banned terms: {banned} ({text!r})")
 
-        font_size, cx, cy, bbox = estimate_chunk_layout_1080(text, safe_zone)
+        if is_landscape:
+            font_size, cx, cy, bbox = estimate_chunk_layout_16x9(text, width=1920, height=1080)
+        else:
+            font_size, cx, cy, bbox = estimate_chunk_layout_1080(text, safe_zone)
         chunks.append(
             CaptionChunk(
                 index=idx,
@@ -371,8 +417,11 @@ def render_ass_text(
     font_name: str = "Montserrat",
 ) -> str:
     """Build a complete ASS subtitle document with active-word kinetic pop bounce."""
-    scale_x = width / 1080.0
-    scale_y = height / 1920.0
+    is_landscape = width > height
+    ref_w = 1920.0 if is_landscape else 1080.0
+    ref_h = 1080.0 if is_landscape else 1920.0
+    scale_x = width / ref_w
+    scale_y = height / ref_h
     scale = min(scale_x, scale_y)
 
     white_ass = _hex_to_ass_bgr("#FFFFFF")
@@ -381,12 +430,14 @@ def render_ass_text(
     black_ass = _hex_to_ass_bgr("#000000")
     shadow_ass = _hex_to_ass_bgr("#000000", alpha_hex="64")
 
-    base_font = max(16, int(round(76 * scale)))
-    outline = round(max(2.0, 7.5 * scale), 2)
-    shadow = round(max(1.0, 3.5 * scale), 2)
-    margin_l = max(16, int(round(60 * scale_x)))
-    margin_r = max(32, int(round(160 * scale_x)))
-    margin_v = max(40, int(round(420 * scale_y)))
+    base_font = max(16, int(round((58 if is_landscape else 76) * scale)))
+    outline = round(max(2.0, (5.2 if is_landscape else 7.5) * scale), 2)
+    shadow = round(max(1.0, (2.6 if is_landscape else 3.5) * scale), 2)
+    margin_l = max(16, int(round((120 if is_landscape else 60) * scale_x)))
+    margin_r = max(32, int(round((120 if is_landscape else 160) * scale_x)))
+    margin_v = max(40, int(round((90 if is_landscape else 420) * scale_y)))
+    pop_peak = 106 if is_landscape else 112
+    pop_settle = 102 if is_landscape else 104
 
     header = [
         "[Script Info]",
@@ -443,7 +494,7 @@ def render_ass_text(
                     hi_color = cyan_ass if _is_cyan_emphasis(token_obj.word) else yellow_ass
                     styled_parts.append(
                         f"{{\\c{hi_color}\\fscx100\\fscy100"
-                        f"\\t(0,75,\\fscx112\\fscy112)\\t(75,165,\\fscx104\\fscy104)}}"
+                        f"\\t(0,75,\\fscx{pop_peak}\\fscy{pop_peak})\\t(75,165,\\fscx{pop_settle}\\fscy{pop_settle})}}"
                         f"{word_txt}{{\\rKinetic\\fs{fs}\\c{white_ass}}}"
                     )
                 else:
@@ -503,6 +554,7 @@ def generate_captions(
     colors = brand.get("colors", {})
     font_name = str(brand.get("fonts", {}).get("display_family", "Montserrat"))
     out_dir.mkdir(parents=True, exist_ok=True)
+    aspect_mode = "16x9" if width > height else "9x16"
 
     if reuse_captions_json and reuse_captions_json.is_file():
         payload = json.loads(reuse_captions_json.read_text(encoding="utf-8"))
@@ -554,10 +606,17 @@ def generate_captions(
                 )
             )
 
-        chunks = build_kinetic_chunks(aligned_all, safe_zone, total_duration_sec=total_duration)
+        chunks = build_kinetic_chunks(
+            aligned_all,
+            safe_zone,
+            total_duration_sec=total_duration,
+            width=width,
+            height=height,
+        )
         payload = {
             "schema_version": "1.0.0",
             "episode_id": manifest["episode_id"],
+            "aspect_mode": aspect_mode,
             "whisper_model": whisper_model,
             "whisper_word_count": len(whisper_words),
             "aligned_word_count": len(aligned_all),

@@ -50,6 +50,7 @@ def burn_ass_captions(
     output_video: Path,
     *,
     crf: int = 20,
+    fps: int | None = None,
 ) -> None:
     """Burn kinetic ASS captions into ``raw_video`` while stream-copying master AAC audio."""
     output_video.parent.mkdir(parents=True, exist_ok=True)
@@ -57,42 +58,51 @@ def burn_ass_captions(
     fonts_esc = _escape_ffmpeg_filter_path(fonts_dir)
     vf = f"ass=filename='{ass_esc}':fontsdir='{fonts_esc}'"
 
-    proc = subprocess.run(
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(raw_video),
+        "-vf",
+        vf,
+        "-c:v",
+        "libx264",
+        "-profile:v",
+        "high",
+        "-level:v",
+        "4.1",
+        "-preset",
+        "veryfast",
+        "-crf",
+        str(crf),
+        "-pix_fmt",
+        "yuv420p",
+        "-color_range",
+        "tv",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-video_track_timescale",
+        "90000",
+    ]
+    if fps is not None:
+        cmd.extend(["-r", str(fps)])
+    cmd.extend(
         [
-            "ffmpeg",
-            "-y",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-            str(raw_video),
-            "-vf",
-            vf,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            str(crf),
-            "-pix_fmt",
-            "yuv420p",
-            "-color_range",
-            "tv",
-            "-colorspace",
-            "bt709",
-            "-color_primaries",
-            "bt709",
-            "-color_trc",
-            "bt709",
             "-c:a",
             "copy",
             "-movflags",
             "+faststart",
             str(output_video),
-        ],
-        capture_output=True,
-        text=True,
+        ]
     )
+    proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"FFmpeg ASS caption burn-in failed ({proc.returncode}):\n{proc.stderr}")
 
@@ -113,6 +123,10 @@ def render_episode(
     kokoro_models_dir: Path = Path("models/kokoro"),
     whisper_model: str = "base.en",
     reuse_audio_dir: Path | None = None,
+    speed_override: float | None = None,
+    chapter_label: str | None = None,
+    min_duration_sec: float | None = None,
+    max_duration_sec: float | None = None,
     skip_qa: bool = False,
     smoke: bool = False,
     notify_telegram_on_qa_fail: bool = False,
@@ -147,6 +161,7 @@ def render_episode(
             brand_path=brand_path,
             pronunciation_path=pronunciation_path,
             models_dir=kokoro_models_dir,
+            speed_override=speed_override,
             smoke=smoke,
         )
         mix_episode_audio(
@@ -204,10 +219,12 @@ def render_episode(
         "--stats-out",
         str(render_stats),
     ]
+    if chapter_label:
+        cmd.extend(["--chapter-label", chapter_label])
     subprocess.run(cmd, check=True)
 
     crf = 21 if out_w >= 1080 else 20
-    burn_ass_captions(raw_video, ass_path, fonts_dir, output_path, crf=crf)
+    burn_ass_captions(raw_video, ass_path, fonts_dir, output_path, crf=crf, fps=out_fps)
     print(f"OK: Burned kinetic ASS captions -> {output_path} ({output_path.stat().st_size:,} bytes)")
 
     qa_report_path = work_dir / f"qa_report_{out_w}x{out_h}.json"
@@ -215,8 +232,16 @@ def render_episode(
     if not skip_qa:
         brand_data = json.loads(brand_path.read_text(encoding="utf-8"))
         shorts_cfg = brand_data.get("video", {}).get("shorts", {})
-        min_dur = 2.0 if smoke else float(shorts_cfg.get("min_duration_sec", 35.0))
-        max_dur = 30.0 if smoke else float(shorts_cfg.get("max_duration_sec", 58.0))
+        min_dur = (
+            float(min_duration_sec)
+            if min_duration_sec is not None
+            else (2.0 if smoke else float(shorts_cfg.get("min_duration_sec", 35.0)))
+        )
+        max_dur = (
+            float(max_duration_sec)
+            if max_duration_sec is not None
+            else (30.0 if smoke else float(shorts_cfg.get("max_duration_sec", 58.0)))
+        )
         qa_report = run_qa_gate(
             video_path=output_path,
             episode_path=timed_episode,

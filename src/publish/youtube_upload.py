@@ -25,10 +25,12 @@ from src.director.schema import find_banned_terms
 
 OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token"
 YOUTUBE_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
+YOUTUBE_THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
 YOUTUBE_COMMENTS_URL = "https://www.googleapis.com/youtube/v3/commentThreads"
 ALLOWED_PRIVACY = frozenset({"public", "unlisted", "private"})
 DEFAULT_CATEGORY_ID = "28"  # Science & Technology
 CHUNK_SIZE_BYTES = 8 * 1024 * 1024  # 8 MiB (must be multiple of 256 KiB per YouTube API spec)
+MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024  # 2 MiB YouTube API hard limit
 HASHTAG_SLUG_RE = re.compile(r"[^a-z0-9]+")
 EVERGREEN_YOUTUBE_TAGS: tuple[str, ...] = (
     "TrapBlock",
@@ -131,10 +133,10 @@ def build_youtube_metadata(
         )
         if "trapblock" not in enriched_desc.lower() and len(enriched_desc) + len(cta_line) + 2 <= 4750:
             enriched_desc = f"{enriched_desc}\n\n{cta_line}"
-        topic_tags = _build_topic_hashtags(clean_tags, limit=MAX_DESCRIPTION_HASHTAGS)
-        tag_line = " ".join(topic_tags)
-        if topic_tags and "#" not in enriched_desc and len(enriched_desc) + len(tag_line) + 2 <= 4900:
-            enriched_desc = f"{enriched_desc}\n\n{tag_line}"
+    topic_tags = _build_topic_hashtags(clean_tags, limit=MAX_DESCRIPTION_HASHTAGS)
+    tag_line = " ".join(topic_tags)
+    if topic_tags and "#" not in enriched_desc and len(enriched_desc) + len(tag_line) + 2 <= 4900:
+        enriched_desc = f"{enriched_desc}\n\n{tag_line}"
 
     return {
         "snippet": {
@@ -248,6 +250,53 @@ def upload_video_resumable(
     return final_body
 
 
+def upload_thumbnail(
+    video_id: str,
+    thumbnail_path: Path,
+    *,
+    access_token: str,
+    timeout_sec: float = 60.0,
+) -> bool:
+    """Upload a custom 16:9 JPEG/PNG thumbnail via YouTube Data API v3 ``thumbnails.set``."""
+    if not thumbnail_path.is_file():
+        raise FileNotFoundError(f"Thumbnail file not found: {thumbnail_path}")
+    size = thumbnail_path.stat().st_size
+    if size <= 0 or size > MAX_THUMBNAIL_BYTES:
+        raise ValueError(
+            f"Thumbnail size must be 1..{MAX_THUMBNAIL_BYTES} bytes (got {size} bytes): {thumbnail_path}"
+        )
+    ext = thumbnail_path.suffix.lower()
+    if ext in (".jpg", ".jpeg"):
+        mime = "image/jpeg"
+    elif ext == ".png":
+        mime = "image/png"
+    else:
+        raise ValueError(f"Unsupported thumbnail extension {ext!r}; expected .jpg, .jpeg, or .png.")
+
+    _assert_google_https(YOUTUBE_THUMBNAIL_URL)
+    resp = requests.post(
+        YOUTUBE_THUMBNAIL_URL,
+        params={"videoId": video_id, "uploadType": "media"},
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": mime,
+            "Content-Length": str(size),
+        },
+        data=thumbnail_path.read_bytes(),
+        timeout=timeout_sec,
+    )
+    if resp.status_code not in (200, 201):
+        detail = redact_secrets(resp.text[:300], access_token)
+        print(
+            f"  WARN: Custom thumbnail upload returned HTTP {resp.status_code} ({detail}); "
+            "video upload succeeded — verify custom thumbnail eligibility in YouTube Studio.",
+            file=sys.stderr,
+        )
+        return False
+    print(f"OK: Uploaded custom YouTube thumbnail ({size:,} bytes, {mime}) for video id={video_id}")
+    return True
+
+
 def post_top_level_comment(
     video_id: str,
     comment_text: str,
@@ -288,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Upload TrapBlock video to YouTube Data API v3.")
     parser.add_argument("--video", type=Path, required=True, help="Path to QA-verified MP4 file.")
     parser.add_argument("--metadata-json", type=Path, required=True, help="Episode or compilation JSON.")
+    parser.add_argument("--thumbnail", type=Path, default=None, help="Optional 1280x720 JPEG/PNG custom thumbnail.")
     parser.add_argument("--privacy", choices=sorted(ALLOWED_PRIVACY), default="public")
     parser.add_argument("--category-id", type=str, default=DEFAULT_CATEGORY_ID)
     parser.add_argument("--allow-long-title", action="store_true", help="Allow titles up to 95 chars (long-form).")
@@ -305,12 +355,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     if not args.video.is_file():
         raise FileNotFoundError(f"Video file not found: {args.video}")
+    if args.thumbnail is not None and not args.thumbnail.is_file():
+        raise FileNotFoundError(f"Thumbnail file not found: {args.thumbnail}")
 
     if args.dry_run:
         result = {
             "dry_run": True,
             "video": str(args.video),
             "video_bytes": args.video.stat().st_size,
+            "thumbnail": str(args.thumbnail) if args.thumbnail else None,
             "metadata": metadata,
         }
         if args.result_out:
@@ -336,6 +389,10 @@ def main(argv: list[str] | None = None) -> int:
         else f"https://www.youtube.com/shorts/{video_id}"
     )
 
+    thumbnail_uploaded = False
+    if args.thumbnail is not None:
+        thumbnail_uploaded = upload_thumbnail(video_id, args.thumbnail, access_token=access_token)
+
     comment_id: str | None = None
     pinned = str(episode.get("pinned_comment") or "").strip()
     if args.post_comment and pinned:
@@ -348,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         "requested_privacy": args.privacy,
         "privacy_status": actual_privacy,
         "title": metadata["snippet"]["title"],
+        "thumbnail_uploaded": thumbnail_uploaded,
         "comment_id": comment_id,
     }
     if args.result_out:
@@ -356,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"OK: Uploaded YouTube video id={video_id} "
-        f"(requested={args.privacy}, actual={actual_privacy}) -> {watch_url}"
+        f"(requested={args.privacy}, actual={actual_privacy}, thumbnail={thumbnail_uploaded}) -> {watch_url}"
     )
     if args.privacy == "public" and actual_privacy != "public":
         print(
