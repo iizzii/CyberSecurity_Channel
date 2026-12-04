@@ -190,6 +190,20 @@
           "default": null,
           "title": "Amount Start"
         },
+        "badge_text": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional story-accurate status pill/footer text shown on the screen card.",
+          "title": "Badge Text"
+        },
         "body": {
           "maxLength": 280,
           "minLength": 1,
@@ -236,7 +250,11 @@
         "phishing_url",
         "caller_id",
         "otp_alert",
-        "crypto_drain"
+        "crypto_drain",
+        "safe_verified_site",
+        "app_store_listing",
+        "cookie_hijack",
+        "alert_report"
       ],
       "title": "ScreenUIType",
       "type": "string"
