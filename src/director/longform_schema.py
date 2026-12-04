@@ -19,6 +19,7 @@ import json
 import re
 import sys
 from enum import StrEnum
+from itertools import pairwise
 from pathlib import Path
 from typing import Literal
 
@@ -434,7 +435,7 @@ class LongformDocumentary(BaseModel):
         if len(set(ids)) != len(ids):
             raise ValueError("Duplicate chapter_id in documentary.")
         trap_levels = [c.threat_level for c in self.chapters if c.kind == "trap"]
-        if any(b < a for a, b in zip(trap_levels, trap_levels[1:], strict=False)):  # type: ignore[operator]
+        if any(b < a for a, b in pairwise(trap_levels)):  # type: ignore[operator]
             raise ValueError(f"Trap threat levels must escalate (non-decreasing); got {trap_levels}.")
         words = self.total_word_count()
         if not (700 <= words <= 2800):

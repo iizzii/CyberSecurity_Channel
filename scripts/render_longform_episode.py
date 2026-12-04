@@ -24,7 +24,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.director.longform_schema import LongformDocumentary, stiff_phrase_report, validate_longform_file
+from src.director.longform_schema import (
+    LongformDocumentary,
+    stiff_phrase_report,
+    validate_longform_file,
+)
 
 DEFAULT_LONGFORM_FPS = 24
 DEFAULT_MIN_LONGFORM_SEC = 485.0

@@ -11,6 +11,7 @@ import copy
 import json
 import math
 import re
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -146,7 +147,7 @@ def test_frame_exact_timeline_and_storyboards(doc: LongformDocumentary, fps: int
     segments, voice = build_timeline(doc, _fake_narrations(doc), fps)
     assert voice.shape[0] == segments[-1].end
     assert voice.shape[0] % spf == 0
-    for a, b in zip(segments, segments[1:], strict=False):
+    for a, b in pairwise(segments):
         assert a.end == b.start
     storyboards = build_storyboards(doc, segments, fps)
     assert len(storyboards) == len(doc.chapters)
@@ -173,7 +174,7 @@ def test_closed_captions_srt(doc: LongformDocumentary) -> None:
     segments, _ = build_timeline(doc, _fake_narrations(doc), 24)
     cues = caption_cues(segments)
     assert len(cues) >= doc.total_shot_count() * 0.5
-    for (s0, e0, text), (s1, _e1, _t) in zip(cues, cues[1:], strict=False):
+    for (s0, e0, text), (s1, _e1, _t) in pairwise(cues):
         assert e0 > s0 and s1 >= e0 - 1e-6
         assert len(text) <= 84
     srt = build_srt(cues)
