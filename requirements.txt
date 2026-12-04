@@ -10,3 +10,9 @@ kokoro-onnx>=0.4.9,<0.7.0
 faster-whisper==1.1.0
 huggingface-hub>=0.23.0,<1.0.0
 requests==2.32.3
+
+# Phase 4 — Verified primary feed ingestion & Gemini API SDK
+google-genai>=1.14.0,<2.0.0
+feedparser>=6.0.11,<7.0.0
+trafilatura>=1.12.0,<3.0.0
+lxml_html_clean>=0.3.0

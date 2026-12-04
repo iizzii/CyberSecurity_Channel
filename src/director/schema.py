@@ -428,7 +428,7 @@ def build_json_schema() -> dict[str, Any]:
     """Build deterministic Draft 2020-12 JSON Schema for :class:`EpisodeDirector`."""
     schema = EpisodeDirector.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    schema["$id"] = "https://github.com/iizzii/news247/blob/main/src/director/director_schema.json"
+    schema["$id"] = "https://github.com/iizzii/CyberSecurity_Channel/blob/main/src/director/director_schema.json"
     return schema
 
 

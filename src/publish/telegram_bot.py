@@ -186,12 +186,72 @@ def send_video(
     )
 
 
+def format_draft_approval_caption(
+    episode: dict[str, Any],
+    *,
+    repo_slug: str = "iizzii/CyberSecurity_Channel",
+    qa_report: dict[str, Any] | None = None,
+    mix_report: dict[str, Any] | None = None,
+    run_url: str | None = None,
+) -> str:
+    """Format a compact <= 1024-char Telegram approval caption for a draft preview video."""
+    ep_id = str(episode.get("episode_id", "unknown"))
+    title = str(episode.get("title", "Untitled"))
+    source_name = str(episode.get("source_name", "Verified Source"))
+    source_url = str(episode.get("source_url", ""))
+    shots = episode.get("shots") or []
+    hook = str(shots[0].get("narration_text", "")) if shots else ""
+    facts = [str(f).strip() for f in (episode.get("verified_facts") or [])[:3]]
+
+    stat_bits: list[str] = []
+    if mix_report:
+        stat_bits.append(f"{float(mix_report.get('duration_sec', 0)):.1f}s")
+        stat_bits.append(f"{float(mix_report.get('measured_lufs', -14)):.1f} LUFS")
+    if qa_report:
+        stat_bits.append(
+            f"QA {qa_report.get('checks_passed', 0)}/{qa_report.get('checks_total', 6)} "
+            f"{'PASS' if qa_report.get('passed') else 'FAIL'}"
+        )
+    stats_line = f"Stats: {' | '.join(stat_bits)}" if stat_bits else ""
+
+    approve_block = (
+        f"Approve: Trigger workflow 2_render_and_publish.yml with episode_id={ep_id}\n"
+        f"Edit JSON: https://github.com/{repo_slug}/blob/main/drafts/{ep_id}.json"
+    )
+    if run_url:
+        approve_block += f"\nRun: {run_url}"
+
+    header = (
+        f"DRAFT READY: {title}\n"
+        f"ID: {ep_id}\n"
+        f"Hook: \"{hook[:120]}\"\n"
+        f"Source ({source_name}): {source_url}"
+    )
+    if stats_line:
+        header += f"\n{stats_line}"
+
+    # Fit 3 verified facts cleanly without truncating the 1-step approval instruction
+    budget = MAX_CAPTION_LEN - len(header) - len(approve_block) - 24
+    per_fact = max(48, (budget // 3) - 6)
+    fact_lines = ["Facts:"]
+    for idx, fact in enumerate(facts, start=1):
+        fact_lines.append(f"{idx}. {_truncate(fact, per_fact)}")
+
+    full = f"{header}\n" + "\n".join(fact_lines) + f"\n\n{approve_block}"
+    return _truncate(full, MAX_CAPTION_LEN)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Send TrapBlock media previews or alerts to Telegram.")
     parser.add_argument("--video", type=Path, help="Path to MP4 video to send.")
     parser.add_argument("--photo", type=Path, help="Path to PNG/JPEG image to send.")
     parser.add_argument("--message", type=str, help="Plain-text message to send.")
     parser.add_argument("--caption", type=str, default="", help="Caption for --video or --photo.")
+    parser.add_argument("--draft-json", type=Path, default=None, help="Build approval caption from a draft JSON.")
+    parser.add_argument("--qa-report", type=Path, default=None, help="Optional QA report JSON for caption stats.")
+    parser.add_argument("--mix-report", type=Path, default=None, help="Optional mix report JSON for caption stats.")
+    parser.add_argument("--repo", type=str, default="iizzii/CyberSecurity_Channel")
+    parser.add_argument("--run-url", type=str, default=None)
     parser.add_argument("--width", type=int, default=None, help="Optional video width metadata.")
     parser.add_argument("--height", type=int, default=None, help="Optional video height metadata.")
     parser.add_argument("--duration", type=int, default=None, help="Optional video duration (sec).")
@@ -215,21 +275,37 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {msg}", file=sys.stderr)
         return 1
 
+    caption = args.caption
+    duration = args.duration
+    if args.draft_json:
+        ep_data = json.loads(args.draft_json.read_text(encoding="utf-8"))
+        qa_data = json.loads(args.qa_report.read_text(encoding="utf-8")) if args.qa_report and args.qa_report.is_file() else None
+        mix_data = json.loads(args.mix_report.read_text(encoding="utf-8")) if args.mix_report and args.mix_report.is_file() else None
+        if duration is None and mix_data and mix_data.get("duration_sec"):
+            duration = int(round(float(mix_data["duration_sec"])))
+        caption = format_draft_approval_caption(
+            ep_data,
+            repo_slug=args.repo,
+            qa_report=qa_data,
+            mix_report=mix_data,
+            run_url=args.run_url,
+        )
+
     if args.video:
         res = send_video(
             args.video,
-            args.caption,
+            caption,
             token=token,
             chat_id=chat_id,
             width=args.width,
             height=args.height,
-            duration=args.duration,
+            duration=duration,
         )
         msg_id = res.get("result", {}).get("message_id")
         print(f"OK: Sent Telegram video {args.video.name} (message_id={msg_id})")
 
     if args.photo:
-        res = send_photo(args.photo, args.caption, token=token, chat_id=chat_id)
+        res = send_photo(args.photo, caption, token=token, chat_id=chat_id)
         msg_id = res.get("result", {}).get("message_id")
         print(f"OK: Sent Telegram photo {args.photo.name} (message_id={msg_id})")
 

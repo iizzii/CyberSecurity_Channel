@@ -391,7 +391,7 @@
       "type": "object"
     }
   },
-  "$id": "https://github.com/iizzii/news247/blob/main/src/director/director_schema.json",
+  "$id": "https://github.com/iizzii/CyberSecurity_Channel/blob/main/src/director/director_schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Production Shorts episode storyboard (16\u201328 shots, >= 4 distinct 3D sets).",

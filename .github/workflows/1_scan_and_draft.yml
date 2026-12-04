@@ -1,0 +1,224 @@
+name: 1 - Scan Feeds & Draft Preview (TrapBlock)
+
+on:
+  schedule:
+    # Run automatically every 8 hours UTC (00:00, 08:00, 16:00 UTC)
+    - cron: "0 */8 * * *"
+  workflow_dispatch:
+    inputs:
+      topic_hint:
+        description: "Optional topic preference hint (e.g. 'delivery text', 'AI voice', 'WhatsApp', 'crypto')"
+        required: false
+        default: ""
+        type: string
+      min_score:
+        description: "Minimum virality score (1-100) required to draft an episode"
+        required: false
+        default: "40"
+        type: string
+      skip_commit:
+        description: "Dry run: do not commit drafts/<episode_id>.json back to main"
+        required: false
+        default: false
+        type: boolean
+      notify_telegram:
+        description: "Send 360p preview MP4 & approval instructions to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: scan-and-draft
+  cancel-in-progress: false
+
+jobs:
+  scan-and-draft:
+    name: Fetch Verified Feeds, Draft Director JSON & Preview Render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Fetch verified primary feeds & score with gemini-3.5-flash-lite
+        id: ingest
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m src.ingest.feeds \
+            --out out/selected_story.json \
+            --candidates-out out/scored_candidates.json \
+            --history data/published_history.json \
+            --drafts-dir drafts \
+            --published-dir published \
+            --brand config/brand.json \
+            --topic-hint "${{ inputs.topic_hint || '' }}" \
+            --min-score "${{ inputs.min_score || '40' }}" \
+            --github-output
+
+      - name: Exit cleanly when no new high-scoring consumer story is found
+        if: steps.ingest.outputs.found_story != 'true'
+        run: echo "No new eligible consumer scam/hack story found in this cycle. Nothing to draft."
+
+      - name: Generate strict Pydantic v2 Director JSON with gemini-3.8-flash
+        id: director
+        if: steps.ingest.outputs.found_story == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m src.director.generate_director \
+            --story out/selected_story.json \
+            --drafts-dir drafts \
+            --published-dir published \
+            --brand config/brand.json \
+            --pronunciation config/pronunciation.json \
+            --github-output
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        if: steps.ingest.outputs.found_story == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Ensure procedural CC0 SFX/BGM bank
+        if: steps.ingest.outputs.found_story == 'true'
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        if: steps.ingest.outputs.found_story == 'true'
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Install Node renderer dependencies
+        if: steps.ingest.outputs.found_story == 'true' && steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        if: steps.ingest.outputs.found_story == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Cache Kokoro ONNX int8 weights
+        if: steps.ingest.outputs.found_story == 'true'
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        if: steps.ingest.outputs.found_story == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        if: steps.ingest.outputs.found_story == 'true'
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+
+      - name: Render fast 360x640 @ 15fps draft preview + TTS + Whisper + -14 LUFS + QA Gate
+        if: steps.ingest.outputs.found_story == 'true'
+        env:
+          EPISODE_ID: ${{ steps.director.outputs.episode_id }}
+          DRAFT_PATH: ${{ steps.director.outputs.draft_path }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.render_episode \
+            --input "$DRAFT_PATH" \
+            --output "out/${EPISODE_ID}_preview_360p.mp4" \
+            --work-dir "out/work_${EPISODE_ID}" \
+            --mode preview \
+            --whisper-model base.en \
+            --notify-telegram-on-qa-fail
+
+      - name: Commit validated draft JSON to drafts/
+        if: steps.ingest.outputs.found_story == 'true' && inputs.skip_commit != true
+        env:
+          EPISODE_ID: ${{ steps.director.outputs.episode_id }}
+          DRAFT_PATH: ${{ steps.director.outputs.draft_path }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DRAFT_PATH"
+          if git diff --cached --quiet; then
+            echo "No draft changes to commit."
+          else
+            git commit -m "chore(draft): add ${EPISODE_ID} awaiting Telegram approval [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+            echo "OK: Committed $DRAFT_PATH to main."
+          fi
+
+      - name: Upload draft preview artifact
+        if: always() && steps.ingest.outputs.found_story == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: draft-preview-${{ steps.director.outputs.episode_id || 'failed' }}
+          path: |
+            out/*_preview_360p.mp4
+            out/selected_story.json
+            out/scored_candidates.json
+            drafts/${{ steps.director.outputs.episode_id }}.json
+            out/work_*/qa_report_*.json
+            out/work_*/audio/mix_report.json
+            out/work_*/audio/tts_manifest.json
+          retention-days: 7
+
+      - name: Send draft preview MP4 & approval instructions to Telegram
+        if: steps.ingest.outputs.found_story == 'true' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
+        env:
+          EPISODE_ID: ${{ steps.director.outputs.episode_id }}
+          DRAFT_PATH: ${{ steps.director.outputs.draft_path }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m src.publish.telegram_bot \
+            --video "out/${EPISODE_ID}_preview_360p.mp4" \
+            --draft-json "$DRAFT_PATH" \
+            --qa-report "out/work_${EPISODE_ID}/qa_report_360x640.json" \
+            --mix-report "out/work_${EPISODE_ID}/audio/mix_report.json" \
+            --repo "${{ github.repository }}" \
+            --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --width 360 \
+            --height 640 \
+            --skip-if-unconfigured
