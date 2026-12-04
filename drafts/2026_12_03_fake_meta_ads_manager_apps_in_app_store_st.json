@@ -1,0 +1,481 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_03_fake_meta_ads_manager_apps_in_app_store_st",
+  "source_url": "https://www.bleepingcomputer.com/news/security/fake-meta-ads-manager-apps-in-app-store-stole-facebook-accounts",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-03",
+  "verified_facts": [
+    "Apple removed 19 fake Meta Ads Manager apps from the App Store that stole Facebook account access.",
+    "Two malicious apps appeared as paid sponsored search results above Meta's official app for over a day.",
+    "The apps opened genuine Facebook login pages in an embedded browser to steal c_user and xs session cookies, bypassing 2FA."
+  ],
+  "title": "19 Fake Meta Apps Just Hit the App Store!",
+  "description": "Fake Meta Ads Manager apps snuck into the App Store to steal Facebook account session cookies. Always download business tools directly from official publisher sites. Sources: BleepingComputer",
+  "pinned_comment": "Should Apple be held responsible when sponsored fake apps outrank official ones?",
+  "tags": [
+    "meta",
+    "facebook",
+    "app store",
+    "security alert",
+    "fake apps",
+    "tech scam",
+    "cybersecurity"
+  ],
+  "entity_tags": [
+    "meta",
+    "facebook",
+    "app_store",
+    "apple",
+    "session_cookies"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens on set_id='giant_phone_ui' displaying an App Store listing with 19 fake Meta clones highlighted in red text, perfectly matching the spoken hook.",
+  "loop_bridge_note": "Shot 16 ends with 'because' and Shot 17 repeats the opening line 'nineteen fake Meta apps just hit the App Store' returning to the exact same giant_phone_ui framing.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Nineteen fake Meta apps just hit the App Store!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "App Store Search",
+        "body": "Meta Ads Manager Clones",
+        "highlight_red_text": "19 FAKE APPS DETECTED",
+        "badge_text": "19 CLONE APPS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "SECURITY ALERT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "You search for Meta Ads Manager today",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "VICTIM SEARCHING"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "A fake ad appears above the real one",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "App Store Search Results",
+        "body": "Ads Manager Marketing Suite",
+        "highlight_red_text": "SPONSORED FAKE RESULT",
+        "badge_text": "SPONSORED AD",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "FAKE AD RESULT"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "You tap download without double checking",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse",
+      "hud_label": "APP DOWNLOADED"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "The app launches looking totally harmless",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "HARmless TOOL"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Inside, it opens a real Facebook login screen",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "facebook.com",
+        "body": "Log into your Facebook account",
+        "highlight_red_text": "IN-APP BROWSER TRAP",
+        "badge_text": "FAKE APP CONTAINER",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "LOGIN CONTAINER"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "You type your password into their custom window",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "CREDS ENTERED"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "Even your two-factor code cannot stop this!",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "2FA BYPASSED"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "The app silently grabs your session cookies",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "orbit_reveal",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "facebook.com Storage",
+        "body": "Stolen session cookies active",
+        "highlight_red_text": "c_user, xs, datr",
+        "badge_text": "TOKEN STOLEN",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "COOKIE THEFT"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Tokens like c_user give scammers total control",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "FULL ACCESS"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "They hijack your Facebook account within hours!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "ACCOUNT TAKEOVER"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "Your card gets drained on fraudulent ad spending!",
+      "duration_sec": 2.8,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "evil_grin",
+          "anim": "cash_flying",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "Business Card Account",
+        "body": "Unauthorized Ad Campaigns",
+        "highlight_red_text": "-$4,500.00",
+        "badge_text": "AD SPEND DRAIN",
+        "amount_start": 4500.0,
+        "amount_end": 0.0
+      },
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "FUNDS STOLEN"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Look closely at the developer name!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "App Developer Info",
+        "body": "Publisher: Unknown Studio",
+        "highlight_red_text": "NOT META PLATFORMS",
+        "badge_text": "RED FLAG",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG IDENTIFIED"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Scam apps have weird publishers and zero reviews",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        },
+        {
+          "role": "authority",
+          "slot": "right",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "INSPECT PUBLISHER"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Only download tools from the real Meta website!",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "facebook.com/business",
+        "body": "Official Meta Business Tools",
+        "highlight_red_text": "VERIFIED META SITE",
+        "badge_text": "OFFICIAL SITE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "SAFE SOURCE"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "Protect your account now because",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "idle",
+          "accessory": "hoodie",
+          "color_hex": null
+        },
+        {
+          "role": "authority",
+          "slot": "right",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY PROTECTED"
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "nineteen fake Meta apps just hit the App Store",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "App Store Search",
+        "body": "Meta Ads Manager Clones",
+        "highlight_red_text": "19 FAKE APPS DETECTED",
+        "badge_text": "19 CLONE APPS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "SECURITY ALERT"
+    }
+  ]
+}
