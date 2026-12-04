@@ -17,7 +17,8 @@ from src.director.schema import (
     SmokeStoryboard,
     validate_episode_file,
 )
-from src.publish.telegram_bot import _redact, _truncate, main as telegram_main
+from src.publish.telegram_bot import _redact, _truncate
+from src.publish.telegram_bot import main as telegram_main
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STAGE_DIR = REPO_ROOT / "renderer/three_stage"
