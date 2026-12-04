@@ -12,6 +12,11 @@ on:
         required: false
         default: false
         type: boolean
+      notify_telegram:
+        description: "Send rendered smoke preview MP4 & 12-set gallery PNG to Telegram if secrets are set"
+        required: false
+        default: true
+        type: boolean
 
 concurrency:
   group: ci-verify-${{ github.ref }}
@@ -40,7 +45,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Install Phase 1 Python dependencies
+      - name: Install Python dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Fetch pinned-SHA OFL fonts & verify magic bytes
@@ -64,7 +69,7 @@ jobs:
           echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   verify:
-    name: Phase 1 Syntax, Schema, Fonts & SFX Verify
+    name: CI Verify & 3D Smoke Render (ubuntu-latest)
     needs: [vendor-assets]
     if: always() && (needs.vendor-assets.result == 'success' || needs.vendor-assets.result == 'skipped')
     runs-on: ubuntu-latest
@@ -76,7 +81,7 @@ jobs:
         with:
           ref: ${{ needs.vendor-assets.outputs.head_sha || github.sha }}
 
-      - name: Verify Phase 1 directory structure & legacy archive
+      - name: Verify directory structure & legacy archive
         run: |
           set -euo pipefail
           for dir in \
@@ -120,6 +125,8 @@ jobs:
               "data/compilations_history.json",
               "src/director/director_schema.json",
               "assets/fonts/MANIFEST.json",
+              "fixtures/smoke_3shot.json",
+              "renderer/package.json",
           ):
               p = Path(rel)
               assert p.is_file(), f"Missing JSON file: {rel}"
@@ -131,8 +138,10 @@ jobs:
           print("OK Draft 2020-12 schema check passed.")
           PY
 
-      - name: Check director_schema.json matches Pydantic v2 model
-        run: python -m src.director.schema --check src/director/director_schema.json
+      - name: Check director_schema.json & smoke fixture
+        run: |
+          python -m src.director.schema --check src/director/director_schema.json
+          python -m src.director.schema --validate fixtures/smoke_3shot.json --smoke
 
       - name: Verify vendored OFL fonts & SHA256 hashes
         run: python scripts/vendor_fonts.py --output-dir assets/fonts --verify
@@ -154,21 +163,103 @@ jobs:
             python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
           fi
 
-      - name: Run pytest verification suite
+      - name: Run pytest unit test suite
         run: python -m pytest -v tests/
 
-      - name: Check runner toolchain readiness (Node & FFmpeg for Phase 2)
-        run: |
-          node --version
-          npm --version
-          ffmpeg -version | head -n 2
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
-      - name: Upload Phase 1 audio bank manifest artifact
+      - name: Install Node renderer dependencies (Three.js + Playwright)
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Check Node/JS syntax across all 3D stage modules
+        working-directory: renderer
+        run: npm run check
+
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Install Playwright Chromium & system libraries
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+
+      - name: Render 5.4s 3-shot deterministic smoke MP4 (360x640 @ 15fps + procedural SFX)
+        run: |
+          node renderer/three_stage/render_video.mjs \
+            --input fixtures/smoke_3shot.json \
+            --output out/smoke_3shot.mp4 \
+            --brand config/brand.json \
+            --mode smoke \
+            --sfx-dir assets/audio \
+            --snapshot-dir out/snapshots \
+            --stats-out out/smoke_stats.json
+
+      - name: Render all 12 mini-sets gallery (4x3 grid) + 16:9 landscape frame
+        run: |
+          node renderer/three_stage/render_set_gallery.mjs \
+            --out-dir out/sets \
+            --grid-out out/trapblock_12sets_gallery.png \
+            --landscape-out out/landscape_16x9_check.png \
+            --width 360 \
+            --height 640
+
+      - name: Verify smoke MP4 & all 12 mini-sets (ffprobe, fonts, pixel variance, motion)
+        run: |
+          python scripts/verify_phase2_render.py \
+            --mp4 out/smoke_3shot.mp4 \
+            --stats out/smoke_stats.json \
+            --sets-dir out/sets \
+            --grid out/trapblock_12sets_gallery.png \
+            --landscape out/landscape_16x9_check.png \
+            --width 360 \
+            --height 640
+
+      - name: Upload Phase 2 smoke render & 12-set gallery artifact
         uses: actions/upload-artifact@v4
         with:
-          name: phase1-manifests
+          name: phase2-smoke-render
           path: |
+            out/smoke_3shot.mp4
+            out/smoke_stats.json
+            out/trapblock_12sets_gallery.png
+            out/landscape_16x9_check.png
+            out/snapshots/
             assets/fonts/MANIFEST.json
             assets/audio/MANIFEST.json
             src/director/director_schema.json
           retention-days: 3
+
+      - name: Send Phase 2 visual smoke reel & 12-set gallery to Telegram
+        if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          STATS_LINE=$(python -c "import json; s=json.load(open('out/smoke_stats.json')); print(f\"{s['width']}x{s['height']}@{s['fps']}fps | {s['duration_sec']}s | {s['effective_fps']} render fps | {s['loaded_fonts']} fonts | {s['output_bytes']//1024} KB\")")
+          python -m src.publish.telegram_bot \
+            --video out/smoke_3shot.mp4 \
+            --width 360 --height 640 --duration 5 \
+            --caption "TrapBlock Phase 2 Visual Smoke Reel (3-shot / SwiftShader WebGL + procedural CC0 SFX)
+          $STATS_LINE
+          Sets: front_door_delivery -> giant_phone_ui -> bank_vault
+          Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --skip-if-unconfigured
+          python -m src.publish.telegram_bot \
+            --photo out/trapblock_12sets_gallery.png \
+            --caption "TrapBlock Phase 2 — All 12 Modular Blocky 3D Mini-Sets (4x3 Showcase Grid)
+          4 roles | 6 accessories | 6 faces | 10 animations | 7 dynamic ScreenUIs | 8 props | 7 camera moves" \
+            --skip-if-unconfigured

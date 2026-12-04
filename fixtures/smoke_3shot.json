@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "smoke_3shot_delivery_test",
+  "source_url": "https://consumer.ftc.gov/articles/how-recognize-and-report-spam-text-messages",
+  "source_name": "FTC Consumer Advice",
+  "published_date": "2026-12-04",
+  "verified_facts": [
+    "Scammers send unsolicited texts pretending a package cannot be delivered without a small fee.",
+    "The link leads to a lookalike domain designed to steal credit card and bank login details.",
+    "Official postal carriers never request card payments through random text message links."
+  ],
+  "title": "One Fake Delivery Text Drained $4,500 Fast",
+  "description": "A 5-second visual smoke reel testing the TrapBlock blocky 3D stage, dynamic phone UI, and camera choreography. Sources: FTC Consumer Advice",
+  "pinned_comment": "Have you received one of these fake delivery texts?",
+  "tags": ["scam alert", "phishing", "cybersecurity", "smoke test"],
+  "entity_tags": ["delivery_sms", "phishing_url", "bank_drain"],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens on a suburban porch next to a delivery parcel with the victim staring at a buzzing phone.",
+  "loop_bridge_note": "Smoke test fixture (3 shots, 5.4s).",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "One fake delivery text just triggered a nine-second trap.",
+      "duration_sec": 1.8,
+      "set_id": "front_door_delivery",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "shocked",
+          "anim": "staring_at_phone"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "typing"
+        }
+      ],
+      "props": ["wifi_waves", "red_arrow"],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "FAKE TEXT?"
+    },
+    {
+      "shot_id": 2,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Spot the fake domain highlighted in bright red.",
+      "duration_sec": 1.8,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "DELIVERY ALERT",
+        "body": "Confirm address fee ($1.99) at usps-track-fee.xyz today.",
+        "highlight_red_text": "usps-track-fee.xyz"
+      },
+      "props": ["warning_stamp"],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG!"
+    },
+    {
+      "shot_id": 3,
+      "beat": "escalation",
+      "narration_text": "One tap connects your phone straight to their vault drain.",
+      "duration_sec": 1.8,
+      "set_id": "bank_vault",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "panic_wave"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "cash_flying"
+        }
+      ],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "CHECKING ACCOUNT",
+        "body": "Unauthorized external wire in progress.",
+        "amount_start": 4500,
+        "amount_end": 0
+      },
+      "props": ["cash_stacks", "glowing_cable"],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "-$4,500"
+    }
+  ]
+}
