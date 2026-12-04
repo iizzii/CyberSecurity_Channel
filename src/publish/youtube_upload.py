@@ -135,7 +135,8 @@ def build_youtube_metadata(
             enriched_desc = f"{enriched_desc}\n\n{cta_line}"
     topic_tags = _build_topic_hashtags(clean_tags, limit=MAX_DESCRIPTION_HASHTAGS)
     tag_line = " ".join(topic_tags)
-    if topic_tags and "#" not in enriched_desc and len(enriched_desc) + len(tag_line) + 2 <= 4900:
+    has_hashtag = bool(re.search(r"#[a-zA-Z][a-zA-Z0-9_]+", enriched_desc))
+    if topic_tags and not has_hashtag and len(enriched_desc) + len(tag_line) + 2 <= 4900:
         enriched_desc = f"{enriched_desc}\n\n{tag_line}"
 
     return {
