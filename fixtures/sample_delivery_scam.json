@@ -1,0 +1,480 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "sample_delivery_scam_01",
+  "source_url": "https://consumer.ftc.gov/articles/how-recognize-and-report-spam-text-messages",
+  "source_name": "FTC Consumer Advice",
+  "published_date": "2026-12-04",
+  "verified_facts": [
+    "Scammers send unsolicited texts claiming a parcel is delayed and requires a small redelivery fee.",
+    "The link opens a lookalike domain built to capture payment cards, logins, and one-time verification codes.",
+    "Legitimate postal carriers never request card payments or 2FA codes via unsolicited text links or spoofed calls."
+  ],
+  "title": "One Fake Delivery Text Drained $4,500 In 90 Seconds",
+  "description": "A dramatized real-world consumer warning showing how a fake missed-delivery text chains into a spoofed bank call and wipes out checking accounts. Always check the official carrier app directly instead of tapping links. Sources: FTC Consumer Advice, BleepingComputer",
+  "pinned_comment": "How many fake delivery texts have you blocked this month?",
+  "tags": [
+    "scam alert",
+    "delivery text scam",
+    "phishing",
+    "smishing",
+    "cybersecurity",
+    "consumer warning",
+    "2fa scam",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "usps_smishing",
+    "fake_delivery_text",
+    "spoofed_bank_call",
+    "otp_theft",
+    "ai_voice_cloning"
+  ],
+  "threat_level": 9,
+  "hook_visual_match_check": "Shot 1 opens on a suburban front porch next to a cardboard delivery parcel while the victim stares at a buzzing smartphone displaying a red alert.",
+  "loop_bridge_note": "Shot 18 ('Skip that check, and that's how') connects syntactically into Shot 1 ('One fake delivery text drained $4,500 fast.').",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "One fake delivery text drained $4,500 fast.",
+      "duration_sec": 2.4,
+      "set_id": "front_door_delivery",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie"
+        }
+      ],
+      "props": ["wifi_waves", "red_arrow"],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "FAKE TEXT TRAP"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "It buzzed right after dinner: package held.",
+      "duration_sec": 2.2,
+      "set_id": "living_room_night",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses"
+        }
+      ],
+      "props": ["wifi_waves"],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "PACKAGE HELD"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "Just $1.99 to confirm his address.",
+      "duration_sec": 2.2,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "sms",
+        "header": "DELIVERY ALERT",
+        "body": "Parcel paused. Pay $1.99 fee now at usps-track-fee.xyz to reschedule.",
+        "highlight_red_text": "$1.99 fee"
+      },
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "$1.99 FEE?"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "Expecting headphones, he tapped without blinking.",
+      "duration_sec": 2.2,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": "glasses"
+        }
+      ],
+      "props": ["data_packets"],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "A slick page asked for his card.",
+      "duration_sec": 2.2,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "ADDRESS VERIFY",
+        "body": "Enter full debit card number, ZIP code, and billing PIN to release box.",
+        "highlight_red_text": "usps-track-fee.xyz"
+      },
+      "props": ["warning_stamp"],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Live scam panels grabbed every single keystroke.",
+      "duration_sec": 2.4,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie"
+        }
+      ],
+      "screen_ui": {
+        "type": "sms",
+        "header": "PHISH PANEL LIVE",
+        "body": "Card captured! Triggering bank login & spoofed call sequence.",
+        "highlight_red_text": "Card captured!"
+      },
+      "props": ["data_packets"],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "LIVE CAPTURE"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "Stolen digits raced straight to the hackers.",
+      "duration_sec": 2.2,
+      "set_id": "server_rack_room",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie"
+        }
+      ],
+      "props": ["glowing_cable", "data_packets"],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "Next, his phone showed spoofed bank caller ID.",
+      "duration_sec": 2.5,
+      "set_id": "split_screen_call",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "shocked",
+          "anim": "answering_call",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "answering_call",
+          "accessory": "headset"
+        }
+      ],
+      "screen_ui": {
+        "type": "caller_id",
+        "header": "BANK FRAUD DEPT",
+        "body": "Caller ID spoofed to match the back of his card.",
+        "highlight_red_text": "spoofed"
+      },
+      "props": ["glowing_cable"],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": "SPOOFED CALL"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "An AI voice demanded his SMS code.",
+      "duration_sec": 2.3,
+      "set_id": "split_screen_call",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "answering_call",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "smug_nod",
+          "accessory": "headset"
+        }
+      ],
+      "props": ["ai_voice_box"],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "AI VOICE CLONE"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Panicked, he read that 2FA code aloud.",
+      "duration_sec": 2.4,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "otp_alert",
+        "header": "SECURITY CODE",
+        "body": "Enter 849201 to approve new external wire transfer.",
+        "highlight_red_text": "849201"
+      },
+      "props": ["warning_stamp"],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "Boom. One code unlocked the whole vault.",
+      "duration_sec": 2.4,
+      "set_id": "bank_vault",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "door_kick",
+          "accessory": "hoodie"
+        }
+      ],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "CHECKING VAULT",
+        "body": "External wire authorized using stolen 2FA code.",
+        "amount_start": 4500,
+        "amount_end": 1800
+      },
+      "props": ["lock_icon", "cash_stacks"],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "Cash vanished fast, $4,500 down to zero.",
+      "duration_sec": 2.6,
+      "set_id": "bank_vault",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "cash_flying",
+          "accessory": "hoodie"
+        }
+      ],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "CHECKING VAULT",
+        "body": "Instant transfer complete. Balance emptied.",
+        "amount_start": 1800,
+        "amount_end": 0
+      },
+      "props": ["cash_stacks", "glowing_cable"],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Rewind back to that first link.",
+      "duration_sec": 2.2,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "DELIVERY ALERT",
+        "body": "Look closely at the domain before tapping any link.",
+        "highlight_red_text": "usps-track-fee.xyz"
+      },
+      "props": ["warning_stamp"],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "HOLD UP!"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Spot the red flag: usps-track-fee.xyz.",
+      "duration_sec": 2.8,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "FAKE DOMAIN",
+        "body": "Lookalike domain using dash words and a .xyz ending.",
+        "highlight_red_text": "usps-track-fee.xyz"
+      },
+      "props": ["red_arrow"],
+      "sfx": "alarm_ping",
+      "music_mood": "defense_resolve",
+      "hud_label": "RED FLAG!"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Real carriers never text random fee links.",
+      "duration_sec": 2.3,
+      "set_id": "office_hr_desk",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "pointing",
+          "accessory": "badge"
+        }
+      ],
+      "props": ["lock_icon"],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "DEFENSE #1"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "Delete it. Check the official app instead.",
+      "duration_sec": 2.3,
+      "set_id": "server_rack_room",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "glasses"
+        }
+      ],
+      "props": ["lock_icon"],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "USE OFFICIAL APP"
+    },
+    {
+      "shot_id": 17,
+      "beat": "twist_defense",
+      "narration_text": "And never read an OTP code aloud.",
+      "duration_sec": 2.3,
+      "set_id": "courtroom_jail",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "left",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "badge"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": "hoodie"
+        }
+      ],
+      "props": ["lock_icon"],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "GUARD 2FA CODES"
+    },
+    {
+      "shot_id": 18,
+      "beat": "loop_ending",
+      "narration_text": "Skip that check, and that's how",
+      "duration_sec": 1.9,
+      "set_id": "front_door_delivery",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses"
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": "hoodie"
+        }
+      ],
+      "props": ["wifi_waves"],
+      "sfx": "whoosh",
+      "music_mood": "tense_pulse"
+    }
+  ]
+}

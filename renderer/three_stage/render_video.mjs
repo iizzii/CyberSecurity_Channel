@@ -510,6 +510,12 @@ export async function renderStoryboardVideo(opts) {
         fs.writeFileSync(snapPath, buf);
         savedSnapshots.push(path.basename(snapPath));
       }
+
+      if ((f + 1) % 150 === 0 && f + 1 < totalFrames) {
+        const elapsed = (performance.now() - tStart) / 1000;
+        const rate = (f + 1) / Math.max(elapsed, 0.001);
+        console.log(`  progress: ${f + 1}/${totalFrames} frames (${rate.toFixed(2)} fps, ${elapsed.toFixed(1)}s)`);
+      }
     }
 
     ffmpeg.stdin.end();

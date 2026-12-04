@@ -178,7 +178,7 @@ async function initScene(storyboard, options = {}) {
   if (!state.renderer) {
     const renderer = new THREE.WebGLRenderer({
       canvas: webglCanvas,
-      antialias: true,
+      antialias: width < 1000,
       alpha: false,
       powerPreference: "default",
       preserveDrawingBuffer: false,

@@ -12,8 +12,13 @@ on:
         required: false
         default: false
         type: boolean
+      render_1080p:
+        description: "Also render full 42s 1080x1920 @ 30fps master MP4 + run full 6-check QA gate"
+        required: false
+        default: true
+        type: boolean
       notify_telegram:
-        description: "Send rendered smoke preview MP4 & 12-set gallery PNG to Telegram if secrets are set"
+        description: "Send rendered sample scam MP4 reel to Telegram if secrets are configured"
         required: false
         default: true
         type: boolean
@@ -45,8 +50,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Install Python dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Install core schema dependencies
+        run: python -m pip install --upgrade pip && pip install pydantic==2.10.4 jsonschema==4.23.0
 
       - name: Fetch pinned-SHA OFL fonts & verify magic bytes
         run: python scripts/vendor_fonts.py --output-dir assets/fonts --fetch --verify
@@ -69,10 +74,11 @@ jobs:
           echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   verify:
-    name: CI Verify & 3D Smoke Render (ubuntu-latest)
+    name: CI Verify, Full Audio/Captions Pipeline & QA Gate
     needs: [vendor-assets]
     if: always() && (needs.vendor-assets.result == 'success' || needs.vendor-assets.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -102,7 +108,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Install Python dependencies
+      - name: Install Python dependencies (schema, kokoro-onnx, faster-whisper)
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Python bytecode syntax check
@@ -126,6 +132,7 @@ jobs:
               "src/director/director_schema.json",
               "assets/fonts/MANIFEST.json",
               "fixtures/smoke_3shot.json",
+              "fixtures/sample_delivery_scam.json",
               "renderer/package.json",
           ):
               p = Path(rel)
@@ -138,10 +145,11 @@ jobs:
           print("OK Draft 2020-12 schema check passed.")
           PY
 
-      - name: Check director_schema.json & smoke fixture
+      - name: Check director_schema.json & episode fixtures
         run: |
           python -m src.director.schema --check src/director/director_schema.json
           python -m src.director.schema --validate fixtures/smoke_3shot.json --smoke
+          python -m src.director.schema --validate fixtures/sample_delivery_scam.json
 
       - name: Verify vendored OFL fonts & SHA256 hashes
         run: python scripts/vendor_fonts.py --output-dir assets/fonts --verify
@@ -189,81 +197,113 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
-      - name: Install Playwright Chromium, system libraries & FFmpeg
+      - name: Cache Kokoro ONNX int8 weights
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
         working-directory: renderer
         run: |
           if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
             npx playwright install chromium
           fi
           npx playwright install-deps chromium
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
           fi
           ffmpeg -version | head -n 1
 
-      - name: Render 5.4s 3-shot deterministic smoke MP4 (360x640 @ 15fps + procedural SFX)
+      - name: Render full 42s sample delivery scam episode (360x640 @ 15fps) + TTS + Whisper + -14 LUFS + QA Gate
         run: |
-          node renderer/three_stage/render_video.mjs \
-            --input fixtures/smoke_3shot.json \
-            --output out/smoke_3shot.mp4 \
-            --brand config/brand.json \
-            --mode smoke \
-            --sfx-dir assets/audio \
-            --snapshot-dir out/snapshots \
-            --stats-out out/smoke_stats.json
+          python -m scripts.render_episode \
+            --input fixtures/sample_delivery_scam.json \
+            --output out/sample_delivery_scam_360p.mp4 \
+            --work-dir out/work_sample \
+            --mode preview \
+            --whisper-model base.en
 
-      - name: Render all 12 mini-sets gallery (4x3 grid) + 16:9 landscape frame
+      - name: Render full 42s sample delivery scam MASTER (1080x1920 @ 30fps) + QA Gate
+        if: github.event_name == 'workflow_dispatch' && inputs.render_1080p == true
         run: |
-          node renderer/three_stage/render_set_gallery.mjs \
-            --out-dir out/sets \
-            --grid-out out/trapblock_12sets_gallery.png \
-            --landscape-out out/landscape_16x9_check.png \
-            --width 360 \
-            --height 640
+          python -m scripts.render_episode \
+            --input fixtures/sample_delivery_scam.json \
+            --output out/sample_delivery_scam_1080p.mp4 \
+            --work-dir out/work_sample \
+            --mode shorts \
+            --reuse-audio-dir out/work_sample/audio \
+            --whisper-model base.en
 
-      - name: Verify smoke MP4 & all 12 mini-sets (ffprobe, fonts, pixel variance, motion)
-        run: |
-          python -m scripts.verify_phase2_render \
-            --mp4 out/smoke_3shot.mp4 \
-            --stats out/smoke_stats.json \
-            --sets-dir out/sets \
-            --grid out/trapblock_12sets_gallery.png \
-            --landscape out/landscape_16x9_check.png \
-            --width 360 \
-            --height 640
-
-      - name: Upload Phase 2 smoke render & 12-set gallery artifact
+      - name: Upload Phase 3 sample episode & QA reports artifact
         uses: actions/upload-artifact@v4
         with:
-          name: phase2-smoke-render
+          name: phase3-sample-episode
           path: |
-            out/smoke_3shot.mp4
-            out/smoke_stats.json
-            out/trapblock_12sets_gallery.png
-            out/landscape_16x9_check.png
-            out/snapshots/
-            assets/fonts/MANIFEST.json
-            assets/audio/MANIFEST.json
-            src/director/director_schema.json
+            out/sample_delivery_scam_360p.mp4
+            out/sample_delivery_scam_1080p.mp4
+            out/work_sample/qa_report_*.json
+            out/work_sample/render_stats_*.json
+            out/work_sample/audio/tts_manifest.json
+            out/work_sample/audio/mix_report.json
+            out/work_sample/audio/captions.json
+            out/work_sample/captions_*/captions_*.ass
           retention-days: 3
 
-      - name: Send Phase 2 visual smoke reel & 12-set gallery to Telegram
+      - name: Send voiced & captioned sample scam reel to Telegram
         if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          STATS_LINE=$(python -c "import json; s=json.load(open('out/smoke_stats.json')); print(f\"{s['width']}x{s['height']}@{s['fps']}fps | {s['duration_sec']}s | {s['effective_fps']} render fps | {s['loaded_fonts']} fonts | {s['output_bytes']//1024} KB\")")
-          python -m src.publish.telegram_bot \
-            --video out/smoke_3shot.mp4 \
-            --width 360 --height 640 --duration 5 \
-            --caption "TrapBlock Phase 2 Visual Smoke Reel (3-shot / SwiftShader WebGL + procedural CC0 SFX)
-          $STATS_LINE
-          Sets: front_door_delivery -> giant_phone_ui -> bank_vault
-          Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --skip-if-unconfigured
-          python -m src.publish.telegram_bot \
-            --photo out/trapblock_12sets_gallery.png \
-            --caption "TrapBlock Phase 2 — All 12 Modular Blocky 3D Mini-Sets (4x3 Showcase Grid)
-          4 roles | 6 accessories | 6 faces | 10 animations | 7 dynamic ScreenUIs | 8 props | 7 camera moves" \
-            --skip-if-unconfigured
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from src.publish.telegram_bot import send_video
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat_id:
+              print("SKIP: Telegram secrets not configured.")
+              raise SystemExit(0)
+
+          master = Path("out/sample_delivery_scam_1080p.mp4")
+          preview = Path("out/sample_delivery_scam_360p.mp4")
+          mix = json.loads(Path("out/work_sample/audio/mix_report.json").read_text(encoding="utf-8"))
+          tts = json.loads(Path("out/work_sample/audio/tts_manifest.json").read_text(encoding="utf-8"))
+          run_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+
+          if master.is_file() and master.stat().st_size < 48 * 1024 * 1024:
+              qa = json.loads(Path("out/work_sample/qa_report_1080x1920.json").read_text(encoding="utf-8"))
+              stats = json.loads(Path("out/work_sample/render_stats_1080x1920.json").read_text(encoding="utf-8"))
+              caption = (
+                  "TrapBlock Phase 3 FULL HD MASTER (1080x1920 @ 30fps)\n"
+                  f"One Fake Delivery Text Drained $4,500 In 90 Seconds\n"
+                  f"Voice: kokoro-onnx {tts['voice_id']} @ {tts['speed']}x | {mix['duration_sec']:.1f}s\n"
+                  f"Audio: {mix['measured_lufs']:.2f} LUFS / {mix['measured_true_peak_dbtp']:.2f} dBTP | {mix['sfx_count']} SFX\n"
+                  f"QA Gate: {qa['checks_passed']}/{qa['checks_total']} PASS | Render: {stats['effective_fps']} fps | {master.stat().st_size / (1024*1024):.1f} MB\n"
+                  f"Run: {run_url}"
+              )
+              res = send_video(master, caption, token=token, chat_id=chat_id, width=1080, height=1920, duration=int(round(mix["duration_sec"])))
+              print(f"OK: Sent 1080p master MP4 to Telegram (message_id={res['result']['message_id']})")
+          else:
+              qa = json.loads(Path("out/work_sample/qa_report_360x640.json").read_text(encoding="utf-8"))
+              stats = json.loads(Path("out/work_sample/render_stats_360x640.json").read_text(encoding="utf-8"))
+              caption = (
+                  "TrapBlock Phase 3 Full Episode Preview (360x640 @ 15fps)\n"
+                  f"One Fake Delivery Text Drained $4,500 In 90 Seconds\n"
+                  f"Voice: kokoro-onnx {tts['voice_id']} @ {tts['speed']}x | {mix['duration_sec']:.1f}s\n"
+                  f"Audio: {mix['measured_lufs']:.2f} LUFS / {mix['measured_true_peak_dbtp']:.2f} dBTP | {mix['sfx_count']} SFX\n"
+                  f"QA Gate: {qa['checks_passed']}/{qa['checks_total']} PASS | Render: {stats['effective_fps']} fps | {preview.stat().st_size / (1024*1024):.1f} MB\n"
+                  f"Run: {run_url}"
+              )
+              res = send_video(preview, caption, token=token, chat_id=chat_id, width=360, height=640, duration=int(round(mix["duration_sec"])))
+              print(f"OK: Sent 360p full episode MP4 to Telegram (message_id={res['result']['message_id']})")
+          PY
