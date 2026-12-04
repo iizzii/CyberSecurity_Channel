@@ -132,6 +132,12 @@
     "deepfakes": "deep fakes",
     "scammy": "scammy",
     "passkey": "pass key",
-    "passkeys": "pass keys"
+    "passkeys": "pass keys",
+    "c_user": "C-user",
+    "datr": "datter",
+    "oauth": "O auth",
+    "webview": "web view",
+    "webviews": "web views",
+    "infostealer": "info stealer"
   }
 }

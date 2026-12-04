@@ -390,3 +390,13 @@ def test_brand_extraction_jargon_and_story_accurate_props() -> None:
     assert "office_hr_desk" in joined
     assert "jargon" in joined.lower()
     assert "brand" in joined.lower()
+
+    # Editorial checker rejects baked-in double loops and spoken snake_case tokens like c_user
+    loop_sample = json.loads((REPO_ROOT / "fixtures/sample_delivery_scam.json").read_text(encoding="utf-8"))
+    loop_sample["shots"][-1]["narration_text"] = loop_sample["shots"][0]["narration_text"]
+    loop_sample["shots"][5]["narration_text"] = "Tokens like c_user give scammers access."
+    loop_ep = EpisodeDirector.model_validate(loop_sample)
+    loop_errs = check_editorial_quality(loop_ep, san)
+    loop_joined = " | ".join(loop_errs).lower()
+    assert "double loop" in loop_joined
+    assert "snake_case" in loop_joined

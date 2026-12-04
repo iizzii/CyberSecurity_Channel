@@ -124,10 +124,11 @@ function buildLivingRoomNight() {
     arm.position.set(ax, 0.52, -1.85);
     group.add(arm);
   }
-  const pillow = makeOutlinedBox(0.62, 0.45, 0.24, 0xfbbf24);
-  pillow.position.set(-1.1, 0.85, -2.0);
-  pillow.rotation.z = 0.18;
-  group.add(pillow);
+  const pillowLeft = makeOutlinedBox(0.56, 0.36, 0.2, 0x1e3a8a);
+  pillowLeft.position.set(-1.32, 0.78, -2.08);
+  const pillowRight = makeOutlinedBox(0.56, 0.36, 0.2, 0x1e3a8a);
+  pillowRight.position.set(1.32, 0.78, -2.08);
+  group.add(pillowLeft, pillowRight);
 
   // Glowing floor lamp on right
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.1, 8), makeToonMaterial(0x94a3b8));

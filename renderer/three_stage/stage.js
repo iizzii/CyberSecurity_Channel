@@ -189,9 +189,12 @@ function mountShot(shotIdx) {
     state.floatingPhone = phone;
   }
 
-  // Spawn collision-safe animated storytelling props
+  // Spawn collision-safe animated storytelling props (skip bezel-anchored red_arrow when no screen_ui exists)
   const propIds = Array.isArray(shot.props) ? shot.props : [];
   for (const propId of propIds) {
+    if (propId === "red_arrow" && !shot.screen_ui) {
+      continue;
+    }
     const inst = createPropInstance(propId);
     if (inst) {
       state.scene.add(inst.group);

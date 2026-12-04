@@ -49,6 +49,7 @@ def test_pronunciation_sanitizer_spec_examples() -> None:
     )
     assert "two point five million dollars" in san.sanitize("Hackers drained $2.5M overnight.")
     assert "minus five hundred dollars" in san.sanitize("Account dropped -$500.")
+    assert san.sanitize("Stolen c_user cookie inside a webview.") == "Stolen C-user cookie inside a web view."
 
 
 def test_silence_trim_and_internal_gap_compression() -> None:

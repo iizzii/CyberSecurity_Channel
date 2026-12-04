@@ -283,11 +283,13 @@ def _build_director_prompt(
         "- Write in gripping SECOND-PERSON PRESENT TENSE ('19 fake Meta apps just snuck onto the App Store...', "
         "'You tap Get...', 'Behind that screen...'). Check singular/plural grammar ('session cookies... send them', "
         "NOT 'cookie... sends them').\n"
-        "- CONNECT THOUGHTS ACROSS CUTS: Do NOT put a period at the end of every shot! Link 2–3 visual shots into "
-        "one punchy flowing thought (omit trailing '.', '!', '?' on continuation shots so our audio engine "
-        "stitches them with a tight 20ms gap instead of robotic stops).\n"
+        "- NO CODE TOKENS IN SPOKEN AUDIO: Never put raw snake_case variable names like 'c_user', 'datr', or 'xs' in "
+        "narration_text (keep them visually on screen_ui only; speak plain English like 'hidden login tokens' or 'session cookies').\n"
+        "- CONNECT CLAUSES ACROSS CUTS: Do NOT write 16 standalone choppy sentences! Chain 2–3 visual cuts into one smooth "
+        "conversational sentence using bridges like 'and', 'while', 'until', 'without even checking' (omit trailing '.', '!', '?' "
+        "on continuation shots so our audio engine stitches them with a 20ms gap instead of robotic stops).\n"
         "- Use sharp rhetorical questions ('?') and punchy exclamations ('!') on twists and warnings.\n\n"
-        "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 42-47 SECONDS TOTAL!) ===\n"
+        "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 40-47 SECONDS TOTAL!) ===\n"
         "- Generate 16 to 19 shots (sequential shot_id 1..N). Each shot duration_sec between 1.5 and 2.8.\n"
         "- STRICT WORD COUNT BUDGET: 112 to 132 TOTAL words across ALL shots combined (6 to 8 punchy words per shot!). "
         "DO NOT EXCEED 138 total words — our narrator speaks ~2.7 words/second so >142 words risks breaking the 58s Shorts limit!\n"
@@ -303,14 +305,17 @@ def _build_director_prompt(
         "stolen cookies/tokens, password theft, or draining balances — with exact story-matched screen_ui. "
         "Include at least one 'bass_drop' sfx climax!\n"
         "  4. Beat 4 — twist_defense (Shots 13-17): MUST include one shot with sfx='record_scratch', "
-        "camera_move='freeze_frame', music_mood='freeze_cut' (e.g. 'Stop! Look at that name.' or 'Freeze! Check the seller.'). "
+        "camera_move='freeze_frame', music_mood='freeze_cut' (e.g. 'Freeze! Check that seller name.'). "
         "Highlight the 1 exact red flag (highlight_red_text) and give 1 concrete 10-second fix naming the real site/app (music_mood='defense_resolve').\n"
-        "  5. Beat 5 — loop_ending (Final Shot): Final line flows seamlessly back into Shot 1's opening words "
-        "with NO period at the end, returning visually to Shot 1's set_id & in-world screen_ui (NO meta labels!). "
+        "  5. Beat 5 — loop_ending (Final Shot): HARD-CUT mid-clause right BEFORE Shot 1's opening words "
+        "(e.g. 'Protect your account now, because' with NO period at the end). NEVER REPEAT Shot 1's opening sentence "
+        "inside the final shot — YouTube Shorts & Reels auto-loop will supply Shot 1 automatically! "
         "Include a 1-line debate question in 'pinned_comment'.\n\n"
         "=== SEMANTIC SCREEN_UI TEMPLATE RULES (MATCH THE STORY — NEVER FORCE WRONG TEMPLATES!) ===\n"
         "- 'app_store_listing': Fake or real App Store / Google Play listings, sponsored search ads, sketchy seller names, "
-        "clone apps (set badge_text like 'SPONSORED AD', 'FAKE DEVELOPER', or '19 CLONE APPS'). Keep 'body' concise (<= 38 chars, exact app name).\n"
+        "clone apps (set badge_text like 'SPONSORED AD', 'FAKE DEVELOPER', or '19 CLONE APPS'). Keep 'body' concise (<= 38 chars, exact app name). "
+        "IMPORTANT: Put a realistic fake developer/publisher name in highlight_red_text (e.g. 'AdToolz Dev LLC', 'Unknown Studio') — "
+        "NEVER status slogans like '19 FAKE APPS DETECTED' or 'SPONSORED FAKE RESULT' (because the card renders 'Publisher: <highlight_red_text>')!\n"
         "- 'cookie_hijack': Stolen session cookies/tokens (e.g. c_user, xs, OAuth token, API key, silent account takeover). "
         "NEVER use 'crypto_drain' with fake $1->$0 numbers for cookie or account theft!\n"
         "- 'safe_verified_site': Official, legitimate, or safe defense URLs (renders green padlock + OFFICIAL SITE). "
@@ -714,6 +719,23 @@ def check_editorial_quality(
 
     if not any(s.sfx == SfxId.RECORD_SCRATCH for s in episode.shots):
         errors.append("Beat 4 twist missing: include at least one shot with sfx='record_scratch'.")
+
+    # Prevent baked-in double loops where the final shot replays Shot 1's opening line verbatim
+    first_words = set(re.findall(r"[a-z0-9]+", episode.shots[0].narration_text.lower()))
+    last_words = set(re.findall(r"[a-z0-9]+", episode.shots[-1].narration_text.lower()))
+    if len(first_words) >= 4 and len(last_words) >= 4:
+        overlap_ratio = len(first_words & last_words) / len(first_words)
+        if overlap_ratio >= 0.6:
+            errors.append(
+                "Final shot repeats Shot 1's opening line (baked-in double loop); hard-cut the final shot "
+                "mid-clause (e.g. 'Check the seller name first, because') so platform auto-loop supplies Shot 1."
+            )
+
+    snake_tokens = re.findall(r"\b[a-z]{1,8}_[a-z0-9_]{2,16}\b", " ".join(s.narration_text for s in episode.shots))
+    if snake_tokens:
+        errors.append(
+            f"Narration contains raw snake_case code tokens ({snake_tokens[:4]}); keep technical tokens on screen_ui only and speak plain English."
+        )
 
     role_acc_seen: dict[str, set[str]] = {}
     for s in episode.shots:

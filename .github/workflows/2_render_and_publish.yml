@@ -1,0 +1,358 @@
+name: 2 - Render Master & Publish (TrapBlock)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: "Exact episode_id from drafts/<episode_id>.json (or published/<episode_id>.json)"
+        required: true
+        type: string
+      render_mode:
+        description: "Output resolution & frame rate"
+        required: false
+        default: "shorts"
+        type: choice
+        options:
+          - shorts
+          - preview
+      publish_target:
+        description: "Where to publish after 6/6 QA Gate passes"
+        required: false
+        default: "artifact_only"
+        type: choice
+        options:
+          - artifact_only
+          - youtube
+          - instagram
+          - both
+      youtube_privacy:
+        description: "YouTube visibility (used when publish_target is youtube or both)"
+        required: false
+        default: "public"
+        type: choice
+        options:
+          - public
+          - unlisted
+          - private
+      notify_telegram:
+        description: "Send finished MP4 + publish-ready title/description/pinned comment to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: render-publish-${{ inputs.episode_id }}
+  cancel-in-progress: false
+
+jobs:
+  render-and-publish:
+    name: Render 1080p Master, QA Gate & Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Validate episode_id & locate storyboard JSON
+        id: locate
+        env:
+          RAW_EPISODE_ID: ${{ inputs.episode_id }}
+          RENDER_MODE: ${{ inputs.render_mode }}
+        run: |
+          set -euo pipefail
+          EP_ID="$(printf '%s' "$RAW_EPISODE_ID" | tr -d '[:space:]')"
+          if [[ ! "$EP_ID" =~ ^[a-z0-9][a-z0-9_-]{2,63}$ ]]; then
+            echo "ERROR: Invalid episode_id '$EP_ID' (must match ^[a-z0-9][a-z0-9_-]{2,63}$)." >&2
+            exit 1
+          fi
+          if [ -f "drafts/${EP_ID}.json" ]; then
+            JSON_PATH="drafts/${EP_ID}.json"
+            FROM_DRAFTS="true"
+          elif [ -f "published/${EP_ID}.json" ]; then
+            JSON_PATH="published/${EP_ID}.json"
+            FROM_DRAFTS="false"
+          else
+            echo "ERROR: Could not find drafts/${EP_ID}.json or published/${EP_ID}.json" >&2
+            ls -1 drafts/ published/ || true
+            exit 1
+          fi
+          if [ "$RENDER_MODE" = "shorts" ]; then
+            OUT_W=1080
+            OUT_H=1920
+            TAG="1080p_master"
+          else
+            OUT_W=360
+            OUT_H=640
+            TAG="360p_preview"
+          fi
+          {
+            echo "episode_id=${EP_ID}"
+            echo "json_path=${JSON_PATH}"
+            echo "from_drafts=${FROM_DRAFTS}"
+            echo "width=${OUT_W}"
+            echo "height=${OUT_H}"
+            echo "tag=${TAG}"
+            echo "mp4_path=out/${EP_ID}_${TAG}.mp4"
+            echo "qa_path=out/work_${EP_ID}/qa_report_${OUT_W}x${OUT_H}.json"
+          } >> "$GITHUB_OUTPUT"
+          echo "OK: Located ${JSON_PATH} (mode=${RENDER_MODE}, ${OUT_W}x${OUT_H})."
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Ensure procedural CC0 SFX/BGM bank
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Install Node renderer dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Cache Kokoro ONNX int8 weights
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+
+      - name: Render episode + Kokoro TTS + Whisper captions + -14 LUFS mix + 6-check QA Gate
+        env:
+          EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          RENDER_MODE: ${{ inputs.render_mode }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.render_episode \
+            --input "$JSON_PATH" \
+            --output "$MP4_PATH" \
+            --work-dir "out/work_${EPISODE_ID}" \
+            --mode "$RENDER_MODE" \
+            --whisper-model base.en \
+            --notify-telegram-on-qa-fail
+
+      - name: Dry-run metadata checks (artifact_only mode)
+        if: inputs.publish_target == 'artifact_only'
+        env:
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          YT_PRIVACY: ${{ inputs.youtube_privacy }}
+        run: |
+          python -m src.publish.youtube_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --privacy "$YT_PRIVACY" --dry-run
+          python -m src.publish.instagram_upload --video "$MP4_PATH" --metadata-json "$JSON_PATH" --dry-run
+
+      - name: Upload to YouTube Shorts (Data API v3)
+        if: inputs.publish_target == 'youtube' || inputs.publish_target == 'both'
+        env:
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          YT_PRIVACY: ${{ inputs.youtube_privacy }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python -m src.publish.youtube_upload \
+            --video "$MP4_PATH" \
+            --metadata-json "$JSON_PATH" \
+            --privacy "$YT_PRIVACY" \
+            --post-comment \
+            --result-out out/youtube_result.json
+
+      - name: Publish to Instagram Reels (Graph API + ephemeral GitHub Release staging)
+        if: inputs.publish_target == 'instagram' || inputs.publish_target == 'both'
+        env:
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: |
+          python -m src.publish.instagram_upload \
+            --video "$MP4_PATH" \
+            --metadata-json "$JSON_PATH" \
+            --github-repo "$GITHUB_REPOSITORY" \
+            --result-out out/instagram_result.json
+
+      - name: Move draft to published/ & append to data/published_history.json
+        if: inputs.publish_target != 'artifact_only'
+        env:
+          EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
+          FROM_DRAFTS: ${{ steps.locate.outputs.from_drafts }}
+          PUBLISH_TARGET: ${{ inputs.publish_target }}
+        run: |
+          set -euo pipefail
+          if [ "$FROM_DRAFTS" = "true" ] && [ -f "drafts/${EPISODE_ID}.json" ]; then
+            git mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json"
+          fi
+          python - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime
+          from pathlib import Path
+          from src.ingest.feeds import compute_topic_fingerprint
+
+          ep_id = os.environ["EPISODE_ID"]
+          ep_data = json.loads(Path(f"published/{ep_id}.json").read_text(encoding="utf-8"))
+          hist_path = Path("data/published_history.json")
+          hist = json.loads(hist_path.read_text(encoding="utf-8"))
+          episodes = hist.setdefault("episodes", [])
+          yt_res = json.loads(Path("out/youtube_result.json").read_text(encoding="utf-8")) if Path("out/youtube_result.json").is_file() else None
+          ig_res = json.loads(Path("out/instagram_result.json").read_text(encoding="utf-8")) if Path("out/instagram_result.json").is_file() else None
+
+          entry = {
+              "episode_id": ep_id,
+              "title": ep_data.get("title"),
+              "source_url": ep_data.get("source_url"),
+              "source_name": ep_data.get("source_name"),
+              "topic_fingerprint": compute_topic_fingerprint(str(ep_data.get("title") or ep_id)),
+              "entity_tags": ep_data.get("entity_tags") or [],
+              "published_at_utc": datetime.now(tz=UTC).isoformat(),
+              "publish_target": os.environ["PUBLISH_TARGET"],
+              "youtube_id": yt_res.get("video_id") if yt_res else None,
+              "youtube_url": yt_res.get("url") if yt_res else None,
+              "instagram_media_id": ig_res.get("media_id") if ig_res else None,
+          }
+          episodes = [e for e in episodes if e.get("episode_id") != ep_id]
+          episodes.append(entry)
+          hist["episodes"] = episodes
+          hist_path.write_text(json.dumps(hist, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/published_history.json "published/${EPISODE_ID}.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(publish): record ${EPISODE_ID} (${PUBLISH_TARGET}) [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Upload master video & QA artifact (30-day retention)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-${{ steps.locate.outputs.episode_id || 'failed' }}-${{ inputs.render_mode }}
+          path: |
+            out/*.mp4
+            out/*_result.json
+            out/work_*/qa_report_*.json
+            out/work_*/audio/mix_report.json
+            out/work_*/audio/tts_manifest.json
+          retention-days: 30
+
+      - name: Send finished MP4 & publish-ready metadata to Telegram
+        if: inputs.notify_telegram == true
+        env:
+          EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          MP4_PATH: ${{ steps.locate.outputs.mp4_path }}
+          QA_PATH: ${{ steps.locate.outputs.qa_path }}
+          OUT_W: ${{ steps.locate.outputs.width }}
+          OUT_H: ${{ steps.locate.outputs.height }}
+          PUBLISH_TARGET: ${{ inputs.publish_target }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          TARGET_JSON="published/${EPISODE_ID}.json"
+          if [ ! -f "$TARGET_JSON" ]; then
+            TARGET_JSON="$JSON_PATH"
+          fi
+          CAPTION="$(TARGET_JSON="$TARGET_JSON" python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          ep = json.loads(Path(os.environ["TARGET_JSON"]).read_text(encoding="utf-8"))
+          qa = json.loads(Path(os.environ["QA_PATH"]).read_text(encoding="utf-8")) if Path(os.environ["QA_PATH"]).is_file() else {}
+          mix_p = Path(f"out/work_{os.environ['EPISODE_ID']}/audio/mix_report.json")
+          mix = json.loads(mix_p.read_text(encoding="utf-8")) if mix_p.is_file() else {}
+          yt_p = Path("out/youtube_result.json")
+          ig_p = Path("out/instagram_result.json")
+          yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          ig = json.loads(ig_p.read_text(encoding="utf-8")) if ig_p.is_file() else None
+
+          status = f"MASTER READY ({os.environ['OUT_W']}x{os.environ['OUT_H']} | {os.environ['PUBLISH_TARGET']})"
+          lines = [
+              f"{status}",
+              f"Title: {ep.get('title', '')}",
+              f"Stats: {float(mix.get('duration_sec', 0)):.2f}s | {float(mix.get('measured_lufs', -14)):.2f} LUFS | QA {qa.get('checks_passed', 0)}/{qa.get('checks_total', 6)} {'PASS' if qa.get('passed') else 'FAIL'}",
+          ]
+          if yt:
+              lines.append(f"YouTube: {yt.get('url', '')}")
+          if ig:
+              lines.append(f"Instagram media_id: {ig.get('media_id', '')}")
+          lines.append(f"\nDescription:\n{ep.get('description', '')}")
+          if ep.get("pinned_comment"):
+              lines.append(f"\nPinned comment:\n{ep['pinned_comment']}")
+          tags = ep.get("tags") or []
+          if tags:
+              lines.append(f"\nTags: {', '.join(tags[:10])}")
+          lines.append(f"\nRun: {os.environ['RUN_URL']}")
+          print("\n".join(lines)[:1024])
+          PY
+          )"
+          python -m src.publish.telegram_bot \
+            --video "$MP4_PATH" \
+            --caption "$CAPTION" \
+            --width "$OUT_W" \
+            --height "$OUT_H" \
+            --skip-if-unconfigured

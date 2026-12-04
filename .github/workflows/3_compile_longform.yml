@@ -1,0 +1,257 @@
+name: 3 - Bi-Weekly 16:9 Long-Form Compilation (TrapBlock)
+
+on:
+  schedule:
+    # Twice per month: 1st and 15th at 14:00 UTC
+    - cron: "0 14 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      min_episodes:
+        description: "Minimum uncompiled published Shorts required to build a compilation"
+        required: false
+        default: "8"
+        type: string
+      max_episodes:
+        description: "Maximum Shorts to include per compilation (8-14 targets ~8-12 min)"
+        required: false
+        default: "12"
+        type: string
+      publish_youtube:
+        description: "Upload finished 16:9 compilation to YouTube Data API v3"
+        required: false
+        default: false
+        type: boolean
+      youtube_privacy:
+        description: "YouTube visibility if publish_youtube=true"
+        required: false
+        default: "unlisted"
+        type: choice
+        options:
+          - public
+          - unlisted
+          - private
+      notify_telegram:
+        description: "Send compilation summary & chapter list to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: compile-longform
+  cancel-in-progress: false
+
+jobs:
+  compile-longform:
+    name: Compile 1920x1080 Long-Form Roundup
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Check uncompiled published episode count
+        id: check
+        env:
+          MIN_EPS: ${{ inputs.min_episodes || '8' }}
+          MAX_EPS: ${{ inputs.max_episodes || '12' }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from scripts.compile_longform import select_compilation_episodes
+
+          min_e = int(os.environ["MIN_EPS"])
+          max_e = int(os.environ["MAX_EPS"])
+          sel = select_compilation_episodes(Path("published"), Path("data/compilations_history.json"), max_episodes=max_e)
+          ready = len(sel) >= min_e
+          print(f"Found {len(sel)} uncompiled published episodes (required >= {min_e}).")
+          if os.environ.get("GITHUB_OUTPUT"):
+              with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as fh:
+                  fh.write(f"ready={'true' if ready else 'false'}\n")
+                  fh.write(f"count={len(sel)}\n")
+          PY
+
+      - name: Cache procedural CC0 SFX & BGM bank
+        id: cache-sfx
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+
+      - name: Ensure procedural CC0 SFX/BGM bank
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
+          else
+            python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify
+          fi
+
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Install Node renderer dependencies
+        if: steps.check.outputs.ready == 'true' && steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+
+      - name: Cache Kokoro ONNX int8 weights
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+
+      - name: Cache faster-whisper base.en model
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        if: steps.check.outputs.ready == 'true'
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+
+      - name: Compile 1920x1080 broadcast compilation with chapter cards
+        id: compile
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          python -m scripts.compile_longform \
+            --published-dir published \
+            --history data/compilations_history.json \
+            --fonts-dir assets/fonts \
+            --work-dir out/longform \
+            --output out/trapblock_compilation_16x9.mp4 \
+            --metadata-out out/compilation_metadata.json \
+            --min-episodes "${{ inputs.min_episodes || '8' }}" \
+            --max-episodes "${{ inputs.max_episodes || '12' }}" \
+            --render-mode shorts \
+            --github-output
+
+      - name: Upload 16:9 compilation to YouTube (optional)
+        if: steps.compile.outputs.compiled == 'true' && inputs.publish_youtube == true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python -m src.publish.youtube_upload \
+            --video out/trapblock_compilation_16x9.mp4 \
+            --metadata-json out/compilation_metadata.json \
+            --privacy "${{ inputs.youtube_privacy || 'unlisted' }}" \
+            --allow-long-title \
+            --post-comment \
+            --result-out out/youtube_compilation_result.json
+
+      - name: Record compilation in data/compilations_history.json
+        if: steps.compile.outputs.compiled == 'true'
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          meta = json.loads(Path("out/compilation_metadata.json").read_text(encoding="utf-8"))
+          yt_p = Path("out/youtube_compilation_result.json")
+          yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          hist_path = Path("data/compilations_history.json")
+          hist = json.loads(hist_path.read_text(encoding="utf-8"))
+          hist.setdefault("compilations", []).append({
+              "compilation_id": meta["compilation_id"],
+              "title": meta["title"],
+              "compiled_at_utc": datetime.now(tz=UTC).isoformat(),
+              "episode_ids": meta["episode_ids"],
+              "total_duration_sec": meta["total_duration_sec"],
+              "measured_lufs": meta.get("measured_lufs"),
+              "youtube_id": yt.get("video_id") if yt else None,
+              "youtube_url": yt.get("url") if yt else None,
+          })
+          hist_path.write_text(json.dumps(hist, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/compilations_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(longform): record compilation ${{ steps.compile.outputs.compilation_id }} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Upload long-form compilation artifact
+        if: steps.compile.outputs.compiled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-${{ steps.compile.outputs.compilation_id }}
+          path: |
+            out/trapblock_compilation_16x9.mp4
+            out/compilation_metadata.json
+            out/youtube_compilation_result.json
+          retention-days: 30
+
+      - name: Notify Telegram with chapters & run link
+        if: steps.compile.outputs.compiled == 'true' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MSG="$(python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          meta = json.loads(Path("out/compilation_metadata.json").read_text(encoding="utf-8"))
+          yt_p = Path("out/youtube_compilation_result.json")
+          yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          lines = [
+              f"16:9 COMPILATION READY: {meta['title']}",
+              f"Episodes: {len(meta['episode_ids'])} | Runtime: {meta['total_duration_sec']:.1f}s | {meta.get('measured_lufs', -14.0):.2f} LUFS",
+          ]
+          if yt:
+              lines.append(f"YouTube: {yt.get('url', '')}")
+          lines.append("\nChapters:\n" + "\n".join(meta.get("chapters", [])[:15]))
+          lines.append(f"\nArtifact Run: {os.environ['RUN_URL']}")
+          print("\n".join(lines)[:3900])
+          PY
+          )"
+          python -m src.publish.telegram_bot --message "$MSG" --skip-if-unconfigured

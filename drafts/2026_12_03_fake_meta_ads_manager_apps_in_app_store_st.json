@@ -30,7 +30,7 @@
   ],
   "threat_level": 8,
   "hook_visual_match_check": "Shot 1 opens on set_id='giant_phone_ui' displaying an App Store listing with 19 fake Meta clones highlighted in red text, perfectly matching the spoken hook.",
-  "loop_bridge_note": "Shot 16 ends with 'because' and Shot 17 repeats the opening line 'nineteen fake Meta apps just hit the App Store' returning to the exact same giant_phone_ui framing.",
+  "loop_bridge_note": "Final shot (Shot 16) hard-cuts on 'Always check that seller name first, because' so YouTube Shorts / Reels auto-loop supplies Shot 1 ('Nineteen fake Meta apps just hit the App Store!').",
   "shots": [
     {
       "shot_id": 1,
@@ -44,8 +44,8 @@
       "screen_ui": {
         "type": "app_store_listing",
         "header": "App Store Search",
-        "body": "Meta Ads Manager Clones",
-        "highlight_red_text": "19 FAKE APPS DETECTED",
+        "body": "Meta Ads Manager Pro",
+        "highlight_red_text": "AdToolz Dev LLC",
         "badge_text": "19 CLONE APPS",
         "amount_start": null,
         "amount_end": null
@@ -60,7 +60,7 @@
     {
       "shot_id": 2,
       "beat": "setup",
-      "narration_text": "You search for Meta Ads Manager today",
+      "narration_text": "Picture this: you search for Meta Ads Manager",
       "duration_sec": 2.3,
       "actual_duration_sec": null,
       "set_id": "living_room_night",
@@ -79,12 +79,12 @@
       "props": [],
       "sfx": "none",
       "music_mood": "tense_pulse",
-      "hud_label": "VICTIM SEARCHING"
+      "hud_label": "SEARCHING APP STORE"
     },
     {
       "shot_id": 3,
       "beat": "setup",
-      "narration_text": "A fake ad appears above the real one",
+      "narration_text": "where a paid fake ad sits above the real app",
       "duration_sec": 2.6,
       "actual_duration_sec": null,
       "set_id": "giant_phone_ui",
@@ -94,7 +94,7 @@
         "type": "app_store_listing",
         "header": "App Store Search Results",
         "body": "Ads Manager Marketing Suite",
-        "highlight_red_text": "SPONSORED FAKE RESULT",
+        "highlight_red_text": "PromoApps Studio",
         "badge_text": "SPONSORED AD",
         "amount_start": null,
         "amount_end": null
@@ -104,13 +104,13 @@
       ],
       "sfx": "pop_msg",
       "music_mood": "tense_pulse",
-      "hud_label": "FAKE AD RESULT"
+      "hud_label": "FAKE SPONSORED AD"
     },
     {
       "shot_id": 4,
       "beat": "setup",
-      "narration_text": "You tap download without double checking",
-      "duration_sec": 2.2,
+      "narration_text": "so you tap download without even checking the seller",
+      "duration_sec": 2.4,
       "actual_duration_sec": null,
       "set_id": "cafe_wifi",
       "camera_move": "whip_pan",
@@ -133,7 +133,7 @@
     {
       "shot_id": 5,
       "beat": "setup",
-      "narration_text": "The app launches looking totally harmless",
+      "narration_text": "and it launches looking completely harmless, until",
       "duration_sec": 2.4,
       "actual_duration_sec": null,
       "set_id": "living_room_night",
@@ -152,12 +152,12 @@
       "props": [],
       "sfx": "none",
       "music_mood": "tense_pulse",
-      "hud_label": "HARmless TOOL"
+      "hud_label": "LOOKS HARMLESS"
     },
     {
       "shot_id": 6,
       "beat": "escalation",
-      "narration_text": "Inside, it opens a real Facebook login screen",
+      "narration_text": "it pops up a real Facebook login screen inside",
       "duration_sec": 2.7,
       "actual_duration_sec": null,
       "set_id": "giant_phone_ui",
@@ -168,19 +168,19 @@
         "header": "facebook.com",
         "body": "Log into your Facebook account",
         "highlight_red_text": "IN-APP BROWSER TRAP",
-        "badge_text": "FAKE APP CONTAINER",
+        "badge_text": "HIDDEN LOGIN WINDOW",
         "amount_start": null,
         "amount_end": null
       },
       "props": [],
       "sfx": "whoosh",
       "music_mood": "escalation_drive",
-      "hud_label": "LOGIN CONTAINER"
+      "hud_label": "IN-APP BROWSER"
     },
     {
       "shot_id": 7,
       "beat": "escalation",
-      "narration_text": "You type your password into their custom window",
+      "narration_text": "and the second you type your password in",
       "duration_sec": 2.5,
       "actual_duration_sec": null,
       "set_id": "cafe_wifi",
@@ -199,12 +199,12 @@
       "props": [],
       "sfx": "typing_fast",
       "music_mood": "escalation_drive",
-      "hud_label": "CREDS ENTERED"
+      "hud_label": "PASSWORD ENTERED"
     },
     {
       "shot_id": 8,
       "beat": "escalation",
-      "narration_text": "Even your two-factor code cannot stop this!",
+      "narration_text": "not even your two-factor code can stop what happens next!",
       "duration_sec": 2.6,
       "actual_duration_sec": null,
       "set_id": "living_room_night",
@@ -220,9 +220,7 @@
         }
       ],
       "screen_ui": null,
-      "props": [
-        "red_arrow"
-      ],
+      "props": [],
       "sfx": "glitch_zap",
       "music_mood": "escalation_drive",
       "hud_label": "2FA BYPASSED"
@@ -230,7 +228,7 @@
     {
       "shot_id": 9,
       "beat": "escalation",
-      "narration_text": "The app silently grabs your session cookies",
+      "narration_text": "The fake app silently grabs your live session cookies",
       "duration_sec": 2.7,
       "actual_duration_sec": null,
       "set_id": "giant_phone_ui",
@@ -238,7 +236,7 @@
       "actors": [],
       "screen_ui": {
         "type": "cookie_hijack",
-        "header": "facebook.com Storage",
+        "header": "facebook.com Session",
         "body": "Stolen session cookies active",
         "highlight_red_text": "c_user, xs, datr",
         "badge_text": "TOKEN STOLEN",
@@ -255,7 +253,7 @@
     {
       "shot_id": 10,
       "beat": "escalation",
-      "narration_text": "Tokens like c_user give scammers total control",
+      "narration_text": "and those hidden login tokens hand scammers total control",
       "duration_sec": 2.6,
       "actual_duration_sec": null,
       "set_id": "hacker_den",
@@ -281,7 +279,7 @@
     {
       "shot_id": 11,
       "beat": "escalation",
-      "narration_text": "They hijack your Facebook account within hours!",
+      "narration_text": "so they hijack your Facebook account within hours!",
       "duration_sec": 2.5,
       "actual_duration_sec": null,
       "set_id": "hacker_den",
@@ -307,7 +305,7 @@
     {
       "shot_id": 12,
       "beat": "escalation",
-      "narration_text": "Your card gets drained on fraudulent ad spending!",
+      "narration_text": "putting your linked business card at risk of fake ad charges!",
       "duration_sec": 2.8,
       "actual_duration_sec": null,
       "set_id": "bank_vault",
@@ -324,10 +322,10 @@
       ],
       "screen_ui": {
         "type": "bank_balance",
-        "header": "Business Card Account",
+        "header": "Ad Account Risk (Example)",
         "body": "Unauthorized Ad Campaigns",
-        "highlight_red_text": "-$4,500.00",
-        "badge_text": "AD SPEND DRAIN",
+        "highlight_red_text": "CARD AT RISK",
+        "badge_text": "EXAMPLE AD DRAIN",
         "amount_start": 4500.0,
         "amount_end": 0.0
       },
@@ -336,7 +334,7 @@
       ],
       "sfx": "cash_drain",
       "music_mood": "escalation_drive",
-      "hud_label": "FUNDS STOLEN"
+      "hud_label": "AD SPEND RISK"
     },
     {
       "shot_id": 13,
@@ -350,9 +348,9 @@
       "screen_ui": {
         "type": "app_store_listing",
         "header": "App Developer Info",
-        "body": "Publisher: Unknown Studio",
-        "highlight_red_text": "NOT META PLATFORMS",
-        "badge_text": "RED FLAG",
+        "body": "Meta Ads Manager Pro",
+        "highlight_red_text": "Unknown Studio LLC",
+        "badge_text": "NOT META PLATFORMS",
         "amount_start": null,
         "amount_end": null
       },
@@ -361,12 +359,12 @@
       ],
       "sfx": "record_scratch",
       "music_mood": "freeze_cut",
-      "hud_label": "RED FLAG IDENTIFIED"
+      "hud_label": "RED FLAG"
     },
     {
       "shot_id": 14,
       "beat": "twist_defense",
-      "narration_text": "Scam apps have weird publishers and zero reviews",
+      "narration_text": "Scam clones hide behind random publishers with tiny review counts",
       "duration_sec": 2.6,
       "actual_duration_sec": null,
       "set_id": "office_hr_desk",
@@ -393,12 +391,12 @@
       "props": [],
       "sfx": "none",
       "music_mood": "defense_resolve",
-      "hud_label": "INSPECT PUBLISHER"
+      "hud_label": "CHECK PUBLISHER"
     },
     {
       "shot_id": 15,
       "beat": "twist_defense",
-      "narration_text": "Only download tools from the real Meta website!",
+      "narration_text": "so only download tools straight from the real Meta website!",
       "duration_sec": 2.7,
       "actual_duration_sec": null,
       "set_id": "giant_phone_ui",
@@ -422,8 +420,8 @@
     },
     {
       "shot_id": 16,
-      "beat": "twist_defense",
-      "narration_text": "Protect your account now because",
+      "beat": "loop_ending",
+      "narration_text": "Always check that seller name first, because",
       "duration_sec": 2.2,
       "actual_duration_sec": null,
       "set_id": "courtroom_jail",
@@ -451,31 +449,6 @@
       "sfx": "none",
       "music_mood": "defense_resolve",
       "hud_label": "STAY PROTECTED"
-    },
-    {
-      "shot_id": 17,
-      "beat": "loop_ending",
-      "narration_text": "nineteen fake Meta apps just hit the App Store",
-      "duration_sec": 2.5,
-      "actual_duration_sec": null,
-      "set_id": "giant_phone_ui",
-      "camera_move": "dramatic_zoom",
-      "actors": [],
-      "screen_ui": {
-        "type": "app_store_listing",
-        "header": "App Store Search",
-        "body": "Meta Ads Manager Clones",
-        "highlight_red_text": "19 FAKE APPS DETECTED",
-        "badge_text": "19 CLONE APPS",
-        "amount_start": null,
-        "amount_end": null
-      },
-      "props": [
-        "red_arrow"
-      ],
-      "sfx": "alarm_ping",
-      "music_mood": "tense_pulse",
-      "hud_label": "SECURITY ALERT"
     }
   ]
 }

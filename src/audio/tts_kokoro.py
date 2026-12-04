@@ -327,7 +327,7 @@ def synthesize_episode(
         trimmed, lead_cut, trail_cut = trim_edge_silence(
             audio_48k,
             TARGET_SAMPLE_RATE,
-            lead_pad_sec=0.055 if is_twist_hit else min(DEFAULT_LEAD_PAD_SEC, max_trim_pad),
+            lead_pad_sec=0.16 if is_twist_hit else min(DEFAULT_LEAD_PAD_SEC, max_trim_pad),
             trail_pad_sec=0.015 if (is_continuation and not next_is_twist) else max_trim_pad,
         )
         tightened = compress_internal_silences(trimmed, TARGET_SAMPLE_RATE)
@@ -350,8 +350,8 @@ def synthesize_episode(
 
         if idx < total_shots - 1:
             if next_is_twist:
-                # Crisp 0.09s anticipation beat right before record_scratch "STOP!" (total gap ~0.15s < 0.35s limit)
-                gap_after = 0.09
+                # Tight 0.04s handoff into the twist shot's 0.16s solo record_scratch lead-in (~0.23s total < 0.35s limit)
+                gap_after = 0.04
                 gap_buf = np.zeros(int(round(gap_after * TARGET_SAMPLE_RATE)), dtype=np.float32)
             elif is_continuation:
                 gap_after = CONTINUATION_GAP_SEC
