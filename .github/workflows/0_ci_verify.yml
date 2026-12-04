@@ -223,7 +223,7 @@ jobs:
 
       - name: Verify smoke MP4 & all 12 mini-sets (ffprobe, fonts, pixel variance, motion)
         run: |
-          python scripts/verify_phase2_render.py \
+          python -m scripts.verify_phase2_render \
             --mp4 out/smoke_3shot.mp4 \
             --stats out/smoke_stats.json \
             --sets-dir out/sets \
