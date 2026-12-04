@@ -17,12 +17,14 @@
       ],
       "published_at_utc": "2026-12-04T17:37:02.901378+00:00",
       "published_date_ist": "2026-12-04",
-      "publish_target": "both",
+      "publish_target": "all",
       "youtube_id": "HilOscrUqKs",
       "youtube_url": "https://www.youtube.com/shorts/HilOscrUqKs",
       "youtube_privacy": "public",
       "instagram_media_id": "18098406656662358",
-      "instagram_permalink": "https://www.instagram.com/reel/DgiQXrVNnL-/"
+      "instagram_permalink": "https://www.instagram.com/reel/DgiQXrVNnL-/",
+      "facebook_video_id": "2060909144623728",
+      "facebook_permalink": "https://www.facebook.com/reel/2060909144623728/"
     }
   ]
 }
