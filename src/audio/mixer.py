@@ -254,6 +254,12 @@ def mix_episode_audio(
     xf_n = int(0.14 * SAMPLE_RATE)
     record_scratch_mutes: list[dict[str, float]] = []
     sfx_events: list[dict[str, Any]] = []
+    escalation_ids = [
+        int(s["shot_id"])
+        for s in episode["shots"]
+        if str(s.get("beat") or "") == "escalation" or str(s.get("music_mood") or "") == "escalation_drive"
+    ]
+    esc_count = max(len(escalation_ids), 1)
 
     for shot in episode["shots"]:
         sid = int(shot["shot_id"])
@@ -268,6 +274,7 @@ def mix_episode_audio(
             continue
 
         mood = str(shot.get("music_mood", "tense_pulse"))
+        beat = str(shot.get("beat") or "")
         if mood in bgm_cache:
             seg = bgm_cache[mood][i0:i1].copy()
             seg_len = i1 - i0
@@ -279,19 +286,33 @@ def mix_episode_audio(
                 seg[-fade:] *= ramp_out
             bgm_bed[i0:i1] += seg
 
+        # Dynamic beat-level tension curve so the track swells into Beat 3 climax instead of looping flat
+        if sid in escalation_ids:
+            esc_pos = escalation_ids.index(sid)
+            u0 = esc_pos / esc_count
+            u1 = (esc_pos + 1) / esc_count
+            db_start = min(boost_db - 0.8, duck_db - 1.0 + 4.2 * u0)
+            db_end = min(boost_db - 0.8, duck_db - 1.0 + 4.2 * u1)
+            bgm_gain_db[i0:i1] = np.linspace(db_start, db_end, i1 - i0)
+        elif beat in ("hook", "setup"):
+            bgm_gain_db[i0:i1] = duck_db - 1.5
+        elif mood == "defense_resolve":
+            bgm_gain_db[i0:i1] = duck_db - 0.5
+
         sfx = str(shot.get("sfx", "none"))
-        # Lift underscore to -14 dB during bass_drop shots & short transition swell
+        # Lift underscore to boost_db during bass_drop climax shots & crisp transition swell
         if sfx == "bass_drop":
             bgm_gain_db[i0:i1] = boost_db
         elif i0 > 0:
             swell_end = min(total_samples, i0 + int(0.28 * SAMPLE_RATE))
             bgm_gain_db[i0:swell_end] = np.maximum(bgm_gain_db[i0:swell_end], boost_db - 1.5)
 
-        # Record scratch mutes BGM completely for 0.60s for maximum dramatic punch
+        # Record scratch hard-mutes BGM for >= 0.72s so "STOP!" explodes out of silence
         if sfx == "record_scratch":
-            mute_end = min(total_samples, i0 + int(round(scratch_mute_sec * SAMPLE_RATE)))
-            drop_n = min(int(0.015 * SAMPLE_RATE), max(1, (mute_end - i0) // 4))
-            rec_end = min(total_samples, mute_end + int(0.08 * SAMPLE_RATE))
+            effective_mute = max(scratch_mute_sec, 0.72)
+            mute_end = min(total_samples, i0 + int(round(effective_mute * SAMPLE_RATE)))
+            drop_n = min(int(0.012 * SAMPLE_RATE), max(1, (mute_end - i0) // 4))
+            rec_end = min(total_samples, mute_end + int(0.09 * SAMPLE_RATE))
             bgm_mute_mult[i0 : i0 + drop_n] = np.minimum(
                 bgm_mute_mult[i0 : i0 + drop_n], np.linspace(1.0, 0.0, drop_n)
             )
@@ -300,19 +321,19 @@ def mix_episode_audio(
                 bgm_mute_mult[mute_end:rec_end] = np.minimum(
                     bgm_mute_mult[mute_end:rec_end], np.linspace(0.0, 1.0, rec_end - mute_end)
                 )
-            record_scratch_mutes.append({"shot_id": float(sid), "start_sec": start_s, "duration_sec": scratch_mute_sec})
+            record_scratch_mutes.append({"shot_id": float(sid), "start_sec": start_s, "duration_sec": effective_mute})
 
         # Layer procedural SFX sample-accurately
         if sfx != "none" and SAFE_TOKEN_RE.match(sfx):
             sfx_path = _safe_audio_child(audio_bank_dir, f"{sfx}.wav")
             if sfx_path.is_file():
                 sfx_clip, _ = _read_wav_float(sfx_path)
-                rel_db = -5.0 if sfx in ("record_scratch", "bass_drop") else -9.0
+                rel_db = -3.5 if sfx == "record_scratch" else (-4.5 if sfx == "bass_drop" else -9.0)
                 sfx_scale = (voice_rms * (10.0 ** (rel_db / 20.0))) / _active_rms(sfx_clip)
                 # Cap peak contribution so transients stay crisp and never clip voice
                 sfx_peak = float(np.max(np.abs(sfx_clip)))
-                if sfx_peak * sfx_scale > 0.42:
-                    sfx_scale = 0.42 / max(sfx_peak, 1e-6)
+                if sfx_peak * sfx_scale > 0.46:
+                    sfx_scale = 0.46 / max(sfx_peak, 1e-6)
                 end_idx = min(total_samples, i0 + sfx_clip.shape[0])
                 sfx_stem[i0:end_idx] += sfx_clip[: end_idx - i0] * sfx_scale
                 sfx_events.append({"shot_id": sid, "sfx": sfx, "start_sec": round(start_s, 4)})

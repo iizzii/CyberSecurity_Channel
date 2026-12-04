@@ -79,6 +79,86 @@ _COOKIE_TOKEN_RE = re.compile(
 )
 _CALL_CONTEXT_SETS = frozenset({"split_screen_call"})
 _CALL_CONTEXT_ANIMS = frozenset({"answering_call"})
+_WIFI_STORY_RE = re.compile(r"\b(wi-?fi|hotspot|wireless|evil twin|router|public network)\b", re.IGNORECASE)
+_CALL_STORY_RE = re.compile(
+    r"\b(phone call|spoofed call|scam call|bank call|incoming call|caller id|robocall|voicemail|vishing|voice clone|ai voice|hang up|telemarketer)\b",
+    re.IGNORECASE,
+)
+_DARK_FALLBACK_SETS: tuple[str, ...] = (
+    "bank_vault",
+    "crypto_tunnel",
+    "server_rack_room",
+    "hacker_den",
+    "living_room_night",
+)
+CORPORATE_JARGON_PHRASES: tuple[str, ...] = (
+    "ad utilities",
+    "sponsored search result",
+    "confidential account login",
+    "webview container",
+    "malicious webview",
+    "verified vendor site",
+    "automated store review",
+    "browser storage",
+    "business analytics tool",
+    "threat actor",
+    "malicious actor",
+    "unauthorized third party",
+    "exfiltrat",
+)
+KNOWN_CONSUMER_BRANDS: tuple[str, ...] = (
+    "Meta",
+    "Facebook",
+    "Instagram",
+    "WhatsApp",
+    "Apple",
+    "App Store",
+    "iPhone",
+    "Google",
+    "Gmail",
+    "Play Store",
+    "Chrome",
+    "Android",
+    "Microsoft",
+    "Windows",
+    "Outlook",
+    "Amazon",
+    "PayPal",
+    "Venmo",
+    "Zelle",
+    "Cash App",
+    "Coinbase",
+    "Netflix",
+    "Spotify",
+    "TikTok",
+    "LinkedIn",
+    "Discord",
+    "Telegram",
+    "Snapchat",
+    "USPS",
+    "UPS",
+    "FedEx",
+    "DHL",
+    "Chase",
+    "Bank of America",
+    "Wells Fargo",
+    "IRS",
+    "DMV",
+    "DocuSign",
+    "Dropbox",
+    "OpenAI",
+    "ChatGPT",
+)
+
+
+def extract_story_brands(headline: str) -> list[str]:
+    """Return recognizable consumer brands/platforms mentioned in ``headline`` (order preserved)."""
+    found: list[str] = []
+    lowered = str(headline or "").lower()
+    for brand in KNOWN_CONSUMER_BRANDS:
+        if re.search(rf"\b{re.escape(brand.lower())}\b", lowered):
+            found.append(brand)
+    return found
 
 
 def make_safe_episode_id(title: str, date_str: str | None = None) -> str:
@@ -163,6 +243,15 @@ def _build_director_prompt(
     source_name = str(story.get("source_name") or "Primary Security Alert")
     source_url = str(story.get("url") or "")
     pub_date = str(story.get("published_date") or datetime.now(tz=UTC).strftime("%Y-%m-%d"))[:10]
+    headline = str(story.get("title") or "")
+    required_brands = extract_story_brands(headline)
+    brand_rule = ""
+    if required_brands:
+        brand_rule = (
+            f"- MANDATORY REAL BRAND NAMES: Say the REAL names viewers recognize out loud — {required_brands}! "
+            "Name at least one in Shot 1 or Shot 2 AND name the real brand/site in your defense beat. "
+            "NEVER hide behind vague generic words like 'ad utilities', 'official app stores', or 'verified vendor sites'!\n"
+        )
 
     return (
         "You are the showrunner and visual director for TrapBlock — a high-retention, viral "
@@ -171,41 +260,57 @@ def _build_director_prompt(
         "=== MANDATORY COMPLIANCE & POLICY RULES ===\n"
         "- Frame strictly as a dramatized real-world consumer security story & educational warning.\n"
         "- NEVER give personalized financial, investment, legal, or medical advice.\n"
-        "- Stay strictly faithful to facts in the verified source below — never invent fake agencies or fake stats.\n"
-        "- Title: MAX 58 characters, punchy curiosity hook, NO '#Shorts', NO '(+4)' spam, NO URLs, NO 'News246'/'News247'.\n"
+        "- Stay strictly faithful to facts in the verified source below — never invent fake agencies, fake stats, or 'dark web' clichés if the article doesn't say that.\n"
+        "- Title: MAX 58 characters, punchy curiosity hook naming the real brand/platform, NO '#Shorts', NO '(+4)' spam, NO URLs, NO 'News246'/'News247'.\n"
         f"- Description: 2 crisp sentences summarizing the warning + plain-text 'Sources: {source_name}' at the end. "
         "ZERO URLs (no http://, https://, www., ?at_medium, or tracking params) in description or narration!\n"
         "- ZERO META JARGON ON SCREEN OR IN AUDIO: NEVER write 'LOOP WARNING', 'APP REVIEW LOOP', 'SEAMLESS LOOP', "
         "'LOOP BRIDGE', 'PATTERN INTERRUPT', 'HOOK VISUAL', 'BEAT 1..5', 'INSERT TEXT', 'CTA HERE', TODO, or FIXME "
         "inside screen_ui, hud_label, or narration_text! Even Shot N (loop_ending) MUST display realistic in-story UI.\n\n"
-        "=== STORYTELLING VOICE & MICRO-THRILLER ENERGY ===\n"
-        "- Write in gripping SECOND-PERSON PRESENT TENSE ('You search...', 'You tap Get...', 'Behind that screen...'). "
-        "NEVER sound like 15 dry third-person corporate news bullet points ('Researchers found...', 'Apple removed...').\n"
+        "=== PLAIN HUMAN VOICE & VIRAL MICRO-THRILLER RULES (NO CORPORATE JARGON!) ===\n"
+        f"{brand_rule}"
+        "- Write like a friend warning you at 8th-grade spoken English — NEVER a corporate SOC memo or compliance report!\n"
+        "- BANNED CORPORATE JARGON (NEVER use these phrases in narration): 'ad utilities', 'sponsored search result', "
+        "'confidential account login', 'webview container', 'malicious webview', 'verified vendor site', "
+        "'automated store review', 'browser storage', 'business analytics tool', 'threat actor', 'malicious actor', "
+        "'unauthorized third party', 'exfiltrate' / 'exfiltrated'.\n"
+        "- Use concrete human translations instead:\n"
+        "    BAD: 'embedded malicious webview container'  -> GOOD: 'a fake login screen hidden inside the app'\n"
+        "    BAD: 'ad utilities'                          -> GOOD: 'Meta Ads Manager'\n"
+        "    BAD: 'verified vendor sites'                 -> GOOD: 'the real Meta website'\n"
+        "    BAD: 'confidential account login details'    -> GOOD: 'your Facebook password'\n"
+        "    BAD: 'automated store reviews'               -> GOOD: 'Apple's app review'\n"
+        "- Write in gripping SECOND-PERSON PRESENT TENSE ('19 fake Meta apps just snuck onto the App Store...', "
+        "'You tap Get...', 'Behind that screen...'). Check singular/plural grammar ('session cookies... send them', "
+        "NOT 'cookie... sends them').\n"
         "- CONNECT THOUGHTS ACROSS CUTS: Do NOT put a period at the end of every shot! Link 2–3 visual shots into "
-        "one breathless flowing sentence (omit trailing '.', '!', '?' on continuation shots so our audio engine "
-        "stitches them with a seamless 20ms gap instead of robotic stops).\n"
-        "- Use sharp rhetorical questions ('?') and dramatic punchlines ('!') on twists and warnings so the narrator "
-        "has lively pitch, urgency, and contrast — NOT a flat monotone briefing.\n\n"
-        "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 42-48 SECONDS TOTAL!) ===\n"
+        "one punchy flowing thought (omit trailing '.', '!', '?' on continuation shots so our audio engine "
+        "stitches them with a tight 20ms gap instead of robotic stops).\n"
+        "- Use sharp rhetorical questions ('?') and punchy exclamations ('!') on twists and warnings.\n\n"
+        "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 42-47 SECONDS TOTAL!) ===\n"
         "- Generate 16 to 19 shots (sequential shot_id 1..N). Each shot duration_sec between 1.5 and 2.8.\n"
-        "- STRICT WORD COUNT BUDGET: 108 to 132 TOTAL words across ALL shots combined (6 to 8 punchy words per shot!). "
+        "- STRICT WORD COUNT BUDGET: 112 to 132 TOTAL words across ALL shots combined (6 to 8 punchy words per shot!). "
         "DO NOT EXCEED 138 total words — our narrator speaks ~2.7 words/second so >142 words risks breaking the 58s Shorts limit!\n"
         "- Use AT LEAST 6 DISTINCT set_id values across the episode.\n"
-        "  1. Beat 1 — hook (Shot 1): Urgent mid-action threat with concrete stakes + matching visual. "
+        "  1. Beat 1 — hook (Shot 1): Thumb-stopping concrete stakes naming the real brand/number right away "
+        "(e.g. '19 fake Meta apps just hit the App Store!'). Visual MUST be high-stakes conflict: open on "
+        "set_id='giant_phone_ui' (showing the fake app/text/alert immediately!) OR a dark dramatic set "
+        "('hacker_den', 'bank_vault', 'server_rack_room', 'front_door_delivery', 'living_room_night', 'atm_street'). "
+        "NEVER open Shot 1 on the plain bright 'office_hr_desk' with screen_ui=null! "
         "NEVER start with 'Today we...', 'According to...', 'In this video...', 'Hey guys...', or 'Breaking news'.\n"
-        "  2. Beat 2 — setup (Shots 2-5): Put the viewer in the victim's shoes scrolling, searching, tapping.\n"
-        "  3. Beat 3 — escalation (Shots 6-12): Reveal the hidden attack chain fast — spoofed pages, fake app stores, "
-        "stolen cookies/tokens, credential theft, or draining balances — with exact story-matched screen_ui. "
+        "  2. Beat 2 — setup (Shots 2-5): Put the viewer in the victim's shoes searching, scrolling, tapping.\n"
+        "  3. Beat 3 — escalation (Shots 6-12): Reveal the hidden trap in plain English — spoofed pages, fake app listings, "
+        "stolen cookies/tokens, password theft, or draining balances — with exact story-matched screen_ui. "
         "Include at least one 'bass_drop' sfx climax!\n"
         "  4. Beat 4 — twist_defense (Shots 13-17): MUST include one shot with sfx='record_scratch', "
-        "camera_move='freeze_frame', music_mood='freeze_cut'! Zoom onto the 1 exact red flag (highlight_red_text) "
-        "and show the 1 concrete 10-second defense consumers can take (music_mood='defense_resolve').\n"
+        "camera_move='freeze_frame', music_mood='freeze_cut' (e.g. 'Stop! Look at that name.' or 'Freeze! Check the seller.'). "
+        "Highlight the 1 exact red flag (highlight_red_text) and give 1 concrete 10-second fix naming the real site/app (music_mood='defense_resolve').\n"
         "  5. Beat 5 — loop_ending (Final Shot): Final line flows seamlessly back into Shot 1's opening words "
         "with NO period at the end, returning visually to Shot 1's set_id & in-world screen_ui (NO meta labels!). "
         "Include a 1-line debate question in 'pinned_comment'.\n\n"
         "=== SEMANTIC SCREEN_UI TEMPLATE RULES (MATCH THE STORY — NEVER FORCE WRONG TEMPLATES!) ===\n"
-        "- 'app_store_listing': Fake or real App Store / Google Play listings, sponsored search ads, sketchy publisher names, "
-        "clone apps (set badge_text like 'SPONSORED AD', 'FAKE DEVELOPER', or '19 CLONE APPS').\n"
+        "- 'app_store_listing': Fake or real App Store / Google Play listings, sponsored search ads, sketchy seller names, "
+        "clone apps (set badge_text like 'SPONSORED AD', 'FAKE DEVELOPER', or '19 CLONE APPS'). Keep 'body' concise (<= 38 chars, exact app name).\n"
         "- 'cookie_hijack': Stolen session cookies/tokens (e.g. c_user, xs, OAuth token, API key, silent account takeover). "
         "NEVER use 'crypto_drain' with fake $1->$0 numbers for cookie or account theft!\n"
         "- 'safe_verified_site': Official, legitimate, or safe defense URLs (renders green padlock + OFFICIAL SITE). "
@@ -219,15 +324,18 @@ def _build_director_prompt(
         "- 'sms' / 'whatsapp' / 'caller_id': Text messages, chat lures, or spoofed incoming calls.\n"
         "- Always set screen_ui.badge_text (<= 28 chars) to a crisp story-accurate pill label when helpful.\n"
         "- Keep URLs concise in screen_ui (e.g. 'facebook.com/business/tools', NO 'https://').\n\n"
-        "=== 3D BLOCKING, CAMERA & CHARACTER CONTINUITY RULES ===\n"
+        "=== 3D BLOCKING, STORY-ACCURATE SETS & CHARACTER CONTINUITY RULES ===\n"
         "- ACCESSORY CONTINUITY LOCK: Pick ONE signature accessory per role and keep it IDENTICAL on every shot "
         "(e.g. victim='glasses' in EVERY victim shot, scammer='hoodie', authority='badge'; 'headset' allowed on call shots). "
         "NEVER drop glasses or flip an actor to 'none' mid-episode!\n"
+        "- VILLAIN EXPRESSION LOCK: For actor.role='scammer', ONLY use face='evil_grin' or 'smug' (or 'shocked' when busted in jail). NEVER 'calm'!\n"
+        "- NO UNRELATED CALL / WI-FI TEMPLATES: ONLY use set_id='split_screen_call' or anim='answering_call' if the story actually involves a PHONE CALL! "
+        "ONLY use props=['wifi_waves'] if the story actually involves public Wi-Fi hacking!\n"
+        "- PROP ACCURACY: Save 'lock_icon' for safe/verified/defense shots ONLY — use 'warning_stamp' or 'red_arrow' on fake/scam shots!\n"
         "- NO 'phone_close_up' WITHOUT 'screen_ui': Only use camera_move='phone_close_up' when screen_ui is non-null!\n"
-        "- CLEAN PHONE FRAMING: On set_id='giant_phone_ui' shots, ALWAYS set actors=[] and use 0 or 1 prop "
-        "(e.g. [], ['warning_stamp'], ['lock_icon'], or ['red_arrow']). Never clutter phone screens with 3+ props.\n"
+        "- CLEAN PHONE FRAMING: On set_id='giant_phone_ui' shots, ALWAYS set actors=[] and use 0 or 1 prop. Never clutter phone screens.\n"
         "- DYNAMIC CAMERA VARIETY: Alternate camera_move across consecutive shots (orbit_reveal, whip_pan, "
-        "dramatic_zoom, phone_close_up, shake_impact) — avoid back-to-back 'static' mugshots.\n"
+        "dramatic_zoom, phone_close_up, shake_impact) — avoid back-to-back 'static' shots.\n"
         f"{variety_note}\n"
         "=== EXACT ALLOWED ENUMS (DO NOT INVENT NEW KEYS OR VALUES; extra='forbid') ===\n"
         f"{enum_block}\n"
@@ -247,7 +355,7 @@ def _build_director_prompt(
         "=== VERIFIED PRIMARY SOURCE ARTICLE ===\n"
         f"Source: {source_name}\n"
         f"Date: {pub_date}\n"
-        f"Headline: {story.get('title', '')}\n"
+        f"Headline: {headline}\n"
         f"Suggested Hook Angle: {story.get('suggested_hook_angle', '')}\n"
         f"Article Content:\n{article_excerpt}\n"
     )
@@ -276,6 +384,7 @@ def _normalize_candidate_payload(
     source_name: str,
     published_date: str,
     fallback_entity_tags: list[str],
+    story_context: str = "",
 ) -> dict[str, Any]:
     """Enforce ground-truth citation metadata and scrub accidental tracking URLs/extra keys."""
     allowed_top = {
@@ -430,6 +539,61 @@ def _normalize_candidate_payload(
                 s["props"] = s["props"][:4]
             norm_shots.append(s)
 
+        # Strip unrelated call/Wi-Fi templates, scam lock_icon, and cute calm scammer face
+        narration_blob = " ".join(
+            str(item.get("narration_text") or "") for item in norm_shots
+        )
+        full_context = f"{story_context} {data.get('description', '')} {narration_blob}"
+        story_has_wifi = bool(_WIFI_STORY_RE.search(full_context))
+        story_has_call = bool(_CALL_STORY_RE.search(full_context))
+        used_sets = {str(item.get("set_id") or "") for item in norm_shots}
+        fallback_set = next(
+            (cand for cand in _DARK_FALLBACK_SETS if cand not in used_sets),
+            "bank_vault",
+        )
+        for s in norm_shots:
+            props = s.get("props")
+            if isinstance(props, list):
+                if not story_has_wifi and "wifi_waves" in props:
+                    props = [p for p in props if p != "wifi_waves"]
+                ui_obj = s.get("screen_ui")
+                if isinstance(ui_obj, dict) and "lock_icon" in props:
+                    ui_t = str(ui_obj.get("type") or "")
+                    ui_txt = " ".join(
+                        str(v)
+                        for v in (ui_obj.get("header"), ui_obj.get("body"), ui_obj.get("badge_text"))
+                        if v
+                    )
+                    is_scam_card = (
+                        ui_t in ("phishing_url", "cookie_hijack")
+                        or (
+                            ui_t == "app_store_listing"
+                            and (s.get("beat") != "twist_defense" or bool(_FAKE_SITE_RE.search(ui_txt)))
+                        )
+                    )
+                    if is_scam_card:
+                        props = ["warning_stamp" if p == "lock_icon" else p for p in props]
+                # Deduplicate while preserving order
+                dedup_props: list[str] = []
+                for p in props:
+                    if p not in dedup_props:
+                        dedup_props.append(p)
+                s["props"] = dedup_props
+            if not story_has_call:
+                if s.get("set_id") == "split_screen_call":
+                    s["set_id"] = fallback_set
+                    used_sets.add(fallback_set)
+                    fallback_set = next(
+                        (cand for cand in _DARK_FALLBACK_SETS if cand not in used_sets),
+                        "server_rack_room",
+                    )
+                for a in s.get("actors") or []:
+                    if a.get("anim") == "answering_call":
+                        a["anim"] = "staring_at_phone"
+            for a in s.get("actors") or []:
+                if a.get("role") == "scammer" and a.get("face") == "calm":
+                    a["face"] = "evil_grin"
+
         # Lock role accessory & color_hex continuity so glasses/hoodies never vanish mid-episode
         role_primary_acc: dict[str, str] = {}
         role_primary_color: dict[str, str] = {}
@@ -483,6 +647,7 @@ def check_editorial_quality(
     sanitizer: PronunciationSanitizer,
     *,
     avoid_opening_set: str | None = None,
+    required_brands: list[str] | None = None,
 ) -> list[str]:
     """Return editorial pacing/variety issues beyond core Pydantic v2 schema checks."""
     errors: list[str] = []
@@ -513,11 +678,38 @@ def check_editorial_quality(
             f"Shot 1 repeated previous episode's opening set_id '{avoid_opening_set}'; choose a different set_id for Shot 1."
         )
 
+    if episode.shots[0].set_id == SetId.OFFICE_HR_DESK and episode.shots[0].screen_ui is None:
+        errors.append(
+            "Shot 1 opens on plain bright 'office_hr_desk' with screen_ui=null; open on 'giant_phone_ui' or a high-contrast dark set instead."
+        )
+
     hook_lower = episode.shots[0].narration_text.strip().lower()
     for weak in WEAK_HOOK_PREFIXES:
         if hook_lower.startswith(weak):
             errors.append(
                 f"Shot 1 opens with weak phrase '{weak}...'; start mid-action with concrete stakes instead."
+            )
+
+    all_narration_lower = " ".join(s.narration_text for s in episode.shots).lower()
+    jargon_hits = [phrase for phrase in CORPORATE_JARGON_PHRASES if phrase in all_narration_lower]
+    if jargon_hits:
+        errors.append(
+            f"Narration contains robotic corporate jargon ({jargon_hits}); rewrite in plain everyday spoken English."
+        )
+
+    if required_brands:
+        matched_brands = [
+            b for b in required_brands if re.search(rf"\b{re.escape(b.lower())}\b", all_narration_lower)
+        ]
+        opening_text = " ".join(s.narration_text for s in episode.shots[:3]).lower()
+        opening_has_brand = any(
+            re.search(rf"\b{re.escape(b.lower())}\b", opening_text) for b in required_brands
+        )
+        needed_total = min(2, len(required_brands))
+        if len(matched_brands) < needed_total or not opening_has_brand:
+            errors.append(
+                f"Narration omits the real headline brand/platform names {required_brands} (found {matched_brands}); "
+                "name at least one right in Shots 1-3 and mention the real brand/site out loud."
             )
 
     if not any(s.sfx == SfxId.RECORD_SCRATCH for s in episode.shots):
@@ -670,6 +862,9 @@ def generate_director_episode(
     source_url = str(story["url"])
     source_name = str(story.get("source_name") or "Primary Security Alert")
     fallback_tags = list(story.get("entity_tags") or [])
+    story_title = str(story.get("title") or "")
+    story_context = f"{story_title} {story.get('summary') or ''} {str(story.get('article_text') or '')[:1200]}"
+    required_brands = extract_story_brands(story_title)
 
     feedback: list[str] = []
     used_model = primary_model
@@ -691,6 +886,7 @@ def generate_director_episode(
             source_name=source_name,
             published_date=pub_date,
             fallback_entity_tags=fallback_tags,
+            story_context=story_context,
         )
         try:
             candidate = EpisodeDirector.model_validate(normalized)
@@ -710,6 +906,7 @@ def generate_director_episode(
             candidate,
             sanitizer,
             avoid_opening_set=avoid_open,
+            required_brands=required_brands,
         )
         if editorial_errors:
             feedback = editorial_errors

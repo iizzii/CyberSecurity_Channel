@@ -500,21 +500,40 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#FFFFFF";
-  drawFittedText(ctx, (ui.body || "Lookalike Clone App").slice(0, 32), 152, 266, w - 196, 25, 16);
+  const rawTitle = String(ui.body || "Lookalike Clone App").trim();
+  ctx.font = `800 22px ${FONT_STACK}`;
+  const titleLines = wrapText(ctx, rawTitle, w - 196);
+  const pubY = titleLines.length > 1 ? 314 : 298;
+  const ratingY = titleLines.length > 1 ? 340 : 330;
+  if (titleLines.length > 1) {
+    drawFittedText(ctx, titleLines[0], 152, 258, w - 196, 22, 15, 800);
+    drawFittedText(ctx, titleLines.slice(1).join(" "), 152, 285, w - 196, 21, 14, 800);
+  } else {
+    drawFittedText(ctx, rawTitle, 152, 266, w - 196, 24, 15, 800);
+  }
   ctx.fillStyle = "#FCA5A5";
   drawFittedText(
     ctx,
     `Publisher: ${ui.highlight_red_text || "Unknown Dev LLC"}`,
     152,
-    300,
+    pubY,
     w - 196,
-    20,
-    14,
+    19,
+    13,
     700
   );
+  const bodyHasRating = /(\d\.\d\s*star|★)/i.test(rawTitle);
   ctx.fillStyle = "#F59E0B";
-  ctx.font = `700 20px ${FONT_STACK}`;
-  ctx.fillText("★ 1.8  •  12 reviews", 152, 332);
+  drawFittedText(
+    ctx,
+    bodyHasRating ? "Unverified  •  Sponsored Ad" : "★ 1.8  •  12 reviews",
+    152,
+    ratingY,
+    w - 196,
+    18,
+    13,
+    700
+  );
 
   // Fake red callout bar inside sponsored card
   ctx.fillStyle = "rgba(255, 230, 0, 0.16)";
@@ -522,8 +541,7 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
   ctx.fill();
   ctx.fillStyle = "#FFE600";
   ctx.textAlign = "center";
-  ctx.font = `800 18px ${FONT_STACK}`;
-  ctx.fillText("CHECK DEVELOPER NAME BEFORE INSTALL", w / 2, 381);
+  drawFittedText(ctx, "CHECK DEVELOPER NAME BEFORE INSTALL", w / 2, 381, w - 108, 18, 13, 800);
 
   // SECOND RESULT: Genuine Official App Card (emerald accent)
   ctx.fillStyle = "#102330";
@@ -549,14 +567,11 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 24px ${FONT_STACK}`;
-  ctx.fillText("Official Vendor App", 152, 540);
+  drawFittedText(ctx, "Official Verified App", 152, 540, w - 196, 25, 16, 800);
   ctx.fillStyle = "#6EE7B7";
-  ctx.font = `700 20px ${FONT_STACK}`;
-  ctx.fillText("Verified Publisher ✓", 152, 572);
+  drawFittedText(ctx, "Verified Developer ✓", 152, 572, w - 196, 20, 14, 700);
   ctx.fillStyle = "#CBD5E1";
-  ctx.font = `700 19px ${FONT_STACK}`;
-  ctx.fillText("★ 4.7  •  420K reviews", 152, 602);
+  drawFittedText(ctx, "★ 4.7  •  420K reviews", 152, 602, w - 196, 19, 14, 700);
 
   drawFooterPill(
     ctx,
@@ -593,14 +608,19 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
   ctx.font = `800 20px ${FONT_STACK}`;
   ctx.fillText("INTERCEPTED SESSION TOKEN", 48, 222);
 
+  const combined = `${ui.header || ""} ${ui.body || ""} ${ui.highlight_red_text || ""}`.toLowerCase();
+  const isMetaCookie = /\b(c_user|xs|datr|facebook|meta)\b/.test(combined);
+  const line1 = isMetaCookie ? "c_user=10008492014..." : "session_id=9f8e7d6c5b...";
+  const line2 = isMetaCookie ? "xs=42%3A9f8e7d6c5b..." : "auth_token=eyJhbGciOi...";
+
   ctx.fillStyle = "#020617";
   drawRoundedRect(ctx, 44, 244, w - 88, 100, 12);
   ctx.fill();
   ctx.fillStyle = "#FFE600";
   ctx.font = `700 22px ${FONT_STACK}`;
-  ctx.fillText("c_user=10008492014...", 62, 286);
+  ctx.fillText(line1, 62, 286, w - 124);
   ctx.fillStyle = "#FF4D6A";
-  ctx.fillText("xs=42%3A9f8e7d6c5b...", 62, 322);
+  ctx.fillText(line2, 62, 322, w - 124);
 
   // Animated extraction progress bar
   const pct = Math.round(lerp(18, 100, easeOutCubic(clamp(progress * 1.15, 0, 1))));

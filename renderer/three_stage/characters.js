@@ -67,14 +67,16 @@ const ROLE_PRESETS = {
   },
 };
 
-function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
+function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "victim") {
   const s = 512;
+  const isScammer = role === "scammer";
+  const effectiveFace = isScammer && face === "calm" ? "smug" : face;
   ctx.fillStyle = headHex;
   ctx.fillRect(0, 0, s, s);
 
-  // Subtle rosy/stylized cheek blocks for readability
-  if (face === "calm" || face === "smug") {
-    ctx.fillStyle = "rgba(255, 110, 120, 0.22)";
+  // Subtle stylized cheek blocks ONLY for friendly calm non-villain characters (never smug or scammer!)
+  if (effectiveFace === "calm" && !isScammer) {
+    ctx.fillStyle = "rgba(255, 110, 120, 0.16)";
     drawRoundedRect(ctx, 56, 286, 78, 42, 16);
     ctx.fill();
     drawRoundedRect(ctx, s - 134, 286, 78, 42, 16);
@@ -86,7 +88,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
   const rightX = 346;
 
   // --- EYES ---
-  if (blinkClosed && face !== "shocked" && face !== "panicked") {
+  if (blinkClosed && effectiveFace !== "shocked" && effectiveFace !== "panicked") {
     ctx.strokeStyle = "#0B0F1A";
     ctx.lineWidth = 18;
     ctx.lineCap = "round";
@@ -96,22 +98,22 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
       ctx.lineTo(ex + 42, eyeY);
       ctx.stroke();
     }
-  } else if (face === "shocked" || face === "panicked") {
-    const jitter = face === "panicked" ? 4 : 0;
+  } else if (effectiveFace === "shocked" || effectiveFace === "panicked") {
+    const jitter = effectiveFace === "panicked" ? 4 : 0;
     for (const ex of [leftX, rightX]) {
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#0B0F1A";
       ctx.lineWidth = 12;
       ctx.beginPath();
-      ctx.arc(ex, eyeY, face === "panicked" ? 56 : 52, 0, Math.PI * 2);
+      ctx.arc(ex, eyeY, effectiveFace === "panicked" ? 56 : 52, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#0B0F1A";
       ctx.beginPath();
-      ctx.arc(ex + jitter, eyeY, face === "panicked" ? 16 : 20, 0, Math.PI * 2);
+      ctx.arc(ex + jitter, eyeY, effectiveFace === "panicked" ? 16 : 20, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (face === "evil_grin") {
+  } else if (effectiveFace === "evil_grin") {
     for (const [ex, dir] of [
       [leftX, 1],
       [rightX, -1],
@@ -132,7 +134,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
       ctx.fill();
       ctx.restore();
     }
-  } else if (face === "suspicious") {
+  } else if (effectiveFace === "suspicious") {
     for (const ex of [leftX, rightX]) {
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#0B0F1A";
@@ -145,18 +147,37 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
       ctx.arc(ex + 18, eyeY + 1, 12, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (face === "smug") {
-    for (const ex of [leftX, rightX]) {
+  } else if (effectiveFace === "smug") {
+    for (const [ex, dir] of [
+      [leftX, 1],
+      [rightX, -1],
+    ]) {
+      ctx.save();
+      ctx.translate(ex, eyeY);
+      ctx.rotate(isScammer ? dir * 0.12 : 0);
       ctx.fillStyle = "#0B0F1A";
-      drawRoundedRect(ctx, ex - 38, eyeY - 18, 76, 44, 20);
+      drawRoundedRect(ctx, -40, -16, 80, 38, 14);
       ctx.fill();
-      // Half-lid mask
+      // Sharp half-lid mask
       ctx.fillStyle = headHex;
-      ctx.fillRect(ex - 44, eyeY - 26, 88, 20);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath();
-      ctx.arc(ex + 12, eyeY + 4, 8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(-46, -26, 92, 18);
+      if (isScammer) {
+        // Keep hacker eyes consistently menacing crimson instead of soft cute shine
+        ctx.fillStyle = "#FF2E4C";
+        ctx.beginPath();
+        ctx.arc(dir * 8, 4, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFE600";
+        ctx.beginPath();
+        ctx.arc(dir * 10, 1, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(12, 4, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   } else {
     // calm
@@ -175,21 +196,21 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
   ctx.strokeStyle = "#0B0F1A";
   ctx.lineWidth = 20;
   ctx.lineCap = "round";
-  if (face === "shocked") {
+  if (effectiveFace === "shocked") {
     ctx.beginPath();
     ctx.arc(leftX, eyeY - 40, 56, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(rightX, eyeY - 40, 56, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
-  } else if (face === "panicked") {
+  } else if (effectiveFace === "panicked") {
     ctx.beginPath();
     ctx.moveTo(leftX - 50, eyeY - 56);
     ctx.lineTo(leftX + 44, eyeY - 94);
     ctx.moveTo(rightX - 44, eyeY - 94);
     ctx.lineTo(rightX + 50, eyeY - 56);
     ctx.stroke();
-  } else if (face === "evil_grin") {
+  } else if (effectiveFace === "evil_grin") {
     ctx.strokeStyle = "#111827";
     ctx.lineWidth = 24;
     ctx.beginPath();
@@ -198,19 +219,28 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
     ctx.moveTo(rightX - 48, eyeY - 36);
     ctx.lineTo(rightX + 54, eyeY - 76);
     ctx.stroke();
-  } else if (face === "suspicious") {
+  } else if (effectiveFace === "suspicious") {
     ctx.beginPath();
     ctx.moveTo(leftX - 48, eyeY - 40);
     ctx.lineTo(leftX + 46, eyeY - 32);
     ctx.moveTo(rightX - 46, eyeY - 46);
     ctx.lineTo(rightX + 48, eyeY - 58);
     ctx.stroke();
-  } else if (face === "smug") {
+  } else if (effectiveFace === "smug") {
+    ctx.lineWidth = isScammer ? 24 : 20;
     ctx.beginPath();
-    ctx.moveTo(leftX - 42, eyeY - 44);
-    ctx.lineTo(leftX + 42, eyeY - 40);
-    ctx.moveTo(rightX - 40, eyeY - 52);
-    ctx.quadraticCurveTo(rightX, eyeY - 78, rightX + 44, eyeY - 48);
+    if (isScammer) {
+      // Sharp scheming villain brows
+      ctx.moveTo(leftX - 52, eyeY - 66);
+      ctx.lineTo(leftX + 46, eyeY - 34);
+      ctx.moveTo(rightX - 46, eyeY - 36);
+      ctx.lineTo(rightX + 52, eyeY - 68);
+    } else {
+      ctx.moveTo(leftX - 42, eyeY - 44);
+      ctx.lineTo(leftX + 42, eyeY - 40);
+      ctx.moveTo(rightX - 40, eyeY - 52);
+      ctx.quadraticCurveTo(rightX, eyeY - 78, rightX + 44, eyeY - 48);
+    }
     ctx.stroke();
   } else {
     ctx.lineWidth = 16;
@@ -223,7 +253,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
   }
 
   // --- SWEAT DROPS (shocked / panicked) ---
-  if (face === "shocked" || face === "panicked") {
+  if (effectiveFace === "shocked" || effectiveFace === "panicked") {
     const drawDrop = (dx, dy, scale) => {
       ctx.fillStyle = "#38BDF8";
       ctx.strokeStyle = "#0369A1";
@@ -236,7 +266,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
       ctx.stroke();
     };
     drawDrop(442, 146, 1.0);
-    if (face === "panicked") {
+    if (effectiveFace === "panicked") {
       drawDrop(72, 168, 0.8);
     }
   }
@@ -249,11 +279,11 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
   ctx.lineWidth = 18;
   ctx.lineCap = "round";
 
-  if (face === "shocked") {
+  if (effectiveFace === "shocked") {
     const h = 64 + openH * 36;
     drawRoundedRect(ctx, 256 - 46, mouthY - h / 2, 92, h, 36);
     ctx.fill();
-  } else if (face === "panicked") {
+  } else if (effectiveFace === "panicked") {
     const h = 48 + openH * 38;
     drawRoundedRect(ctx, 256 - 78, mouthY - h / 2, 156, h, 22);
     ctx.fill();
@@ -261,7 +291,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
     ctx.fillStyle = "#FB7185";
     drawRoundedRect(ctx, 256 - 40, mouthY + h * 0.08, 80, h * 0.34, 12);
     ctx.fill();
-  } else if (face === "evil_grin") {
+  } else if (effectiveFace === "evil_grin") {
     const h = 38 + openH * 28;
     ctx.beginPath();
     ctx.moveTo(148, mouthY - 12);
@@ -273,8 +303,21 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
     ctx.strokeStyle = "#FF2E4C";
     ctx.lineWidth = 7;
     ctx.stroke();
-  } else if (face === "smug") {
-    if (openH > 0.35) {
+  } else if (effectiveFace === "smug") {
+    if (isScammer) {
+      // Cold crooked villain smirk (matches evil_grin continuity)
+      const h = 16 + openH * 22;
+      ctx.beginPath();
+      ctx.moveTo(174, mouthY + 8);
+      ctx.quadraticCurveTo(268, mouthY + 26 + h, 348, mouthY - 22);
+      ctx.quadraticCurveTo(264, mouthY + 4, 174, mouthY + 8);
+      ctx.closePath();
+      ctx.fillStyle = "#0B0F1A";
+      ctx.fill();
+      ctx.strokeStyle = "#FF2E4C";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    } else if (openH > 0.35) {
       drawRoundedRect(ctx, 206, mouthY - 10, 114, 24 + openH * 20, 12);
       ctx.fill();
     } else {
@@ -283,7 +326,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen) {
       ctx.quadraticCurveTo(266, mouthY + 16, 332, mouthY - 20);
       ctx.stroke();
     }
-  } else if (face === "suspicious") {
+  } else if (effectiveFace === "suspicious") {
     if (openH > 0.4) {
       drawRoundedRect(ctx, 198, mouthY - 8, 116, 18 + openH * 18, 9);
       ctx.fill();
@@ -606,16 +649,16 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       rig.heldPhone.rotation.set(0, -Math.PI / 2, 0.15);
       rig.hips.position.y = 0.92 + Math.sin(t * 4.2) * 0.025;
       rig.headGroup.rotation.set(Math.sin(t * 5.2) * 0.08, 0, -0.09);
-      rig.rightArmPivot.rotation.set(-2.35, 0.22, -0.35);
-      rig.leftArmPivot.rotation.set(-0.55 + Math.sin(t * 7.5) * 0.25, 0, 0.25);
+      rig.rightArmPivot.rotation.set(-2.35, 0.22, -0.28);
+      rig.leftArmPivot.rotation.set(-0.48 + Math.sin(t * 7.5) * 0.18, 0, 0.12);
       break;
     }
     case "panic_wave": {
       rig.hips.position.y = 0.94 + Math.abs(Math.sin(t * 11)) * 0.16;
       rig.hips.rotation.z = Math.sin(t * 11) * 0.11;
       rig.headGroup.rotation.y = Math.sin(t * 15) * 0.24;
-      rig.leftArmPivot.rotation.set(-2.6 + Math.sin(t * 16) * 0.38, 0, -0.45);
-      rig.rightArmPivot.rotation.set(-2.6 - Math.sin(t * 16) * 0.38, 0, 0.45);
+      rig.leftArmPivot.rotation.set(-2.6 + Math.sin(t * 16) * 0.38, 0, -0.32);
+      rig.rightArmPivot.rotation.set(-2.6 - Math.sin(t * 16) * 0.38, 0, 0.32);
       rig.leftLegPivot.rotation.x = Math.sin(t * 11) * 0.32;
       rig.rightLegPivot.rotation.x = -Math.sin(t * 11) * 0.32;
       break;
@@ -624,8 +667,8 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       rig.hips.position.y = 0.95 + Math.abs(Math.sin(t * 7.5)) * 0.1;
       rig.hips.rotation.x = -0.16;
       rig.headGroup.rotation.x = -0.2 + Math.sin(t * 8) * 0.08;
-      rig.leftArmPivot.rotation.set(-1.4 + Math.sin(t * 9) * 0.2, 0, -0.85);
-      rig.rightArmPivot.rotation.set(-1.4 - Math.sin(t * 9) * 0.2, 0, 0.85);
+      rig.leftArmPivot.rotation.set(-1.4 + Math.sin(t * 9) * 0.2, 0, -0.36);
+      rig.rightArmPivot.rotation.set(-1.4 - Math.sin(t * 9) * 0.2, 0, 0.36);
       break;
     }
     case "running": {
@@ -644,7 +687,7 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       rig.hips.rotation.y = -0.18;
       rig.hips.position.y = 0.92 + Math.sin(t * 4) * 0.02;
       rig.rightArmPivot.rotation.set(-1.55 + jab, 0.15, 0.08);
-      rig.leftArmPivot.rotation.set(0.12, 0, -0.35);
+      rig.leftArmPivot.rotation.set(0.12, 0, -0.28);
       rig.headGroup.rotation.y = 0.14;
       break;
     }
@@ -654,8 +697,8 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       rig.hips.rotation.x = -0.25 * phase;
       rig.rightLegPivot.rotation.x = -1.45 * phase;
       rig.leftLegPivot.rotation.x = 0.22 * phase;
-      rig.leftArmPivot.rotation.set(-0.9 * phase, 0, -0.6 * phase);
-      rig.rightArmPivot.rotation.set(0.45 * phase, 0, 0.55 * phase);
+      rig.leftArmPivot.rotation.set(-0.9 * phase, 0, -0.38 * phase);
+      rig.rightArmPivot.rotation.set(0.45 * phase, 0, 0.38 * phase);
       break;
     }
     case "smug_nod": {
@@ -691,6 +734,6 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
         1
       );
 
-  drawFaceCanvas(rig.faceCtx, face, rig.headHex, blinkClosed, mouthOpen);
+  drawFaceCanvas(rig.faceCtx, face, rig.headHex, blinkClosed, mouthOpen, rig.spec.role || "victim");
   rig.faceTex.needsUpdate = true;
 }

@@ -20,10 +20,9 @@ import { clamp, easeInOutQuad, easeOutBack, easeOutCubic, lerp } from "./materia
 const BASE_FOV_PORTRAIT = 46;
 const BASE_FOV_LANDSCAPE = 39;
 
-// Deterministic 3/4 camera angle variety cycling across consecutive character shots
-const ANGLE_CYCLE_RAD = [0.36, -0.34, 0.24, -0.4];
-const HEIGHT_CYCLE = [2.15, 1.85, 2.42, 1.98];
-const DIST_OFFSET_CYCLE = [0.0, -0.55, 0.35, -0.35];
+// Deterministic 3/4 camera angle & elevation variety across consecutive character shots
+const ANGLE_CYCLE_RAD = [0.46, -0.44, 0.34, -0.50];
+const HEIGHT_CYCLE = [1.72, 2.48, 1.92, 2.32];
 
 export function updateCamera(camera, opts) {
   const {
@@ -35,6 +34,11 @@ export function updateCamera(camera, opts) {
     shotIndex = 0,
     isPhoneHero = false,
     hasActors = false,
+    actorCount = 0,
+    primaryFace = "calm",
+    beat = null,
+    setRepeatIndex = 0,
+    isSplitScreen = false,
   } = opts;
 
   const isPortrait = aspect < 1.0;
@@ -52,7 +56,7 @@ export function updateCamera(camera, opts) {
     let yaw = Math.sin(progress * Math.PI) * (shotIndex % 2 === 0 ? 0.07 : -0.07);
     let posY = lookY + 0.12;
     let rollZ = 0;
-    let fov = baseFov;
+    const fov = baseFov;
 
     if (move === "dramatic_zoom" || move === "phone_close_up") {
       dist = lerp(baseDist + 0.45, Math.max(baseDist - 0.42, isPortrait ? 7.2 : 5.35), easeOutCubic(progress));
@@ -89,38 +93,81 @@ export function updateCamera(camera, opts) {
     return;
   }
 
-  // Non-hero-phone stage: cinematic 3/4 angle blocking & safe vertical composition
-  const baseAzimuth = ANGLE_CYCLE_RAD[shotIndex % ANGLE_CYCLE_RAD.length];
-  const baseHeight = HEIGHT_CYCLE[shotIndex % HEIGHT_CYCLE.length];
-  const baseDist = (isPortrait ? 8.35 : 6.45) + DIST_OFFSET_CYCLE[shotIndex % DIST_OFFSET_CYCLE.length];
-  const lookY = isPortrait ? 1.48 : 1.68;
+  // Real shot-size contrast: alternate tight chest-up close-ups (~4.85) with medium 3/4 (~6.9) & wide two-shots (~8.3)
+  const isSingleActor = actorCount === 1;
+  const isIntenseFace =
+    primaryFace === "panicked" || primaryFace === "shocked" || primaryFace === "evil_grin";
+  const wantTightCloseUp =
+    isSingleActor &&
+    !isSplitScreen &&
+    !screenAnchor &&
+    (beat === "hook" ||
+      move === "shake_impact" ||
+      (isIntenseFace && (move === "dramatic_zoom" || setRepeatIndex % 2 === 1)) ||
+      (setRepeatIndex > 0 && setRepeatIndex % 2 === 1) ||
+      shotIndex % 3 === 0);
+
+  // Flip azimuth sign & elevation when the same mini-set repeats so it never looks like the same angle twice
+  const repeatFlip = setRepeatIndex % 2 === 1 ? -1 : 1;
+  let baseAzimuth = ANGLE_CYCLE_RAD[(shotIndex + setRepeatIndex) % ANGLE_CYCLE_RAD.length] * repeatFlip;
+  if (isSplitScreen) {
+    baseAzimuth = (shotIndex % 2 === 0 ? 0.1 : -0.1);
+  } else if (actorCount >= 2) {
+    baseAzimuth *= 0.6;
+  }
+
+  let baseDist;
+  let lookY;
+  let baseHeight;
+  if (wantTightCloseUp) {
+    // Tight chest-up hero reaction close-up (~42% closer than wide; hoodie ~550px, chin ~1015px — safe from pill & captions!)
+    baseDist = isPortrait ? 5.15 : 4.15;
+    lookY = isPortrait ? 1.98 : 2.08;
+    baseHeight = setRepeatIndex % 2 === 0 ? 1.78 : 2.28;
+  } else if (actorCount >= 2 || isSplitScreen) {
+    baseDist = isPortrait ? 8.35 : 6.4;
+    lookY = isPortrait ? 1.52 : 1.7;
+    baseHeight = isSplitScreen ? 2.02 : 2.15;
+  } else {
+    // Medium 3/4 framing
+    baseDist = isPortrait ? 6.95 : 5.45;
+    lookY = isPortrait ? 1.66 : 1.82;
+    baseHeight = HEIGHT_CYCLE[(shotIndex + setRepeatIndex) % HEIGHT_CYCLE.length];
+  }
 
   let azimuth = baseAzimuth;
   let dist = baseDist;
   let posY = baseHeight;
   let lookX = 0;
-  let lookZ = -0.25;
+  let lookZ = -0.15;
   let targetY = lookY;
   let fov = baseFov;
   let rollZ = 0;
 
+  // Hard safe minimum prevents camera ever entering character forehead while permitting true tight close-ups
+  const minActorDist = wantTightCloseUp
+    ? (isPortrait ? 4.45 : 3.65)
+    : (actorCount >= 2 ? (isPortrait ? 7.45 : 5.7) : (isPortrait ? 5.65 : 4.45));
+
   switch (move) {
     case "whip_pan": {
       const dir = shotIndex % 2 === 0 ? -1 : 1;
-      const enter = easeOutBack(clamp(localT / 0.34, 0, 1));
-      azimuth = lerp(baseAzimuth + dir * 0.65, baseAzimuth, enter);
-      dist = lerp(baseDist + 0.45, baseDist - 0.25, easeOutCubic(progress));
-      rollZ = (1 - easeOutCubic(clamp(localT / 0.28, 0, 1))) * dir * 0.055;
+      const enter = easeOutBack(clamp(localT / 0.30, 0, 1));
+      azimuth = lerp(baseAzimuth + dir * 0.72, baseAzimuth, enter);
+      dist = Math.max(minActorDist, lerp(baseDist + 0.55, baseDist - 0.35, easeOutCubic(progress)));
+      rollZ = (1 - easeOutCubic(clamp(localT / 0.25, 0, 1))) * dir * 0.06;
       break;
     }
     case "dramatic_zoom": {
       const zoomT = easeOutCubic(progress);
-      const minZoomDist = hasActors ? (isPortrait ? 6.95 : 5.3) : (isPortrait ? 6.2 : 4.8);
-      dist = lerp(baseDist + 0.4, Math.max(baseDist - 1.35, minZoomDist), zoomT);
-      azimuth = lerp(baseAzimuth, baseAzimuth * 0.72, zoomT);
-      posY = lerp(baseHeight + 0.12, 1.98, zoomT);
-      targetY = lerp(lookY, isPortrait ? 1.62 : 1.82, zoomT);
-      fov = lerp(baseFov + 1.5, baseFov - 2.5, zoomT);
+      const minZoomDist = hasActors ? minActorDist : (isPortrait ? 5.8 : 4.5);
+      const startDist = wantTightCloseUp ? baseDist + 0.85 : baseDist + 0.55;
+      const endDist = Math.max(baseDist - (wantTightCloseUp ? 0.7 : 1.45), minZoomDist);
+      dist = lerp(startDist, endDist, zoomT);
+      azimuth = lerp(baseAzimuth * 1.12, baseAzimuth * 0.86, zoomT);
+      posY = lerp(baseHeight, wantTightCloseUp ? 1.88 : 1.98, zoomT);
+      targetY = lerp(lookY, wantTightCloseUp ? 2.02 : (isPortrait ? 1.78 : 1.9), zoomT);
+      fov = lerp(baseFov + 2.0, baseFov - 3.5, zoomT);
       break;
     }
     case "phone_close_up": {
@@ -137,47 +184,47 @@ export function updateCamera(camera, opts) {
         camera.lookAt(screenAnchor.pos.x, isPortrait ? screenAnchor.pos.y - 0.35 : screenAnchor.pos.y, screenAnchor.pos.z);
         return;
       }
-      // Safe 3/4 medium close-up when no screen_ui exists — never clips inside character forehead!
-      const enter = easeOutCubic(clamp(localT / 0.38, 0, 1));
-      dist = lerp(baseDist, isPortrait ? 6.95 : 5.4, enter);
-      azimuth = baseAzimuth * 0.9;
-      posY = 2.02;
-      targetY = isPortrait ? 1.62 : 1.8;
+      // Safe 3/4 tight reaction close-up when no screen_ui exists — never clips inside character forehead!
+      const enter = easeOutCubic(clamp(localT / 0.35, 0, 1));
+      dist = lerp(baseDist + 0.4, Math.max(minActorDist, isPortrait ? 4.85 : 3.9), enter);
+      azimuth = baseAzimuth;
+      posY = 1.92;
+      targetY = isPortrait ? 1.96 : 2.04;
       break;
     }
     case "orbit_reveal": {
-      const dir = shotIndex % 2 === 0 ? 1 : -1;
-      azimuth = lerp(-0.42 * dir, 0.42 * dir, easeInOutQuad(progress));
-      dist = baseDist - 0.1;
-      posY = lerp(2.55, 1.92, progress);
+      const dir = (shotIndex + setRepeatIndex) % 2 === 0 ? 1 : -1;
+      azimuth = lerp(-0.54 * dir, 0.54 * dir, easeInOutQuad(progress));
+      dist = Math.max(minActorDist, baseDist - 0.25);
+      posY = lerp(2.62, 1.74, progress);
       break;
     }
     case "freeze_frame": {
       const punch = easeOutCubic(clamp(localT / 0.14, 0, 1));
       const creep = Math.max(0, localT - 1.1) * 0.14;
-      dist = Math.max(isPortrait ? 6.9 : 5.2, baseDist - 0.95 * punch - creep);
-      azimuth = baseAzimuth * 0.85;
-      fov = lerp(baseFov, baseFov - 3.5, punch);
-      rollZ = -0.028 * punch;
+      dist = Math.max(minActorDist, baseDist - 0.85 * punch - creep);
+      azimuth = baseAzimuth;
+      fov = lerp(baseFov, baseFov - 4.0, punch);
+      rollZ = -0.032 * punch;
       break;
     }
     case "shake_impact": {
-      const decay = Math.exp(-localT * 6.2);
-      const shakeX = Math.sin(localT * 58.0) * 0.28 * decay;
-      const shakeY = Math.cos(localT * 71.0) * 0.22 * decay;
-      dist = Math.max(isPortrait ? 7.0 : 5.3, lerp(baseDist - 0.15, baseDist - 0.75, easeOutCubic(progress)));
-      lookX = shakeX * 0.45;
-      targetY = lookY + shakeY * 0.4;
+      const decay = Math.exp(-localT * 6.0);
+      const shakeX = Math.sin(localT * 58.0) * 0.24 * decay;
+      const shakeY = Math.cos(localT * 71.0) * 0.18 * decay;
+      dist = Math.max(minActorDist, lerp(baseDist + 0.15, baseDist - 0.65, easeOutCubic(progress)));
+      lookX = shakeX * 0.4;
+      targetY = lookY + shakeY * 0.35;
       posY = baseHeight + shakeY;
-      rollZ = Math.sin(localT * 52.0) * 0.04 * decay;
+      rollZ = Math.sin(localT * 52.0) * 0.045 * decay;
       break;
     }
     case "static":
     default: {
-      // Subtle living dolly/parallax from a dynamic 3/4 angle (never dead-flat straight-on)
-      azimuth = baseAzimuth + Math.sin(progress * Math.PI) * 0.05;
+      // Subtle living dolly/parallax from a crisp 3/4 angle (never dead-flat straight-on)
+      azimuth = baseAzimuth + Math.sin(progress * Math.PI) * 0.08;
       posY = baseHeight + Math.cos(localT * 1.3) * 0.04;
-      dist = baseDist - progress * 0.25;
+      dist = Math.max(minActorDist, baseDist - progress * 0.35);
       break;
     }
   }

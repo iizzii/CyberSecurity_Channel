@@ -121,8 +121,14 @@ function mountShot(shotIdx) {
   const shot = entry.shot;
   state.activeShotIdx = shotIdx;
 
+  // Determine if split_screen_call represents an actual phone call so audio wave bars don't appear on non-call stories
+  const actors = Array.isArray(shot.actors) ? shot.actors : [];
+  const isCallShot =
+    (shot.screen_ui && shot.screen_ui.type === "caller_id") ||
+    actors.some((a) => a.anim === "answering_call");
+
   // Build mini-set & lights
-  const miniSet = createMiniSet(shot.set_id, state.screenSurface.texture);
+  const miniSet = createMiniSet(shot.set_id, state.screenSurface.texture, { isCallShot });
   state.activeSet = miniSet;
   state.scene.background = new THREE.Color(miniSet.background);
   state.scene.fog = miniSet.fog;
@@ -132,8 +138,10 @@ function mountShot(shotIdx) {
   }
 
   // Spawn modular blocky characters with locked episode-wide accessory & outfit continuity
-  const actors = Array.isArray(shot.actors) ? shot.actors : [];
   const hasSingleCenter = actors.length === 1 && actors[0].slot === "center";
+  const repeatIdx = state.timeline
+    .slice(0, shotIdx)
+    .filter((item) => item.shot.set_id === shot.set_id).length;
   actors.forEach((actorSpec, idx) => {
     const role = actorSpec.role || "victim";
     const locked = state.roleContinuity.get(role);
@@ -148,9 +156,23 @@ function mountShot(shotIdx) {
     }
     const rig = createBlockyCharacter(effectiveSpec, idx);
     rig.root.position.z = shot.set_id === "giant_phone_ui" ? 0.95 : -0.15;
-    // Slight 3/4 theatrical yaw for single center actors (avoids flat straight-on mugshots)
-    if (effectiveSpec.slot === "center") {
-      rig.baseRotY = shotIdx % 2 === 0 ? 0.2 : -0.2;
+    // Widen split-screen left/right separation so swinging arms NEVER clip through the center divider
+    if (shot.set_id === "split_screen_call") {
+      if (effectiveSpec.slot === "left") {
+        rig.baseX = -1.28;
+        rig.root.position.x = -1.28;
+        rig.baseRotY = 0.22;
+        rig.root.rotation.y = 0.22;
+      } else if (effectiveSpec.slot === "right") {
+        rig.baseX = 1.28;
+        rig.root.position.x = 1.28;
+        rig.baseRotY = -0.22;
+        rig.root.rotation.y = -0.22;
+      }
+    } else if (effectiveSpec.slot === "center") {
+      // Counter-turn slightly AGAINST camera azimuth so the 3/4 blocky profile truly reads (instead of cancelling out!)
+      const sign = (shotIdx + repeatIdx) % 2 === 0 ? -1 : 1;
+      rig.baseRotY = sign * 0.16;
       rig.root.rotation.y = rig.baseRotY;
     }
     state.scene.add(rig.root);
@@ -338,6 +360,12 @@ function renderFrame(timeSeconds) {
     }
   }
 
+  const setRepeatIndex = state.timeline
+    .slice(0, idx)
+    .filter((item) => item.shot.set_id === shot.set_id).length;
+  const primaryFace =
+    state.activeActors.length > 0 ? state.activeActors[0].spec.face || "calm" : "calm";
+
   updateCamera(state.camera, {
     move: shot.camera_move,
     localT,
@@ -347,6 +375,11 @@ function renderFrame(timeSeconds) {
     shotIndex: idx,
     isPhoneHero,
     hasActors: state.activeActors.length > 0,
+    actorCount: state.activeActors.length,
+    primaryFace,
+    beat: shot.beat || null,
+    setRepeatIndex,
+    isSplitScreen: shot.set_id === "split_screen_call",
   });
 
   state.renderer.render(state.scene, state.camera);

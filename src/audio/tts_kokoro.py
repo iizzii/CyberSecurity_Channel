@@ -299,22 +299,44 @@ def synthesize_episode(
 
         raw_text_stripped = shot.narration_text.strip()
         is_continuation = not raw_text_stripped.endswith((".", "!", "?"))
+        word_cnt = len(raw_text_stripped.split())
+        is_twist_hit = shot.sfx.value == "record_scratch"
+        is_short_punch = raw_text_stripped.endswith("!") and word_cnt <= 4
+        next_is_twist = (
+            idx < total_shots - 1
+            and episode.shots[idx + 1].sfx.value == "record_scratch"
+        )
 
-        raw_audio, native_sr = kokoro.create(spoken, voice=voice_id, speed=speed, lang="en-us")
+        # Keep single locked voice_id, but vary pace & RMS slightly so hooks/twists land with real energy
+        shot_speed = speed
+        target_dbfs = -18.0
+        if is_twist_hit or is_short_punch:
+            shot_speed = max(1.02, speed - 0.12)
+            target_dbfs = -15.8  # +2.2 dB punch on "STOP!" / "Freeze!" climax hits
+        elif idx == 0:
+            shot_speed = min(MAX_SPEED, speed + 0.01)
+            target_dbfs = -17.2  # +0.8 dB hook presence
+        elif raw_text_stripped.endswith(("!", "?")):
+            target_dbfs = -17.1  # +0.9 dB inflection emphasis on questions & punchlines
+        elif shot.music_mood.value == "defense_resolve":
+            shot_speed = max(MIN_SPEED, speed - 0.03)
+            target_dbfs = -17.6
+
+        raw_audio, native_sr = kokoro.create(spoken, voice=voice_id, speed=shot_speed, lang="en-us")
         audio_48k = resample_mono(raw_audio, int(native_sr), TARGET_SAMPLE_RATE)
         trimmed, lead_cut, trail_cut = trim_edge_silence(
             audio_48k,
             TARGET_SAMPLE_RATE,
-            lead_pad_sec=min(DEFAULT_LEAD_PAD_SEC, max_trim_pad),
-            trail_pad_sec=0.015 if is_continuation else max_trim_pad,
+            lead_pad_sec=0.055 if is_twist_hit else min(DEFAULT_LEAD_PAD_SEC, max_trim_pad),
+            trail_pad_sec=0.015 if (is_continuation and not next_is_twist) else max_trim_pad,
         )
         tightened = compress_internal_silences(trimmed, TARGET_SAMPLE_RATE)
 
-        # Normalize each shot to consistent target RMS (-18 dBFS) so voice energy stays even
+        # Normalize each shot to dynamic target RMS so twists/hooks punch above setup cadence
         rms = float(np.sqrt(np.mean(tightened.astype(np.float64) ** 2))) if tightened.size else 0.0
         if rms > 1e-6:
-            target_rms = 10.0 ** (-18.0 / 20.0)
-            gain = min(target_rms / rms, 0.92 / max(float(np.max(np.abs(tightened))), 1e-6))
+            target_rms = 10.0 ** (target_dbfs / 20.0)
+            gain = min(target_rms / rms, 0.94 / max(float(np.max(np.abs(tightened))), 1e-6))
             tightened = (tightened * gain).astype(np.float32)
 
         speech_dur = tightened.size / TARGET_SAMPLE_RATE
@@ -327,8 +349,16 @@ def synthesize_episode(
         write_mono_wav(shot_wav, tightened, TARGET_SAMPLE_RATE)
 
         if idx < total_shots - 1:
-            gap_after = CONTINUATION_GAP_SEC if is_continuation else inter_gap_sec
-            gap_buf = gap_continue if is_continuation else gap_terminal
+            if next_is_twist:
+                # Crisp 0.09s anticipation beat right before record_scratch "STOP!" (total gap ~0.15s < 0.35s limit)
+                gap_after = 0.09
+                gap_buf = np.zeros(int(round(gap_after * TARGET_SAMPLE_RATE)), dtype=np.float32)
+            elif is_continuation:
+                gap_after = CONTINUATION_GAP_SEC
+                gap_buf = gap_continue
+            else:
+                gap_after = inter_gap_sec
+                gap_buf = gap_terminal
         else:
             gap_after = 0.03
             gap_buf = np.zeros(int(round(0.03 * TARGET_SAMPLE_RATE)), dtype=np.float32)

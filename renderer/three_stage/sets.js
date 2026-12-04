@@ -552,17 +552,26 @@ function buildCafeWifi() {
   cup.position.set(0.55, 1.24, -1.25);
   group.add(cup);
 
-  // Floating ambient Wi-Fi arcs overhead (showing open public hotspot)
-  const rings = [];
-  for (let i = 0; i < 3; i++) {
-    const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(0.55 + i * 0.32, 0.055, 8, 20, Math.PI * 0.65),
-      makeGlowMaterial(i === 2 ? 0xff2e4c : 0x00e5ff, 0.85)
+  // Warm hanging cafe pendant lamps (Wi-Fi arcs only appear when `wifi_waves` prop is explicitly spawned)
+  const lamps = [];
+  for (const lx of [-1.25, 1.25]) {
+    const cord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 1.35, 6),
+      makeToonMaterial(0x1f2937)
     );
-    arc.position.set(0, 2.35, -1.35);
-    arc.rotation.z = Math.PI * 0.175;
-    group.add(arc);
-    rings.push(arc);
+    cord.position.set(lx, 4.95, -1.65);
+    const shade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 0.28, 12),
+      makeToonMaterial(0x1f2937)
+    );
+    shade.position.set(lx, 4.24, -1.65);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 10, 8),
+      makeGlowMaterial(0xfef08a, 0.95)
+    );
+    bulb.position.set(lx, 4.08, -1.65);
+    group.add(cord, shade, bulb);
+    lamps.push(bulb);
   }
 
   return {
@@ -575,14 +584,14 @@ function buildCafeWifi() {
       hemiIntensity: 1.35,
       keyColor: 0xffedd5,
       keyIntensity: 2.1,
-      rimColor: 0x00e5ff,
+      rimColor: 0xf59e0b,
       rimIntensity: 1.5,
     }),
     screenAnchor: null,
     hasEmbeddedScreen: false,
     update(t) {
-      rings.forEach((r, idx) => {
-        r.scale.setScalar(0.9 + 0.16 * Math.sin(t * 6.5 - idx * 0.9));
+      lamps.forEach((b, idx) => {
+        b.scale.setScalar(0.95 + 0.06 * Math.sin(t * 2.8 + idx * 1.4));
       });
     },
     dispose() {
@@ -957,7 +966,8 @@ function buildFrontDoorDelivery() {
 }
 
 // 12. split_screen_call
-function buildSplitScreenCall() {
+function buildSplitScreenCall(_screenTexture, options = {}) {
+  const showWaveBars = options.isCallShot !== false;
   const group = new THREE.Group();
   const disposables = [];
 
@@ -979,24 +989,26 @@ function buildSplitScreenCall() {
   rightWall.position.set(3.25, 4.3, -3.1);
   group.add(leftWall, rightWall);
 
-  // Glowing electric divider beam down x = 0
+  // Glowing electric divider beam down x = 0 (recessed behind actors)
   const divider = new THREE.Mesh(
-    new THREE.BoxGeometry(0.11, 8.5, 0.25),
+    new THREE.BoxGeometry(0.1, 8.5, 0.2),
     makeGlowMaterial(0xffe600, 1.0)
   );
-  divider.position.set(0, 4.0, -0.5);
+  divider.position.set(0, 4.0, -0.85);
   group.add(divider);
 
-  // Animated signal wave bars bridging Victim (left) and Scammer (right)
+  // Animated signal wave bars ONLY on actual phone-call shots (caller_id / answering_call)
   const waveBars = [];
-  for (let i = 0; i < 9; i++) {
-    const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.4, 0.12),
-      makeGlowMaterial(i < 4 ? 0x00e5ff : 0xff2e4c)
-    );
-    bar.position.set(-1.12 + i * 0.28, 3.1, -0.2);
-    group.add(bar);
-    waveBars.push(bar);
+  if (showWaveBars) {
+    for (let i = 0; i < 9; i++) {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.34, 0.11),
+        makeGlowMaterial(i < 4 ? 0x00e5ff : 0xff2e4c)
+      );
+      bar.position.set(-1.04 + i * 0.26, 3.35, -0.75);
+      group.add(bar);
+      waveBars.push(bar);
+    }
   }
 
   const warmLight = new THREE.PointLight(0x38bdf8, 2.2, 12, 0.7);
@@ -1022,7 +1034,7 @@ function buildSplitScreenCall() {
     hasEmbeddedScreen: false,
     update(t) {
       for (let i = 0; i < waveBars.length; i++) {
-        waveBars[i].scale.y = 0.4 + Math.abs(Math.sin(t * 11 + i * 0.7)) * 2.1;
+        waveBars[i].scale.y = 0.4 + Math.abs(Math.sin(t * 11 + i * 0.7)) * 1.8;
       }
     },
     dispose() {
@@ -1061,7 +1073,7 @@ const SET_BUILDERS = {
   split_screen_call: buildSplitScreenCall,
 };
 
-export function createMiniSet(setId, screenTexture) {
+export function createMiniSet(setId, screenTexture, options = {}) {
   const builder = SET_BUILDERS[setId] || buildLivingRoomNight;
-  return builder(screenTexture);
+  return builder(screenTexture, options);
 }

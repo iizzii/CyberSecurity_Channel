@@ -323,3 +323,70 @@ def test_payload_normalization_heals_screen_ui_and_locks_accessories() -> None:
     assert len(shots[2]["props"]) == 2
     assert shots[2]["screen_ui"]["type"] == "alert_report"
     assert shots[3]["screen_ui"]["type"] == "safe_verified_site"
+
+
+def test_brand_extraction_jargon_and_story_accurate_props() -> None:
+    from src.audio.pronunciation import PronunciationSanitizer
+    from src.director.generate_director import extract_story_brands
+
+    brands = extract_story_brands("Fake Meta Ads Manager apps in App Store stole Facebook accounts")
+    assert brands == ["Meta", "Facebook", "App Store"]
+
+    # Non-call, non-wifi story strips wifi_waves, replaces answering_call/split_screen_call & scam lock_icon, fixes calm scammer
+    norm = _normalize_candidate_payload(
+        {
+            "description": "Warning. Sources: BleepingComputer",
+            "tags": ["meta", "facebook", "apps"],
+            "shots": [
+                {
+                    "shot_id": 1,
+                    "set_id": "giant_phone_ui",
+                    "beat": "setup",
+                    "camera_move": "phone_close_up",
+                    "screen_ui": {
+                        "type": "app_store_listing",
+                        "header": "Meta Ads Manager",
+                        "body": "Fake Ad Clone",
+                        "badge_text": "FAKE DEVELOPER",
+                    },
+                    "props": ["lock_icon", "wifi_waves"],
+                },
+                {
+                    "shot_id": 2,
+                    "set_id": "split_screen_call",
+                    "beat": "escalation",
+                    "camera_move": "whip_pan",
+                    "actors": [
+                        {"role": "victim", "slot": "left", "face": "panicked", "anim": "answering_call", "accessory": "glasses"},
+                        {"role": "scammer", "slot": "right", "face": "calm", "anim": "cash_flying", "accessory": "hoodie"},
+                    ],
+                    "props": ["cash_stacks"],
+                },
+            ],
+        },
+        episode_id="2026_12_04_meta_v3",
+        source_url="https://www.bleepingcomputer.com/news/security/fake-meta-ads/",
+        source_name="BleepingComputer",
+        published_date="2026-12-04",
+        fallback_entity_tags=["meta"],
+        story_context="Fake Meta Ads Manager apps in App Store stole Facebook session cookies.",
+    )
+    assert "wifi_waves" not in norm["shots"][0]["props"]
+    assert "lock_icon" not in norm["shots"][0]["props"]
+    assert "warning_stamp" in norm["shots"][0]["props"]
+    assert norm["shots"][1]["set_id"] != "split_screen_call"
+    assert norm["shots"][1]["actors"][0]["anim"] == "staring_at_phone"
+    assert norm["shots"][1]["actors"][1]["face"] == "evil_grin"
+
+    # Editorial checker rejects corporate jargon, flat bright office Shot 1, and omitted headline brands
+    sample = json.loads((REPO_ROOT / "fixtures/sample_delivery_scam.json").read_text(encoding="utf-8"))
+    sample["shots"][0]["set_id"] = "office_hr_desk"
+    sample["shots"][0]["screen_ui"] = None
+    sample["shots"][4]["narration_text"] = "An embedded malicious webview container stole it."
+    ep = EpisodeDirector.model_validate(sample)
+    san = PronunciationSanitizer.from_file(REPO_ROOT / "config/pronunciation.json")
+    errs = check_editorial_quality(ep, san, required_brands=["Meta", "Facebook", "App Store"])
+    joined = " | ".join(errs)
+    assert "office_hr_desk" in joined
+    assert "jargon" in joined.lower()
+    assert "brand" in joined.lower()
