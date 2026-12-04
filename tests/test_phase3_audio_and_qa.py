@@ -154,3 +154,47 @@ def test_ass_escapes_curly_braces_in_tokens() -> None:
     chunks = build_kinetic_chunks(wt, {"top": 220, "bottom": 420, "left": 60, "right": 160}, total_duration_sec=1.0)
     ass = render_ass_text(chunks, width=360, height=640)
     assert r"\{ALERT\}" in ass
+
+
+def test_qa_validator_catches_semantic_ui_and_continuity_regressions(tmp_path: Path) -> None:
+    from src.qa.validator import check_director_schema
+
+    sample = json.loads((REPO_ROOT / "fixtures/sample_delivery_scam.json").read_text(encoding="utf-8"))
+    # Introduce the exact 4 regression classes found in Phase 4 live critique
+    sample["shots"][1]["camera_move"] = "phone_close_up"
+    sample["shots"][1]["screen_ui"] = None
+    sample["shots"][3]["actors"][0]["accessory"] = "none"
+    sample["shots"][9]["screen_ui"] = {
+        "type": "otp_alert",
+        "header": "APP STORE REMOVAL",
+        "body": "Apple pulled all nineteen fake apps.",
+        "highlight_red_text": "REMOVAL",
+    }
+    sample["shots"][12]["screen_ui"] = {
+        "type": "crypto_drain",
+        "header": "COOKIE HIJACK",
+        "body": "Stole c_user session token.",
+        "amount_start": 1.0,
+        "amount_end": 0.0,
+    }
+    sample["shots"][13]["screen_ui"] = {
+        "type": "phishing_url",
+        "header": "OFFICIAL WEBSITE",
+        "body": "facebook.com/business/tools",
+    }
+    sample["shots"][13]["hud_label"] = "OFFICIAL DOMAIN ONLY"
+
+    bad_ep = tmp_path / "bad_semantic.json"
+    bad_ep.write_text(json.dumps(sample), encoding="utf-8")
+    res, _ = check_director_schema(bad_ep)
+    assert not res.passed
+    joined = " | ".join(res.metrics["issues"])
+    assert "phone_close_up" in joined
+    assert "otp_alert" in joined
+    assert "crypto_drain" in joined
+    assert "safe_verified_site" in joined
+    assert "drops accessory" in joined
+
+    # Confirm the baseline sample_delivery_scam.json fixture still passes cleanly
+    good_res, _ = check_director_schema(REPO_ROOT / "fixtures/sample_delivery_scam.json")
+    assert good_res.passed, f"Expected fixture to pass: {good_res.detail}"

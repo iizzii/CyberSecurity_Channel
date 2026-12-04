@@ -39,6 +39,15 @@ ASS_POS_RE = re.compile(r"\\pos\((\d+),(\d+)\)")
 ASS_TAG_RE = re.compile(r"\{[^}]*\}")
 PLAYRES_X_RE = re.compile(r"^PlayResX:\s*(\d+)", re.MULTILINE)
 PLAYRES_Y_RE = re.compile(r"^PlayResY:\s*(\d+)", re.MULTILINE)
+OTP_DIGITS_RE = re.compile(r"\b\d{4,8}\b")
+OFFICIAL_SITE_RE = re.compile(
+    r"\b(official website|official site|official domain|official url|verified link|verified site|legitimate site)\b",
+    re.IGNORECASE,
+)
+FAKE_SITE_RE = re.compile(
+    r"\b(fake|spoof|spoofed|clone|cloned|lookalike|phish|phishing|scam|malicious|fraud)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -109,17 +118,69 @@ def check_director_schema(episode_path: Path, *, smoke: bool = False) -> tuple[C
 
     shot_count = len(model.shots)
     distinct_sets = sorted({s.set_id.value for s in model.shots})
+    issues: list[str] = []
     if not smoke and isinstance(model, EpisodeDirector):
-        ok = shot_count >= 16 and len(distinct_sets) >= 4
-    else:
-        ok = shot_count >= 1 and len(distinct_sets) >= 1
+        if shot_count < 16 or len(distinct_sets) < 4:
+            issues.append(
+                f"Insufficient variety: {shot_count} shots, {len(distinct_sets)} distinct sets"
+            )
+        # Semantic ScreenUI, camera blocking & accessory continuity guardrails
+        role_acc_seen: dict[str, set[str]] = {}
+        for shot in model.shots:
+            if shot.camera_move.value == "phone_close_up" and shot.screen_ui is None:
+                issues.append(
+                    f"Shot {shot.shot_id} uses camera_move='phone_close_up' with screen_ui=null."
+                )
+            for actor in shot.actors:
+                acc_val = actor.accessory or "none"
+                role_acc_seen.setdefault(actor.role.value, set()).add(acc_val)
+            ui = shot.screen_ui
+            if ui is not None:
+                combined = " ".join(
+                    part
+                    for part in (ui.header, ui.body, ui.highlight_red_text or "", ui.badge_text or "", shot.hud_label or "")
+                    if part
+                )
+                if ui.type.value == "otp_alert" and not OTP_DIGITS_RE.search(
+                    f"{ui.highlight_red_text or ''} {ui.body}"
+                ):
+                    issues.append(
+                        f"Shot {shot.shot_id} uses otp_alert without a 4-8 digit numeric code."
+                    )
+                if ui.type.value == "crypto_drain" and (ui.amount_start is None or ui.amount_start < 10.0):
+                    issues.append(
+                        f"Shot {shot.shot_id} uses crypto_drain without real amount_start >= 10."
+                    )
+                if (
+                    ui.type.value == "phishing_url"
+                    and OFFICIAL_SITE_RE.search(combined)
+                    and not FAKE_SITE_RE.search(combined)
+                ):
+                    issues.append(
+                        f"Shot {shot.shot_id} labels an official/verified site with phishing_url instead of safe_verified_site."
+                    )
+        for role_name, accs in role_acc_seen.items():
+            real_accs = {a for a in accs if a != "none"}
+            if real_accs and "none" in accs:
+                issues.append(
+                    f"Role '{role_name}' drops accessory mid-episode ({sorted(accs)})."
+                )
+    elif shot_count < 1 or len(distinct_sets) < 1:
+        issues.append(f"Empty smoke storyboard: {shot_count} shots.")
+
+    ok = len(issues) == 0
     detail = f"{shot_count} shots, {len(distinct_sets)} distinct sets ({', '.join(distinct_sets)})"
     return (
         CheckResult(
             "1_director_schema",
             ok,
-            detail if ok else f"Insufficient variety: {detail}",
-            {"shot_count": shot_count, "distinct_set_count": len(distinct_sets), "sets": distinct_sets},
+            detail if ok else "; ".join(issues[:4]),
+            {
+                "shot_count": shot_count,
+                "distinct_set_count": len(distinct_sets),
+                "sets": distinct_sets,
+                "issues": issues,
+            },
         ),
         model,
     )
@@ -198,7 +259,7 @@ def check_captions_and_banned_strings(
             if hits:
                 issues.append(f"ASS line {line_no} banned terms: {hits}")
 
-    # Check episode title, description, tags, narration for banned strings
+    # Check episode title, description, hud_label, and screen_ui text for banned strings / meta jargon
     title_hits = find_banned_terms(str(episode_data.get("title", "")), check_shorts_tag=True)
     if title_hits:
         issues.append(f"Title banned terms: {title_hits}")
@@ -207,6 +268,24 @@ def check_captions_and_banned_strings(
         issues.append(f"Description banned terms: {desc_hits}")
     if "Sources:" not in str(episode_data.get("description", "")):
         issues.append("Description missing plain-text 'Sources:' credit line.")
+
+    for shot in episode_data.get("shots", []):
+        if not isinstance(shot, dict):
+            continue
+        sid = shot.get("shot_id", "?")
+        hud = shot.get("hud_label")
+        if isinstance(hud, str) and hud.strip():
+            hud_hits = find_banned_terms(hud, check_shorts_tag=True)
+            if hud_hits:
+                issues.append(f"Shot {sid} hud_label banned terms: {hud_hits}")
+        ui = shot.get("screen_ui")
+        if isinstance(ui, dict):
+            for field_name in ("header", "body", "highlight_red_text", "badge_text"):
+                val = ui.get(field_name)
+                if isinstance(val, str) and val.strip():
+                    ui_hits = find_banned_terms(val, check_shorts_tag=False)
+                    if ui_hits:
+                        issues.append(f"Shot {sid} screen_ui.{field_name} banned terms: {ui_hits}")
 
     ok = len(issues) == 0
     return CheckResult(

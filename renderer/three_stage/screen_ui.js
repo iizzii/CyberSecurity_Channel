@@ -2,8 +2,15 @@
  * Dynamic 2D Canvas screen textures rendered onto in-world 3D smartphones,
  * hacker monitors, office monitors, and ATM kiosks.
  *
- * Supports all 7 ScreenUIType presets from src/director/schema.py:
- *   sms | whatsapp | bank_balance | phishing_url | caller_id | otp_alert | crypto_drain
+ * Supports all 11 semantic ScreenUIType presets from src/director/schema.py:
+ *   sms | whatsapp | bank_balance | phishing_url | caller_id | otp_alert |
+ *   crypto_drain | safe_verified_site | app_store_listing | cookie_hijack | alert_report
+ *
+ * Never hardcodes unrelated alarm stamps across mismatched stories:
+ *  - Official/verified domains use `safe_verified_site` (green padlock + OFFICIAL SITE).
+ *  - `otp_alert` automatically delegates non-numeric text to `alert_report` (never truncates "APPSTO").
+ *  - `crypto_drain` without real amounts (>= $10) delegates to `cookie_hijack` / `alert_report`.
+ *  - URLs wrap strictly at `/`, `?`, `&`, `-`, and `.` boundaries — never mid-word.
  */
 
 import * as THREE from "/vendor/three/three.module.js";
@@ -19,8 +26,35 @@ import {
   makeToonMaterial,
 } from "./materials.js";
 
+const DIGITS_ONLY_RE = /^\d{4,8}$/;
+const SAFE_SITE_HINT_RE = /\b(official website|official site|verified link|verified site|legitimate site)\b/i;
+
 /**
- * Word-wrap text into lines constrained by maxWidth.
+ * Split a long URL/domain cleanly at separator boundaries (/, ., -, ?, &) instead of mid-word.
+ */
+function splitTokenAtSeparators(ctx, token, maxWidth) {
+  if (ctx.measureText(token).width <= maxWidth) return [token];
+  const segments = token.split(/(?=[/?.&-])|(?<=[/])/).filter(Boolean);
+  if (segments.length <= 1) return [token];
+
+  const out = [];
+  let cur = "";
+  for (const seg of segments) {
+    if (!cur) {
+      cur = seg;
+    } else if (ctx.measureText(cur + seg).width <= maxWidth) {
+      cur += seg;
+    } else {
+      out.push(cur);
+      cur = seg;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/**
+ * Word-wrap text into lines constrained by maxWidth, preserving URL segment integrity.
  */
 function wrapText(ctx, text, maxWidth) {
   const words = String(text || "").split(/\s+/).filter(Boolean);
@@ -32,18 +66,12 @@ function wrapText(ctx, text, maxWidth) {
       current = test;
     } else {
       if (current) lines.push(current);
-      // Break ultra-long tokens (like phishing domains) gracefully
       if (ctx.measureText(word).width > maxWidth) {
-        let chunk = "";
-        for (const ch of word) {
-          if (ctx.measureText(chunk + ch).width <= maxWidth) {
-            chunk += ch;
-          } else {
-            if (chunk) lines.push(chunk);
-            chunk = ch;
-          }
+        const parts = splitTokenAtSeparators(ctx, word, maxWidth);
+        for (let i = 0; i < parts.length - 1; i++) {
+          lines.push(parts[i]);
         }
-        current = chunk;
+        current = parts[parts.length - 1] || "";
       } else {
         current = word;
       }
@@ -54,11 +82,37 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 /**
- * Draw wrapped lines highlighting any substring matching `highlightRed` in a pulsing neon red pill.
+ * Fit single-line centered text smoothly by shrinking font size down to minSize.
  */
-function drawHighlightedText(ctx, text, x, y, maxWidth, lineHeight, baseColor, highlightRed, pulse) {
+function drawFittedText(ctx, text, x, y, maxWidth, maxSize, minSize = 18, weight = 800) {
+  const str = String(text || "");
+  let size = maxSize;
+  ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+  while (size > minSize && ctx.measureText(str).width > maxWidth) {
+    size -= 2;
+    ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+  }
+  ctx.fillText(str, x, y, maxWidth);
+}
+
+/**
+ * Draw wrapped lines highlighting any substring matching `highlightText` in a pill.
+ */
+function drawHighlightedText(
+  ctx,
+  text,
+  x,
+  y,
+  maxWidth,
+  lineHeight,
+  baseColor,
+  highlightText,
+  pulse,
+  pillColor = "rgba(255, 36, 70, ",
+  strokeColor = "#FFE600"
+) {
   const lines = wrapText(ctx, text, maxWidth);
-  const needle = highlightRed ? String(highlightRed).trim() : "";
+  const needle = highlightText ? String(highlightText).trim() : "";
   const needleLower = needle.toLowerCase();
 
   let cursorY = y;
@@ -66,7 +120,7 @@ function drawHighlightedText(ctx, text, x, y, maxWidth, lineHeight, baseColor, h
     const idx = needleLower ? line.toLowerCase().indexOf(needleLower) : -1;
     if (idx === -1) {
       ctx.fillStyle = baseColor;
-      ctx.fillText(line, x, cursorY);
+      ctx.fillText(line, x, cursorY, maxWidth);
     } else {
       const before = line.slice(0, idx);
       const match = line.slice(idx, idx + needle.length);
@@ -78,12 +132,12 @@ function drawHighlightedText(ctx, text, x, y, maxWidth, lineHeight, baseColor, h
       ctx.fillStyle = baseColor;
       ctx.fillText(before, x, cursorY);
 
-      const pillAlpha = 0.78 + 0.22 * pulse;
+      const pillAlpha = 0.8 + 0.2 * pulse;
       ctx.save();
-      ctx.fillStyle = `rgba(255, 36, 70, ${pillAlpha.toFixed(3)})`;
-      drawRoundedRect(ctx, x + beforeW - 7, cursorY - lineHeight * 0.72, matchW + 14, lineHeight * 0.96, 10);
+      ctx.fillStyle = `${pillColor}${pillAlpha.toFixed(3)})`;
+      drawRoundedRect(ctx, x + beforeW - 6, cursorY - lineHeight * 0.72, matchW + 12, lineHeight * 0.94, 10);
       ctx.fill();
-      ctx.strokeStyle = "#FFE600";
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();
@@ -99,13 +153,12 @@ function drawHighlightedText(ctx, text, x, y, maxWidth, lineHeight, baseColor, h
   return cursorY;
 }
 
-function drawStatusBar(ctx, w, dark = true) {
+function drawStatusBar(ctx, w, dark = true, safe = false) {
   ctx.fillStyle = dark ? "#E2E8F0" : "#0F172A";
   ctx.font = `700 22px ${FONT_STACK}`;
   ctx.textAlign = "left";
-  ctx.fillText("9:41", 32, 38);
-  // Signal bars & battery block
-  const bx = w - 82;
+  ctx.fillText("9:41", 30, 38);
+  const bx = w - 80;
   ctx.fillRect(bx - 48, 28, 6, 10);
   ctx.fillRect(bx - 38, 24, 6, 14);
   ctx.fillRect(bx - 28, 19, 6, 19);
@@ -113,64 +166,64 @@ function drawStatusBar(ctx, w, dark = true) {
   ctx.lineWidth = 2.5;
   drawRoundedRect(ctx, bx, 18, 46, 20, 4);
   ctx.stroke();
-  ctx.fillStyle = "#FF2E4C";
-  ctx.fillRect(bx + 4, 22, 16, 12);
+  ctx.fillStyle = safe ? "#00E676" : "#FF2E4C";
+  ctx.fillRect(bx + 4, 22, safe ? 36 : 16, 12);
+}
+
+function drawFooterPill(ctx, w, h, label, bgColor, textColor = "#FFFFFF", borderColor = null) {
+  ctx.fillStyle = bgColor;
+  drawRoundedRect(ctx, 28, h - 116, w - 56, 76, 18);
+  ctx.fill();
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "center";
+  drawFittedText(ctx, String(label).toUpperCase(), w / 2, h - 68, w - 92, 27, 17);
 }
 
 function renderSms(ctx, w, h, ui, localT, pulse) {
-  // Bright dark-slate SMS UI
   ctx.fillStyle = "#0F172A";
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
-  // Header
   ctx.fillStyle = "#1E293B";
-  ctx.fillRect(0, 56, w, 112);
+  ctx.fillRect(0, 56, w, 110);
   ctx.fillStyle = "#FF2E4C";
   ctx.beginPath();
-  ctx.arc(w / 2, 92, 24, 0, Math.PI * 2);
+  ctx.arc(w / 2, 92, 22, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 26px ${FONT_STACK}`;
+  ctx.font = `800 24px ${FONT_STACK}`;
   ctx.textAlign = "center";
-  ctx.fillText("!", w / 2, 101);
-  ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.fillText(ui.header || "UNKNOWN SENDER", w / 2, 150);
+  ctx.fillText("!", w / 2, 100);
+  drawFittedText(ctx, ui.header || "UNKNOWN SENDER", w / 2, 148, w - 48, 26, 18);
 
-  // Incoming bubble pop-in
   const pop = clamp(localT / 0.22, 0.25, 1);
   ctx.save();
-  ctx.translate(28, 220 + (1 - pop) * 28);
+  ctx.translate(28, 212 + (1 - pop) * 24);
   ctx.fillStyle = "#263449";
-  drawRoundedRect(ctx, 0, 0, w - 76, 360, 28);
+  drawRoundedRect(ctx, 0, 0, w - 72, 370, 26);
   ctx.fill();
   ctx.strokeStyle = "#FF2E4C";
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.textAlign = "left";
-  ctx.font = `700 31px ${FONT_STACK}`;
-  drawHighlightedText(
-    ctx,
-    ui.body,
-    26,
-    58,
-    w - 128,
-    46,
-    "#F8FAFC",
-    ui.highlight_red_text,
-    pulse
-  );
+  ctx.font = `700 30px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 26, 58, w - 124, 44, "#F8FAFC", ui.highlight_red_text, pulse);
   ctx.restore();
 
-  // Pulsing warning strip
-  ctx.fillStyle = `rgba(255, 46, 76, ${(0.82 + 0.18 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, 32, h - 180, w - 64, 78, 18);
-  ctx.fill();
-  ctx.fillStyle = "#FFE600";
-  ctx.font = `800 28px ${FONT_STACK}`;
-  ctx.textAlign = "center";
-  ctx.fillText("SUSPICIOUS SMS LINK", w / 2, h - 131);
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "SUSPICIOUS SMS ALERT",
+    `rgba(255, 46, 76, ${(0.86 + 0.14 * pulse).toFixed(2)})`,
+    "#FFE600"
+  );
 }
 
 function renderWhatsapp(ctx, w, h, ui, localT, pulse) {
@@ -178,7 +231,6 @@ function renderWhatsapp(ctx, w, h, ui, localT, pulse) {
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
-  // WhatsApp-style green top bar
   ctx.fillStyle = "#075E54";
   ctx.fillRect(0, 56, w, 98);
   ctx.fillStyle = "#25D366";
@@ -192,50 +244,29 @@ function renderWhatsapp(ctx, w, h, ui, localT, pulse) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 27px ${FONT_STACK}`;
-  ctx.fillText((ui.header || "Unknown Chat").slice(0, 22), 108, 100);
+  drawFittedText(ctx, ui.header || "Unknown Chat", 108, 100, w - 130, 26, 17);
   ctx.fillStyle = "#A7F3D0";
-  ctx.font = `700 20px ${FONT_STACK}`;
+  ctx.font = `700 19px ${FONT_STACK}`;
   ctx.fillText("online  •  not in contacts", 108, 130);
 
-  // Subtle chat pattern dots
-  ctx.fillStyle = "rgba(255,255,255,0.04)";
-  for (let y = 180; y < h - 80; y += 52) {
-    for (let x = 26; x < w - 20; x += 52) {
-      ctx.fillRect(x, y, 8, 8);
-    }
-  }
-
-  // Incoming bubble
-  const slide = (1 - easeOutCubic(localT / 0.25)) * 24;
+  const slide = (1 - easeOutCubic(localT / 0.25)) * 22;
   ctx.fillStyle = "#1F2C34";
-  drawRoundedRect(ctx, 26, 200 + slide, w - 68, 390, 22);
+  drawRoundedRect(ctx, 26, 196 + slide, w - 64, 390, 22);
   ctx.fill();
   ctx.fillStyle = "#F59E0B";
   ctx.font = `700 20px ${FONT_STACK}`;
-  ctx.fillText("↪ Forwarded many times", 50, 238 + slide);
+  ctx.fillText("Forwarded many times", 50, 234 + slide);
 
-  ctx.font = `700 30px ${FONT_STACK}`;
-  drawHighlightedText(
+  ctx.font = `700 29px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 50, 286 + slide, w - 112, 42, "#F8FAFC", ui.highlight_red_text, pulse);
+
+  drawFooterPill(
     ctx,
-    ui.body,
-    50,
-    292 + slide,
-    w - 116,
-    44,
-    "#F8FAFC",
-    ui.highlight_red_text,
-    pulse
+    w,
+    h,
+    ui.badge_text || "UNVERIFIED SENDER",
+    `rgba(255, 46, 76, ${(0.86 + 0.14 * pulse).toFixed(2)})`
   );
-
-  // Danger footer bar
-  ctx.fillStyle = `rgba(255, 46, 76, ${(0.85 + 0.15 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, 28, h - 160, w - 56, 72, 16);
-  ctx.fill();
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.textAlign = "center";
-  ctx.fillText("UNVERIFIED SENDER", w / 2, h - 115);
 }
 
 function renderBankBalance(ctx, w, h, ui, progress, pulse) {
@@ -245,67 +276,58 @@ function renderBankBalance(ctx, w, h, ui, progress, pulse) {
 
   const startVal = typeof ui.amount_start === "number" ? ui.amount_start : 4500;
   const endVal = typeof ui.amount_end === "number" ? ui.amount_end : 0;
-  const eased = easeOutCubic(clamp(progress * 1.15, 0, 1));
-  const currentVal = lerp(startVal, endVal, eased);
+  const currentVal = lerp(startVal, endVal, easeOutCubic(clamp(progress * 1.15, 0, 1)));
   const deltaVal = currentVal - startVal;
   const ratio = startVal > 0 ? clamp(currentVal / startVal, 0, 1) : 0;
 
-  // Bank header
   ctx.fillStyle = "#112240";
-  ctx.fillRect(0, 56, w, 92);
+  ctx.fillRect(0, 56, w, 90);
   ctx.fillStyle = "#00E5FF";
-  ctx.font = `800 28px ${FONT_STACK}`;
   ctx.textAlign = "center";
-  ctx.fillText((ui.header || "CHECKING ACCOUNT").toUpperCase(), w / 2, 112);
+  drawFittedText(ctx, (ui.header || "ACCOUNT BALANCE").toUpperCase(), w / 2, 112, w - 48, 28, 18);
 
-  // Main balance card
   ctx.fillStyle = "#162A4A";
-  drawRoundedRect(ctx, 24, 180, w - 48, 300, 26);
+  drawRoundedRect(ctx, 24, 174, w - 48, 288, 26);
   ctx.fill();
   ctx.strokeStyle = ratio < 0.35 ? "#FF2E4C" : "#00E5FF";
   ctx.lineWidth = 5;
   ctx.stroke();
 
   ctx.fillStyle = "#94A3B8";
-  ctx.font = `700 22px ${FONT_STACK}`;
-  ctx.fillText("AVAILABLE BALANCE", w / 2, 232);
+  ctx.font = `700 21px ${FONT_STACK}`;
+  ctx.fillText("AVAILABLE BALANCE", w / 2, 222);
 
   ctx.fillStyle = ratio < 0.35 ? "#FF4D6A" : "#00E676";
-  ctx.font = `800 72px ${FONT_STACK}`;
-  ctx.fillText(formatCurrency(currentVal), w / 2, 326);
+  drawFittedText(ctx, formatCurrency(currentVal), w / 2, 314, w - 90, 72, 42);
 
-  // Delta pill
-  ctx.fillStyle = `rgba(255, 46, 76, ${(0.8 + 0.2 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, w / 2 - 140, 355, 280, 52, 26);
+  ctx.fillStyle = `rgba(255, 46, 76, ${(0.84 + 0.16 * pulse).toFixed(2)})`;
+  drawRoundedRect(ctx, w / 2 - 150, 344, 300, 50, 25);
   ctx.fill();
   ctx.fillStyle = "#FFE600";
-  ctx.font = `800 28px ${FONT_STACK}`;
-  ctx.fillText(`${formatCurrency(deltaVal)} DRAINED`, w / 2, 391);
+  drawFittedText(ctx, `${formatCurrency(deltaVal)} DRAINED`, w / 2, 378, 276, 26, 17);
 
-  // Progress bar
   ctx.fillStyle = "#0B1528";
-  drawRoundedRect(ctx, 50, 430, w - 100, 24, 12);
+  drawRoundedRect(ctx, 48, 416, w - 96, 22, 11);
   ctx.fill();
   ctx.fillStyle = ratio < 0.35 ? "#FF2E4C" : "#00E676";
-  drawRoundedRect(ctx, 50, 430, Math.max((w - 100) * ratio, 14), 24, 12);
+  drawRoundedRect(ctx, 48, 416, Math.max((w - 96) * ratio, 14), 22, 11);
   ctx.fill();
 
-  // Recent transfer alert rows
   ctx.textAlign = "left";
   ctx.fillStyle = "#1E293B";
-  drawRoundedRect(ctx, 24, 514, w - 48, 220, 20);
+  drawRoundedRect(ctx, 24, 492, w - 48, 170, 20);
   ctx.fill();
   ctx.fillStyle = "#FF4D6A";
-  ctx.font = `800 24px ${FONT_STACK}`;
-  ctx.fillText("WIRE TRANSFER PENDING", 46, 558);
+  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillText((ui.badge_text || "UNAUTHORIZED CHARGE").toUpperCase(), 46, 534);
   ctx.font = `700 25px ${FONT_STACK}`;
   drawHighlightedText(
     ctx,
     ui.body || "Instant external transfer detected",
     46,
-    604,
+    578,
     w - 92,
-    36,
+    34,
     "#E2E8F0",
     ui.highlight_red_text,
     pulse
@@ -317,69 +339,355 @@ function renderPhishingUrl(ctx, w, h, ui, pulse) {
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
-  // Browser bar with enlarged pulsing red domain box
   ctx.fillStyle = "#1E293B";
-  ctx.fillRect(0, 56, w, 176);
+  ctx.fillRect(0, 56, w, 160);
 
-  ctx.fillStyle = "#FF2E4C";
-  drawRoundedRect(ctx, 22, 82, w - 44, 118, 20);
+  ctx.fillStyle = "#DC2626";
+  drawRoundedRect(ctx, 22, 76, w - 44, 116, 18);
   ctx.fill();
   ctx.strokeStyle = "#FFE600";
-  ctx.lineWidth = 4 + 3 * pulse;
+  ctx.lineWidth = 4 + 2 * pulse;
   ctx.stroke();
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#FFE600";
-  ctx.font = `800 22px ${FONT_STACK}`;
-  ctx.fillText("NOT SECURE  •  FAKE DOMAIN", w / 2, 118);
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText("SUSPICIOUS SITE  •  VERIFY URL", w / 2, 110);
 
   const domainText = ui.highlight_red_text || ui.header || "pay-verify-now.xyz";
   ctx.fillStyle = "#FFFFFF";
-  const fontSize = domainText.length > 22 ? 26 : 34;
-  ctx.font = `800 ${fontSize}px ${FONT_STACK}`;
-  ctx.fillText(domainText, w / 2, 168);
+  drawFittedText(ctx, domainText, w / 2, 158, w - 76, 32, 18);
 
-  // Fake checkout / page body card
+  // Page card
   ctx.fillStyle = "#F8FAFC";
-  drawRoundedRect(ctx, 26, 266, w - 52, 410, 24);
+  drawRoundedRect(ctx, 26, 244, w - 52, 396, 24);
   ctx.fill();
 
   ctx.fillStyle = "#1D4ED8";
-  drawRoundedRect(ctx, 26, 266, w - 52, 86, 24);
+  drawRoundedRect(ctx, 26, 244, w - 52, 82, 24);
   ctx.fill();
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 30px ${FONT_STACK}`;
-  ctx.fillText((ui.header || "ALERT NOTICE").toUpperCase(), w / 2, 320);
+  drawFittedText(ctx, (ui.header || "ALERT NOTICE").toUpperCase(), w / 2, 296, w - 84, 28, 17);
 
   ctx.textAlign = "left";
-  ctx.font = `700 29px ${FONT_STACK}`;
+  ctx.font = `700 28px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 48, 378, w - 96, 40, "#0F172A", ui.highlight_red_text, pulse);
+
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "FAKE LINK WARNING",
+    `rgba(220, 38, 38, ${(0.9 + 0.1 * pulse).toFixed(2)})`,
+    "#FFFFFF",
+    "#FFE600"
+  );
+}
+
+function renderSafeVerifiedSite(ctx, w, h, ui, pulse) {
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#052E2B");
+  grad.addColorStop(1, "#0B1324");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  drawStatusBar(ctx, w, true, true);
+
+  // Clean emerald HTTPS verified browser bar
+  ctx.fillStyle = "#064E3B";
+  ctx.fillRect(0, 56, w, 156);
+
+  ctx.fillStyle = "#047857";
+  drawRoundedRect(ctx, 22, 76, w - 44, 114, 18);
+  ctx.fill();
+  ctx.strokeStyle = "#34D399";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#A7F3D0";
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText("HTTPS VERIFIED  •  OFFICIAL SITE", w / 2, 110);
+
+  // Single-line auto-fitted clean URL (never splits mid-word!)
+  const urlCandidate = (ui.body || "").includes(".") ? ui.body : ui.header || "official-site.com";
+  ctx.fillStyle = "#FFFFFF";
+  drawFittedText(ctx, urlCandidate.trim(), w / 2, 158, w - 72, 28, 16);
+
+  // Crisp bright official page card with green check badge
+  ctx.fillStyle = "#F8FAFC";
+  drawRoundedRect(ctx, 26, 242, w - 52, 400, 24);
+  ctx.fill();
+
+  // Giant green shield check circle
+  const cx = w / 2;
+  const cy = 354;
+  ctx.fillStyle = "#10B981";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 62 + pulse * 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 12;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, cy + 2);
+  ctx.lineTo(cx - 6, cy + 24);
+  ctx.lineTo(cx + 30, cy - 20);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#065F46";
+  drawFittedText(ctx, (ui.header || "OFFICIAL WEBSITE").toUpperCase(), cx, 466, w - 92, 30, 18);
+
+  ctx.fillStyle = "#1E293B";
+  ctx.font = `700 24px ${FONT_STACK}`;
+  const lines = wrapText(ctx, ui.body || "Go directly to the vendor homepage.", w - 96);
+  let ly = 516;
+  for (const line of lines.slice(0, 3)) {
+    ctx.fillText(line, cx, ly, w - 96);
+    ly += 34;
+  }
+
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "OFFICIAL & VERIFIED",
+    "#059669",
+    "#FFFFFF",
+    "#6EE7B7"
+  );
+}
+
+function renderAppStoreListing(ctx, w, h, ui, pulse) {
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(0, 0, w, h);
+  drawStatusBar(ctx, w, true);
+
+  // Store search bar
+  ctx.fillStyle = "#1E293B";
+  drawRoundedRect(ctx, 24, 70, w - 48, 62, 16);
+  ctx.fill();
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = `700 22px ${FONT_STACK}`;
+  drawFittedText(ctx, `Search: ${ui.header || "Ad Manager"}`, 44, 108, w - 88, 22, 15, 700);
+
+  // TOP RESULT: Fake Sponsored Ad Card (pulsing crimson border)
+  ctx.fillStyle = "#2A121C";
+  drawRoundedRect(ctx, 24, 162, w - 48, 250, 22);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(255, 46, 76, ${(0.82 + 0.18 * pulse).toFixed(2)})`;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Sponsored AD pill
+  ctx.fillStyle = "#FF2E4C";
+  drawRoundedRect(ctx, 44, 182, 190, 34, 8);
+  ctx.fill();
+  ctx.fillStyle = "#FFE600";
+  ctx.font = `800 18px ${FONT_STACK}`;
+  ctx.textAlign = "center";
+  ctx.fillText("AD  •  SPONSORED", 139, 205);
+
+  // Fake app icon
+  ctx.fillStyle = "#3B82F6";
+  drawRoundedRect(ctx, 44, 232, 92, 92, 20);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `800 44px ${FONT_STACK}`;
+  ctx.fillText("?", 90, 294);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#FFFFFF";
+  drawFittedText(ctx, (ui.body || "Lookalike Clone App").slice(0, 32), 152, 266, w - 196, 25, 16);
+  ctx.fillStyle = "#FCA5A5";
+  drawFittedText(
+    ctx,
+    `Publisher: ${ui.highlight_red_text || "Unknown Dev LLC"}`,
+    152,
+    300,
+    w - 196,
+    20,
+    14,
+    700
+  );
+  ctx.fillStyle = "#F59E0B";
+  ctx.font = `700 20px ${FONT_STACK}`;
+  ctx.fillText("★ 1.8  •  12 reviews", 152, 332);
+
+  // Fake red callout bar inside sponsored card
+  ctx.fillStyle = "rgba(255, 230, 0, 0.16)";
+  drawRoundedRect(ctx, 44, 356, w - 88, 38, 10);
+  ctx.fill();
+  ctx.fillStyle = "#FFE600";
+  ctx.textAlign = "center";
+  ctx.font = `800 18px ${FONT_STACK}`;
+  ctx.fillText("CHECK DEVELOPER NAME BEFORE INSTALL", w / 2, 381);
+
+  // SECOND RESULT: Genuine Official App Card (emerald accent)
+  ctx.fillStyle = "#102330";
+  drawRoundedRect(ctx, 24, 440, w - 48, 194, 22);
+  ctx.fill();
+  ctx.strokeStyle = "#10B981";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = "#059669";
+  drawRoundedRect(ctx, 44, 460, 178, 32, 8);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `800 17px ${FONT_STACK}`;
+  ctx.fillText("VERIFIED APP", 133, 482);
+
+  ctx.fillStyle = "#1D4ED8";
+  drawRoundedRect(ctx, 44, 506, 92, 92, 20);
+  ctx.fill();
+  ctx.fillStyle = "#34D399";
+  ctx.font = `800 44px ${FONT_STACK}`;
+  ctx.fillText("✓", 90, 568);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `800 24px ${FONT_STACK}`;
+  ctx.fillText("Official Vendor App", 152, 540);
+  ctx.fillStyle = "#6EE7B7";
+  ctx.font = `700 20px ${FONT_STACK}`;
+  ctx.fillText("Verified Publisher ✓", 152, 572);
+  ctx.fillStyle = "#CBD5E1";
+  ctx.font = `700 19px ${FONT_STACK}`;
+  ctx.fillText("★ 4.7  •  420K reviews", 152, 602);
+
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "FAKE AD ABOVE REAL APP",
+    "#DC2626",
+    "#FFFFFF",
+    "#FFE600"
+  );
+}
+
+function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
+  ctx.fillStyle = "#0A0F1E";
+  ctx.fillRect(0, 0, w, h);
+  drawStatusBar(ctx, w, true);
+
+  ctx.fillStyle = "#1F1024";
+  ctx.fillRect(0, 56, w, 92);
+  ctx.fillStyle = "#FF2E4C";
+  ctx.textAlign = "center";
+  drawFittedText(ctx, (ui.header || "SESSION HIJACKED").toUpperCase(), w / 2, 114, w - 48, 30, 18);
+
+  // Session cookie token terminal block
+  ctx.fillStyle = "#111827";
+  drawRoundedRect(ctx, 24, 180, w - 48, 252, 22);
+  ctx.fill();
+  ctx.strokeStyle = "#FF2E4C";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#00E5FF";
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText("INTERCEPTED SESSION TOKEN", 48, 222);
+
+  ctx.fillStyle = "#020617";
+  drawRoundedRect(ctx, 44, 244, w - 88, 100, 12);
+  ctx.fill();
+  ctx.fillStyle = "#FFE600";
+  ctx.font = `700 22px ${FONT_STACK}`;
+  ctx.fillText("c_user=10008492014...", 62, 286);
+  ctx.fillStyle = "#FF4D6A";
+  ctx.fillText("xs=42%3A9f8e7d6c5b...", 62, 322);
+
+  // Animated extraction progress bar
+  const pct = Math.round(lerp(18, 100, easeOutCubic(clamp(progress * 1.15, 0, 1))));
+  ctx.fillStyle = "#1E293B";
+  drawRoundedRect(ctx, 44, 366, w - 88, 36, 18);
+  ctx.fill();
+  ctx.fillStyle = "#FF2E4C";
+  drawRoundedRect(ctx, 44, 366, Math.max(40, ((w - 88) * pct) / 100), 36, 18);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText(`COPYING LOGIN  ${pct}%`, w / 2, 391);
+
+  // Body description box
+  ctx.fillStyle = "#1E293B";
+  drawRoundedRect(ctx, 24, 462, w - 48, 178, 20);
+  ctx.fill();
+  ctx.textAlign = "left";
+  ctx.font = `700 27px ${FONT_STACK}`;
   drawHighlightedText(
     ctx,
-    ui.body,
-    50,
-    404,
-    w - 100,
-    42,
-    "#0F172A",
+    ui.body || "Active login session stolen — bypassing 2FA.",
+    48,
+    514,
+    w - 96,
+    38,
+    "#F1F5F9",
     ui.highlight_red_text,
     pulse
   );
 
-  // Giant diagonal red FAKE stamp
-  ctx.save();
-  ctx.translate(w / 2, h - 180);
-  ctx.rotate(-0.14);
-  ctx.fillStyle = `rgba(255, 30, 66, ${(0.88 + 0.12 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, -185, -48, 370, 96, 16);
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "2FA BYPASSED VIA COOKIE",
+    `rgba(220, 38, 38, ${(0.88 + 0.12 * pulse).toFixed(2)})`,
+    "#FFE600"
+  );
+}
+
+function renderAlertReport(ctx, w, h, ui, pulse) {
+  ctx.fillStyle = "#0B1120";
+  ctx.fillRect(0, 0, w, h);
+  drawStatusBar(ctx, w, true);
+
+  ctx.fillStyle = "#172554";
+  ctx.fillRect(0, 56, w, 92);
+  ctx.fillStyle = "#38BDF8";
+  ctx.textAlign = "center";
+  drawFittedText(ctx, (ui.header || "SECURITY BRIEFING").toUpperCase(), w / 2, 114, w - 48, 28, 18);
+
+  ctx.fillStyle = "#1E293B";
+  drawRoundedRect(ctx, 26, 184, w - 52, 444, 24);
   ctx.fill();
   ctx.strokeStyle = "#FFE600";
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.textAlign = "center";
+
+  // Optional big highlight headline pill inside card
+  const banner = ui.highlight_red_text || ui.badge_text || "CONFIRMED ALERT";
+  ctx.fillStyle = `rgba(220, 38, 38, ${(0.88 + 0.12 * pulse).toFixed(2)})`;
+  drawRoundedRect(ctx, 48, 224, w - 96, 86, 16);
+  ctx.fill();
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 42px ${FONT_STACK}`;
-  ctx.fillText("RED FLAG!", 0, 15);
-  ctx.restore();
+  drawFittedText(ctx, String(banner).toUpperCase(), w / 2, 278, w - 124, 30, 17);
+
+  ctx.textAlign = "left";
+  ctx.font = `700 31px ${FONT_STACK}`;
+  const lines = wrapText(ctx, ui.body || "Verified security advisory.", w - 104);
+  let ly = 378;
+  ctx.fillStyle = "#F8FAFC";
+  for (const line of lines.slice(0, 5)) {
+    ctx.fillText(line, 52, ly, w - 104);
+    ly += 46;
+  }
+
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "VERIFIED ADVISORY",
+    "#1D4ED8",
+    "#FFFFFF",
+    "#38BDF8"
+  );
 }
 
 function renderCallerId(ctx, w, h, ui, localT, pulse) {
@@ -391,11 +699,10 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
-  // Pulsing caller avatar rings
   const cx = w / 2;
-  const cy = 285;
+  const cy = 250;
   for (let i = 3; i >= 1; i--) {
-    const rad = 76 + i * 32 + pulse * 14;
+    const rad = 64 + i * 28 + pulse * 12;
     ctx.strokeStyle = `rgba(255, 46, 76, ${(0.48 / i).toFixed(3)})`;
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -404,61 +711,65 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
   }
   ctx.fillStyle = "#FF2E4C";
   ctx.beginPath();
-  ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 64, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 54px ${FONT_STACK}`;
+  ctx.font = `800 48px ${FONT_STACK}`;
   ctx.textAlign = "center";
-  ctx.fillText("ID", cx, cy + 19);
+  ctx.fillText("ID", cx, cy + 16);
 
   ctx.fillStyle = "#FFE600";
-  ctx.font = `800 24px ${FONT_STACK}`;
-  ctx.fillText("INCOMING SPOOFED CALL", cx, 128);
+  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillText("INCOMING SPOOFED CALL", cx, 114);
 
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 38px ${FONT_STACK}`;
-  ctx.fillText((ui.header || "BANK SECURITY").slice(0, 20), cx, 468);
+  drawFittedText(ctx, ui.header || "BANK SECURITY", cx, 412, w - 48, 36, 20);
 
-  // Animated AI voice waveform bars
   const barCount = 15;
   const barW = 16;
   const gap = 10;
   const totalW = barCount * (barW + gap) - gap;
   const startX = cx - totalW / 2;
   for (let i = 0; i < barCount; i++) {
-    const amp = Math.abs(Math.sin(localT * 11.0 + i * 0.65)) * 68 + 14;
+    const amp = Math.abs(Math.sin(localT * 11.0 + i * 0.65)) * 58 + 12;
     ctx.fillStyle = i % 2 === 0 ? "#00E5FF" : "#FF2E4C";
-    drawRoundedRect(ctx, startX + i * (barW + gap), 550 - amp / 2, barW, amp, 6);
+    drawRoundedRect(ctx, startX + i * (barW + gap), 488 - amp / 2, barW, amp, 6);
     ctx.fill();
   }
 
   ctx.textAlign = "left";
-  ctx.font = `700 26px ${FONT_STACK}`;
-  drawHighlightedText(ctx, ui.body, 40, 650, w - 80, 36, "#CBD5E1", ui.highlight_red_text, pulse);
+  ctx.font = `700 25px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 40, 578, w - 80, 34, "#CBD5E1", ui.highlight_red_text, pulse);
 
-  // Decline & Accept circles
   ctx.fillStyle = "#FF2E4C";
   ctx.beginPath();
-  ctx.arc(130, h - 108, 48, 0, Math.PI * 2);
+  ctx.arc(132, h - 84, 42, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#00E676";
   ctx.beginPath();
-  ctx.arc(w - 130, h - 108, 48, 0, Math.PI * 2);
+  ctx.arc(w - 132, h - 84, 42, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 24px ${FONT_STACK}`;
+  ctx.font = `800 21px ${FONT_STACK}`;
   ctx.textAlign = "center";
-  ctx.fillText("END", 130, h - 100);
-  ctx.fillText("ANS", w - 130, h - 100);
+  ctx.fillText("END", 132, h - 77);
+  ctx.fillText("ANS", w - 132, h - 77);
 }
 
 function renderOtpAlert(ctx, w, h, ui, pulse) {
+  const rawCode = String(ui.highlight_red_text || "").replace(/[\s-]+/g, "");
+  // Never stuff non-numeric words like "APPSTORE" into 6-digit OTP tiles!
+  if (!DIGITS_ONLY_RE.test(rawCode)) {
+    renderAlertReport(ctx, w, h, ui, pulse);
+    return;
+  }
+
   ctx.fillStyle = "#0F172A";
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
   ctx.fillStyle = "#1E293B";
-  drawRoundedRect(ctx, 26, 130, w - 52, 580, 28);
+  drawRoundedRect(ctx, 26, 118, w - 52, 530, 26);
   ctx.fill();
   ctx.strokeStyle = "#FFE600";
   ctx.lineWidth = 5;
@@ -466,40 +777,44 @@ function renderOtpAlert(ctx, w, h, ui, pulse) {
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#FFE600";
-  ctx.font = `800 28px ${FONT_STACK}`;
-  ctx.fillText((ui.header || "ONE-TIME CODE").toUpperCase(), w / 2, 198);
+  drawFittedText(ctx, (ui.header || "ONE-TIME CODE").toUpperCase(), w / 2, 184, w - 84, 28, 18);
 
-  // 6-digit OTP tiles
-  const digits = (ui.highlight_red_text || "849201").replace(/\s+/g, "").slice(0, 6).padEnd(6, "0");
-  const tileW = 62;
+  const count = rawCode.length;
   const gap = 10;
-  const startX = w / 2 - (6 * tileW + 5 * gap) / 2;
-  for (let i = 0; i < 6; i++) {
+  const tileW = Math.min(64, Math.floor((w - 110 - (count - 1) * gap) / count));
+  const startX = w / 2 - (count * tileW + (count - 1) * gap) / 2;
+  for (let i = 0; i < count; i++) {
     ctx.fillStyle = "#0B1120";
-    drawRoundedRect(ctx, startX + i * (tileW + gap), 246, tileW, 88, 12);
+    drawRoundedRect(ctx, startX + i * (tileW + gap), 232, tileW, 84, 12);
     ctx.fill();
     ctx.strokeStyle = "#00E5FF";
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 44px ${FONT_STACK}`;
-    ctx.fillText(digits[i], startX + i * (tileW + gap) + tileW / 2, 306);
+    ctx.font = `800 42px ${FONT_STACK}`;
+    ctx.fillText(rawCode[i], startX + i * (tileW + gap) + tileW / 2, 289);
   }
 
   ctx.textAlign = "left";
-  ctx.font = `700 27px ${FONT_STACK}`;
-  drawHighlightedText(ctx, ui.body, 52, 410, w - 104, 38, "#E2E8F0", ui.highlight_red_text, pulse);
+  ctx.font = `700 26px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 50, 390, w - 100, 38, "#E2E8F0", ui.highlight_red_text, pulse);
 
-  ctx.fillStyle = `rgba(255, 46, 76, ${(0.85 + 0.15 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, 48, 594, w - 96, 82, 16);
-  ctx.fill();
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 28px ${FONT_STACK}`;
-  ctx.fillText("NEVER SHARE CODES", w / 2, 645);
+  drawFooterPill(
+    ctx,
+    w,
+    h,
+    ui.badge_text || "NEVER SHARE OTP CODES",
+    `rgba(255, 46, 76, ${(0.86 + 0.14 * pulse).toFixed(2)})`
+  );
 }
 
 function renderCryptoDrain(ctx, w, h, ui, progress, pulse) {
+  // Never force SMART CONTRACT DRAIN on non-financial $1 -> $0 session-hijack stories
+  if (typeof ui.amount_start !== "number" || ui.amount_start < 10) {
+    renderCookieHijack(ctx, w, h, ui, progress, pulse);
+    return;
+  }
+
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, "#190B2E");
   grad.addColorStop(1, "#071426");
@@ -507,42 +822,39 @@ function renderCryptoDrain(ctx, w, h, ui, progress, pulse) {
   ctx.fillRect(0, 0, w, h);
   drawStatusBar(ctx, w, true);
 
-  const startVal = typeof ui.amount_start === "number" ? ui.amount_start : 12400;
+  const startVal = ui.amount_start;
   const endVal = typeof ui.amount_end === "number" ? ui.amount_end : 0;
   const currentVal = lerp(startVal, endVal, easeOutCubic(clamp(progress * 1.15, 0, 1)));
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#C084FC";
-  ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.fillText((ui.header || "WALLET DRAINER").toUpperCase(), w / 2, 130);
+  drawFittedText(ctx, (ui.header || "CRYPTO WALLET DRAIN").toUpperCase(), w / 2, 122, w - 48, 28, 18);
 
   ctx.fillStyle = "#241142";
-  drawRoundedRect(ctx, 26, 174, w - 52, 260, 26);
+  drawRoundedRect(ctx, 26, 166, w - 52, 250, 26);
   ctx.fill();
   ctx.strokeStyle = "#00E5FF";
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.fillStyle = "#FF4D6A";
-  ctx.font = `800 68px ${FONT_STACK}`;
-  ctx.fillText(formatCurrency(currentVal), w / 2, 290);
+  drawFittedText(ctx, formatCurrency(currentVal), w / 2, 280, w - 88, 68, 40);
 
-  ctx.fillStyle = `rgba(255, 46, 76, ${(0.82 + 0.18 * pulse).toFixed(2)})`;
-  drawRoundedRect(ctx, 76, 336, w - 152, 58, 29);
+  ctx.fillStyle = `rgba(255, 46, 76, ${(0.84 + 0.16 * pulse).toFixed(2)})`;
+  drawRoundedRect(ctx, 64, 324, w - 128, 54, 27);
   ctx.fill();
   ctx.fillStyle = "#FFE600";
-  ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.fillText("SMART CONTRACT DRAIN", w / 2, 374);
+  drawFittedText(ctx, (ui.badge_text || "WALLET APPROVAL DRAIN").toUpperCase(), w / 2, 359, w - 156, 24, 15);
 
   ctx.textAlign = "left";
-  ctx.font = `700 28px ${FONT_STACK}`;
-  drawHighlightedText(ctx, ui.body, 40, 505, w - 80, 40, "#E0F2FE", ui.highlight_red_text, pulse);
+  ctx.font = `700 27px ${FONT_STACK}`;
+  drawHighlightedText(ctx, ui.body, 40, 486, w - 80, 38, "#E0F2FE", ui.highlight_red_text, pulse);
 }
 
 /**
- * Create a reusable dynamic screen canvas + Three.js CanvasTexture bundle.
+ * Create a reusable dynamic screen canvas + Three.js CanvasTexture bundle (540x800 aspect 1:1.48).
  */
-export function createScreenSurface(width = 512, height = 896) {
+export function createScreenSurface(width = 540, height = 800) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -567,22 +879,26 @@ export function updateScreenSurface(surface, screenUI, localT, duration) {
 
   ctx.clearRect(0, 0, w, h);
   if (!screenUI) {
-    // Crisp default idle cyber terminal screen
     ctx.fillStyle = "#0F172A";
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#00E5FF";
-    ctx.lineWidth = 4;
-    for (let y = 80; y < h - 80; y += 68) {
+    for (let y = 76; y < h - 76; y += 64) {
       const len = 140 + ((y * 37) % Math.max(w - 220, 60));
-      ctx.fillStyle = y % 136 === 0 ? "rgba(0,229,255,0.45)" : "rgba(255,46,76,0.35)";
-      drawRoundedRect(ctx, 40, y, len, 24, 8);
+      ctx.fillStyle = y % 128 === 0 ? "rgba(0,229,255,0.42)" : "rgba(56,189,248,0.22)";
+      drawRoundedRect(ctx, 40, y, len, 22, 8);
       ctx.fill();
     }
     texture.needsUpdate = true;
     return;
   }
 
-  switch (screenUI.type) {
+  // Last-mile safety guard: never slap red phishing warning onto an explicitly official website
+  const combinedHint = `${screenUI.header || ""} ${screenUI.highlight_red_text || ""}`;
+  const effectiveType =
+    screenUI.type === "phishing_url" && SAFE_SITE_HINT_RE.test(combinedHint)
+      ? "safe_verified_site"
+      : screenUI.type;
+
+  switch (effectiveType) {
     case "sms":
       renderSms(ctx, w, h, screenUI, localT, pulse);
       break;
@@ -595,6 +911,18 @@ export function updateScreenSurface(surface, screenUI, localT, duration) {
     case "phishing_url":
       renderPhishingUrl(ctx, w, h, screenUI, pulse);
       break;
+    case "safe_verified_site":
+      renderSafeVerifiedSite(ctx, w, h, screenUI, pulse);
+      break;
+    case "app_store_listing":
+      renderAppStoreListing(ctx, w, h, screenUI, pulse);
+      break;
+    case "cookie_hijack":
+      renderCookieHijack(ctx, w, h, screenUI, progress, pulse);
+      break;
+    case "alert_report":
+      renderAlertReport(ctx, w, h, screenUI, pulse);
+      break;
     case "caller_id":
       renderCallerId(ctx, w, h, screenUI, localT, pulse);
       break;
@@ -605,45 +933,44 @@ export function updateScreenSurface(surface, screenUI, localT, duration) {
       renderCryptoDrain(ctx, w, h, screenUI, progress, pulse);
       break;
     default:
-      renderSms(ctx, w, h, screenUI, localT, pulse);
+      renderAlertReport(ctx, w, h, screenUI, pulse);
       break;
   }
   texture.needsUpdate = true;
 }
 
 /**
- * Build a chunky hero 3D smartphone group whose screen mesh receives the dynamic CanvasTexture.
+ * Build a crisp card-proportioned hero 3D smartphone group (2.42 x 3.58)
+ * sized to stay strictly inside y = 385..1245px on 1080x1920 — never touching
+ * the top HUD pill (y <= 328px) or bottom captions (y >= 1320px).
  */
-export function createHeroPhoneMesh(screenTexture, scale = 1.0) {
+export function createHeroPhoneMesh(screenTexture, scale = 0.8) {
   const group = new THREE.Group();
-  const bodyGeom = createBeveledBoxGeometry(2.35, 4.2, 0.24, 0.24, 0.05);
+  const bodyGeom = createBeveledBoxGeometry(2.42, 3.58, 0.22, 0.22, 0.04);
   const bodyMat = makeToonMaterial(0x161f33, { emissive: 0x0a1328, emissiveIntensity: 0.25 });
   const body = new THREE.Mesh(bodyGeom, bodyMat);
   body.castShadow = true;
   body.receiveShadow = true;
   group.add(body);
 
-  // Rim accent bevel frame
-  const rimGeom = createBeveledBoxGeometry(2.44, 4.28, 0.14, 0.25, 0.03);
-  const rim = new THREE.Mesh(rimGeom, makeGlowMaterial(0x00e5ff, 0.9));
+  const rimGeom = createBeveledBoxGeometry(2.5, 3.66, 0.12, 0.23, 0.03);
+  const rim = new THREE.Mesh(rimGeom, makeGlowMaterial(0x00e5ff, 0.85));
   rim.position.z = -0.02;
   group.add(rim);
 
-  // Screen quad
   const screenMat = new THREE.MeshBasicMaterial({
     map: screenTexture,
     toneMapped: false,
   });
-  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 3.68), screenMat);
-  screenMesh.position.z = 0.128;
+  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 3.2), screenMat);
+  screenMesh.position.z = 0.118;
   group.add(screenMesh);
 
-  // Speaker notch pill
   const notch = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.1, 0.04),
+    new THREE.BoxGeometry(0.46, 0.075, 0.035),
     makeToonMaterial(0x090d16)
   );
-  notch.position.set(0, 1.94, 0.125);
+  notch.position.set(0, 1.66, 0.116);
   group.add(notch);
 
   group.scale.setScalar(scale);

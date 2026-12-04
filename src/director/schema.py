@@ -35,12 +35,34 @@ BANNED_LITERAL_SUBSTRINGS: tuple[str, ...] = (
 )
 BANNED_WORD_PATTERN = re.compile(r"\b(todo|fixme|placeholder)\b", re.IGNORECASE)
 HASHTAG_SHORTS_PATTERN = re.compile(r"#shorts\b", re.IGNORECASE)
+BANNED_META_SUBSTRINGS: tuple[str, ...] = (
+    "loop warning",
+    "app review loop",
+    "seamless loop",
+    "loop bridge",
+    "pattern interrupt",
+    "hook visual",
+    "beat 1",
+    "beat 2",
+    "beat 3",
+    "beat 4",
+    "beat 5",
+    "insert text",
+    "cta here",
+)
+
+
+def find_meta_jargon(text: str) -> list[str]:
+    """Return any internal prompt/production jargon phrases that must never appear on screen."""
+    lowered = text.lower()
+    return [phrase for phrase in BANNED_META_SUBSTRINGS if phrase in lowered]
 
 
 def find_banned_terms(text: str, *, check_shorts_tag: bool = False) -> list[str]:
-    """Return any policy-banned substrings or placeholder tokens found in ``text``."""
+    """Return any policy-banned substrings, meta jargon, or placeholder tokens found in ``text``."""
     lowered = text.lower()
     hits = [token for token in BANNED_LITERAL_SUBSTRINGS if token in lowered]
+    hits.extend(find_meta_jargon(text))
     word_match = BANNED_WORD_PATTERN.search(text)
     if word_match:
         hits.append(word_match.group(1))
@@ -131,6 +153,10 @@ class ScreenUIType(StrEnum):
     CALLER_ID = "caller_id"
     OTP_ALERT = "otp_alert"
     CRYPTO_DRAIN = "crypto_drain"
+    SAFE_VERIFIED_SITE = "safe_verified_site"
+    APP_STORE_LISTING = "app_store_listing"
+    COOKIE_HIJACK = "cookie_hijack"
+    ALERT_REPORT = "alert_report"
 
 
 class PropId(StrEnum):
@@ -189,6 +215,11 @@ class ScreenUI(BaseModel):
     header: str = Field(..., min_length=1, max_length=80)
     body: str = Field(..., min_length=1, max_length=280)
     highlight_red_text: str | None = Field(default=None, max_length=120)
+    badge_text: str | None = Field(
+        default=None,
+        max_length=36,
+        description="Optional story-accurate status pill/footer text shown on the screen card.",
+    )
     amount_start: float | None = Field(default=None)
     amount_end: float | None = Field(default=None)
 
@@ -197,6 +228,16 @@ class ScreenUI(BaseModel):
     def _must_be_finite(cls, value: float | None) -> float | None:
         if value is not None and not math.isfinite(value):
             raise ValueError("ScreenUI currency amounts must be finite numbers.")
+        return value
+
+    @field_validator("header", "body", "highlight_red_text", "badge_text")
+    @classmethod
+    def _no_meta_jargon(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        hits = find_meta_jargon(value)
+        if hits:
+            raise ValueError(f"ScreenUI text contains internal meta jargon: {hits}")
         return value
 
 

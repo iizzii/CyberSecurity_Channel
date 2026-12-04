@@ -173,7 +173,7 @@ def test_enum_counts_match_spec() -> None:
     assert len(ActorRole) == 4
     assert len(FaceExpression) == 6
     assert len(ActorAnim) == 10
-    assert len(ScreenUIType) == 7
+    assert len(ScreenUIType) == 11
     assert len(PropId) == 8
     assert len(SfxId) == 10  # none + 9 active SFX
     assert len(MusicMood) == 4
@@ -234,6 +234,36 @@ def test_director_rejects_duplicate_actor_slots() -> None:
     ]
     with pytest.raises(ValidationError, match="Duplicate actor slot"):
         EpisodeDirector.model_validate(_make_valid_episode(shots=shots))
+
+
+def test_director_rejects_meta_jargon_and_accepts_semantic_screen_ui() -> None:
+    shots = _make_valid_shots(16)
+    shots[1]["screen_ui"] = {
+        "type": "app_store_listing",
+        "header": "Ads Manager Pro",
+        "body": "Sponsored search ad mimicking official business tool.",
+        "highlight_red_text": "SPONSORED",
+        "badge_text": "FAKE DEVELOPER",
+    }
+    shots[2]["screen_ui"] = {
+        "type": "safe_verified_site",
+        "header": "OFFICIAL WEBSITE",
+        "body": "facebook.com/business/tools",
+        "badge_text": "VERIFIED DOMAIN",
+    }
+    ep = EpisodeDirector.model_validate(_make_valid_episode(shots=shots))
+    assert ep.shots[1].screen_ui is not None
+    assert ep.shots[1].screen_ui.badge_text == "FAKE DEVELOPER"
+
+    bad_shots = _make_valid_shots(16)
+    bad_shots[-1]["screen_ui"] = {
+        "type": "alert_report",
+        "header": "APP REVIEW LOOP",
+        "body": "Fake app detected",
+        "highlight_red_text": "LOOP WARNING",
+    }
+    with pytest.raises(ValidationError, match="meta jargon"):
+        EpisodeDirector.model_validate(_make_valid_episode(shots=bad_shots))
 
 
 def test_smoke_storyboard_allows_three_shots() -> None:

@@ -248,3 +248,78 @@ def test_telegram_draft_approval_caption_respects_limit_and_contains_required_fi
     assert "2_render_and_publish.yml" in caption
     assert "1." in caption and "2." in caption and "3." in caption
     assert "QA 6/6 PASS" in caption
+
+
+def test_payload_normalization_heals_screen_ui_and_locks_accessories() -> None:
+    raw = {
+        "description": "Dramatized warning. Sources: BleepingComputer",
+        "tags": ["scam", "apps", "facebook"],
+        "shots": [
+            {
+                "shot_id": 1,
+                "set_id": "office_hr_desk",
+                "camera_move": "phone_close_up",
+                "screen_ui": None,
+                "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+                "props": [],
+            },
+            {
+                "shot_id": 2,
+                "set_id": "living_room_night",
+                "camera_move": "static",
+                "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "panic_wave", "accessory": "none"}],
+                "screen_ui": {
+                    "type": "crypto_drain",
+                    "header": "SESSION STOLEN",
+                    "body": "Grabbed c_user cookie and auth token.",
+                    "badge_text": "SESSION HIJACK",
+                    "amount_start": 1.0,
+                    "amount_end": 0.0,
+                },
+                "props": [],
+            },
+            {
+                "shot_id": 3,
+                "set_id": "giant_phone_ui",
+                "camera_move": "phone_close_up",
+                "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "idle"}],
+                "screen_ui": {
+                    "type": "otp_alert",
+                    "header": "APP STORE UPDATE",
+                    "body": "Apple removed nineteen listings.",
+                    "highlight_red_text": "APP STORE",
+                },
+                "props": ["warning_stamp", "red_arrow", "data_packets"],
+            },
+            {
+                "shot_id": 4,
+                "set_id": "giant_phone_ui",
+                "camera_move": "dramatic_zoom",
+                "hud_label": "OFFICIAL DOMAIN ONLY",
+                "screen_ui": {
+                    "type": "phishing_url",
+                    "header": "OFFICIAL WEBSITE",
+                    "body": "facebook.com/business/tools",
+                },
+                "props": ["lock_icon"],
+            },
+        ],
+    }
+    norm = _normalize_candidate_payload(
+        raw,
+        episode_id="2026_12_04_meta_ads_v2",
+        source_url="https://www.bleepingcomputer.com/news/security/fake-meta-ads/",
+        source_name="BleepingComputer",
+        published_date="2026-12-04",
+        fallback_entity_tags=["meta_ads"],
+    )
+    shots = norm["shots"]
+    assert shots[0]["camera_move"] == "dramatic_zoom"
+    assert shots[1]["actors"][0]["accessory"] == "glasses"
+    assert shots[1]["screen_ui"]["type"] == "cookie_hijack"
+    assert shots[1]["screen_ui"]["badge_text"] == "SESSION HIJACK"
+    assert shots[1]["screen_ui"]["amount_start"] is None
+    assert shots[2]["actors"] == []
+    assert len(shots[2]["props"]) == 2
+    assert shots[2]["screen_ui"]["type"] == "alert_report"
+    assert shots[3]["screen_ui"]["type"] == "safe_verified_site"

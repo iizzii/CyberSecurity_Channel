@@ -46,10 +46,10 @@ DIRECTOR_FAILOVER_MODELS: tuple[str, ...] = (
     "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
 )
-# Calibrated directly from Phase 3 Kokoro am_michael @ 1.10x runs (122 raw words / ~140 spoken words = 48.74s)
-MIN_RAW_WORDS = 92
-MAX_RAW_WORDS = 140
-MAX_SPOKEN_WORDS = 158
+# Calibrated for Kokoro am_michael @ 1.16x with 0.02s continuation gaps (~120 raw words ≈ 44-46s)
+MIN_RAW_WORDS = 95
+MAX_RAW_WORDS = 142
+MAX_SPOKEN_WORDS = 162
 MIN_DISTINCT_SETS = 5
 
 WEAK_HOOK_PREFIXES: tuple[str, ...] = (
@@ -64,6 +64,21 @@ WEAK_HOOK_PREFIXES: tuple[str, ...] = (
 )
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 _URL_STRIP_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
+_OTP_DIGITS_RE = re.compile(r"\b\d{4,8}\b")
+_OFFICIAL_SITE_RE = re.compile(
+    r"\b(official website|official site|official domain|official url|verified link|verified site|legitimate site|real site)\b",
+    re.IGNORECASE,
+)
+_FAKE_SITE_RE = re.compile(
+    r"\b(fake|spoof|spoofed|clone|cloned|lookalike|phish|phishing|scam|malicious|fraud|imposter|impostor)\b",
+    re.IGNORECASE,
+)
+_COOKIE_TOKEN_RE = re.compile(
+    r"\b(cookie|cookies|session|c_user|xs|token|tokens|credential|credentials|password|login|hijack|takeover|account)\b",
+    re.IGNORECASE,
+)
+_CALL_CONTEXT_SETS = frozenset({"split_screen_call"})
+_CALL_CONTEXT_ANIMS = frozenset({"answering_call"})
 
 
 def make_safe_episode_id(title: str, date_str: str | None = None) -> str:
@@ -123,7 +138,7 @@ def _build_director_prompt(
         f"- actor.face (6 exact values): {[e.value for e in FaceExpression]}\n"
         f"- actor.anim (10 exact values): {[e.value for e in ActorAnim]}\n"
         '- actor.accessory (optional): ["none", "hoodie", "glasses", "cap", "badge", "headset"] or null\n'
-        f"- screen_ui.type (7 exact values): {[e.value for e in ScreenUIType]}\n"
+        f"- screen_ui.type (11 exact values): {[e.value for e in ScreenUIType]}\n"
         f"- props (0-4 items from 8 exact values): {[e.value for e in PropId]}\n"
         f"- sfx (10 exact values): {[e.value for e in SfxId]}\n"
         f"- music_mood (4 exact values): {[e.value for e in MusicMood]}\n"
@@ -160,24 +175,59 @@ def _build_director_prompt(
         "- Title: MAX 58 characters, punchy curiosity hook, NO '#Shorts', NO '(+4)' spam, NO URLs, NO 'News246'/'News247'.\n"
         f"- Description: 2 crisp sentences summarizing the warning + plain-text 'Sources: {source_name}' at the end. "
         "ZERO URLs (no http://, https://, www., ?at_medium, or tracking params) in description or narration!\n"
-        "- Never include TODO, FIXME, or placeholder text anywhere.\n\n"
-        "=== MANDATORY VIRAL 5-BEAT PACING BLUEPRINT (TARGET 42-49 SECONDS TOTAL!) ===\n"
+        "- ZERO META JARGON ON SCREEN OR IN AUDIO: NEVER write 'LOOP WARNING', 'APP REVIEW LOOP', 'SEAMLESS LOOP', "
+        "'LOOP BRIDGE', 'PATTERN INTERRUPT', 'HOOK VISUAL', 'BEAT 1..5', 'INSERT TEXT', 'CTA HERE', TODO, or FIXME "
+        "inside screen_ui, hud_label, or narration_text! Even Shot N (loop_ending) MUST display realistic in-story UI.\n\n"
+        "=== STORYTELLING VOICE & MICRO-THRILLER ENERGY ===\n"
+        "- Write in gripping SECOND-PERSON PRESENT TENSE ('You search...', 'You tap Get...', 'Behind that screen...'). "
+        "NEVER sound like 15 dry third-person corporate news bullet points ('Researchers found...', 'Apple removed...').\n"
+        "- CONNECT THOUGHTS ACROSS CUTS: Do NOT put a period at the end of every shot! Link 2–3 visual shots into "
+        "one breathless flowing sentence (omit trailing '.', '!', '?' on continuation shots so our audio engine "
+        "stitches them with a seamless 20ms gap instead of robotic stops).\n"
+        "- Use sharp rhetorical questions ('?') and dramatic punchlines ('!') on twists and warnings so the narrator "
+        "has lively pitch, urgency, and contrast — NOT a flat monotone briefing.\n\n"
+        "=== MANDATORY 5-BEAT PACING BLUEPRINT (TARGET 42-48 SECONDS TOTAL!) ===\n"
         "- Generate 16 to 19 shots (sequential shot_id 1..N). Each shot duration_sec between 1.5 and 2.8.\n"
-        "- STRICT WORD COUNT BUDGET: 105 to 128 TOTAL words across ALL shots combined (5 to 8 punchy words per shot!). "
-        "DO NOT EXCEED 135 total words — our TTS voice speaks ~2.6 words/second so >140 words breaks the 58s YouTube Shorts limit!\n"
+        "- STRICT WORD COUNT BUDGET: 108 to 132 TOTAL words across ALL shots combined (6 to 8 punchy words per shot!). "
+        "DO NOT EXCEED 138 total words — our narrator speaks ~2.7 words/second so >142 words risks breaking the 58s Shorts limit!\n"
         "- Use AT LEAST 6 DISTINCT set_id values across the episode.\n"
-        "  1. Beat 1 — hook (Shot 1): Pattern interrupt opening mid-action with concrete stakes + matching visual. "
+        "  1. Beat 1 — hook (Shot 1): Urgent mid-action threat with concrete stakes + matching visual. "
         "NEVER start with 'Today we...', 'According to...', 'In this video...', 'Hey guys...', or 'Breaking news'.\n"
-        "  2. Beat 2 — setup (Shots 2-5): How an ordinary victim gets hooked (fast cuts, realistic screen_ui).\n"
-        "  3. Beat 3 — escalation (Shots 6-12): Fast blocky 3D visual metaphors (glowing_cable, ai_voice_box, "
-        "cash_stacks, data_packets, bank_balance/crypto_drain counters with numeric amount_start & amount_end, "
-        "caller_id, otp_alert). Include at least one 'bass_drop' sfx climax!\n"
+        "  2. Beat 2 — setup (Shots 2-5): Put the viewer in the victim's shoes scrolling, searching, tapping.\n"
+        "  3. Beat 3 — escalation (Shots 6-12): Reveal the hidden attack chain fast — spoofed pages, fake app stores, "
+        "stolen cookies/tokens, credential theft, or draining balances — with exact story-matched screen_ui. "
+        "Include at least one 'bass_drop' sfx climax!\n"
         "  4. Beat 4 — twist_defense (Shots 13-17): MUST include one shot with sfx='record_scratch', "
-        "camera_move='freeze_frame', music_mood='freeze_cut'! Zoom into the 1 exact red flag (highlight_red_text "
-        "in screen_ui) and give 1 concrete actionable defense consumers can do in 10 seconds (music_mood='defense_resolve').\n"
-        "  5. Beat 5 — loop_ending (Final Shot): Final line syntactically flows straight back into Shot 1's opening "
-        "words (e.g. 'Skip that check, and that is how' -> loops into Shot 1) with NO period at the end, returning "
-        "visually to Shot 1's set_id framing! Include a 1-line debate question in 'pinned_comment'.\n"
+        "camera_move='freeze_frame', music_mood='freeze_cut'! Zoom onto the 1 exact red flag (highlight_red_text) "
+        "and show the 1 concrete 10-second defense consumers can take (music_mood='defense_resolve').\n"
+        "  5. Beat 5 — loop_ending (Final Shot): Final line flows seamlessly back into Shot 1's opening words "
+        "with NO period at the end, returning visually to Shot 1's set_id & in-world screen_ui (NO meta labels!). "
+        "Include a 1-line debate question in 'pinned_comment'.\n\n"
+        "=== SEMANTIC SCREEN_UI TEMPLATE RULES (MATCH THE STORY — NEVER FORCE WRONG TEMPLATES!) ===\n"
+        "- 'app_store_listing': Fake or real App Store / Google Play listings, sponsored search ads, sketchy publisher names, "
+        "clone apps (set badge_text like 'SPONSORED AD', 'FAKE DEVELOPER', or '19 CLONE APPS').\n"
+        "- 'cookie_hijack': Stolen session cookies/tokens (e.g. c_user, xs, OAuth token, API key, silent account takeover). "
+        "NEVER use 'crypto_drain' with fake $1->$0 numbers for cookie or account theft!\n"
+        "- 'safe_verified_site': Official, legitimate, or safe defense URLs (renders green padlock + OFFICIAL SITE). "
+        "NEVER use 'phishing_url' on a real official website!\n"
+        "- 'alert_report': Takedown updates, vendor security alerts, app removal notices, breach reports, status bulletins.\n"
+        "- 'otp_alert': ONLY for actual 4–8 digit numeric one-time verification codes (put the digits in highlight_red_text, "
+        "e.g. '482910'). NEVER put words like 'REMOVAL' or 'ALERT' inside otp_alert!\n"
+        "- 'crypto_drain': ONLY when real crypto/wallet funds >= $10 are stolen (set real numeric amount_start >= 10 & amount_end).\n"
+        "- 'bank_balance': ONLY when real fiat bank/card money >= $10 is charged or drained.\n"
+        "- 'phishing_url': ONLY fake, spoofed, lookalike, or malicious web pages / webviews.\n"
+        "- 'sms' / 'whatsapp' / 'caller_id': Text messages, chat lures, or spoofed incoming calls.\n"
+        "- Always set screen_ui.badge_text (<= 28 chars) to a crisp story-accurate pill label when helpful.\n"
+        "- Keep URLs concise in screen_ui (e.g. 'facebook.com/business/tools', NO 'https://').\n\n"
+        "=== 3D BLOCKING, CAMERA & CHARACTER CONTINUITY RULES ===\n"
+        "- ACCESSORY CONTINUITY LOCK: Pick ONE signature accessory per role and keep it IDENTICAL on every shot "
+        "(e.g. victim='glasses' in EVERY victim shot, scammer='hoodie', authority='badge'; 'headset' allowed on call shots). "
+        "NEVER drop glasses or flip an actor to 'none' mid-episode!\n"
+        "- NO 'phone_close_up' WITHOUT 'screen_ui': Only use camera_move='phone_close_up' when screen_ui is non-null!\n"
+        "- CLEAN PHONE FRAMING: On set_id='giant_phone_ui' shots, ALWAYS set actors=[] and use 0 or 1 prop "
+        "(e.g. [], ['warning_stamp'], ['lock_icon'], or ['red_arrow']). Never clutter phone screens with 3+ props.\n"
+        "- DYNAMIC CAMERA VARIETY: Alternate camera_move across consecutive shots (orbit_reveal, whip_pan, "
+        "dramatic_zoom, phone_close_up, shake_impact) — avoid back-to-back 'static' mugshots.\n"
         f"{variety_note}\n"
         "=== EXACT ALLOWED ENUMS (DO NOT INVENT NEW KEYS OR VALUES; extra='forbid') ===\n"
         f"{enum_block}\n"
@@ -190,9 +240,8 @@ def _build_director_prompt(
         "loop_bridge_note, shots[].\n"
         "Each shot object keys (ONLY these keys allowed): shot_id, beat, narration_text, duration_sec, "
         "set_id, camera_move, actors (list of 0-3 objects with role, slot, face, anim, accessory), "
-        "screen_ui (null or object with type, header, body, highlight_red_text, amount_start, amount_end), "
-        "props (list of 0-4 PropId strings), sfx, music_mood, hud_label (null or short <= 28 char badge).\n"
-        "Note: On giant_phone_ui shots, keep actors=[] so the floating 3D phone screen is completely unobstructed!\n"
+        "screen_ui (null or object with type, header, body, highlight_red_text, badge_text, amount_start, amount_end), "
+        "props (list of 0-4 PropId strings), sfx, music_mood, hud_label (null or short <= 24 char badge).\n"
         f"Use exact episode_id='{episode_id}', source_url='{source_url}', source_name='{source_name}', published_date='{pub_date}'.\n"
         f"{retry_block}\n"
         "=== VERIFIED PRIMARY SOURCE ARTICLE ===\n"
@@ -282,7 +331,9 @@ def _normalize_candidate_payload(
         "set_id", "camera_move", "actors", "screen_ui", "props", "sfx", "music_mood", "hud_label",
     }
     allowed_actor = {"role", "slot", "face", "anim", "accessory", "color_hex"}
-    allowed_ui = {"type", "header", "body", "highlight_red_text", "amount_start", "amount_end"}
+    allowed_ui = {
+        "type", "header", "body", "highlight_red_text", "badge_text", "amount_start", "amount_end",
+    }
     if isinstance(data.get("shots"), list):
         norm_shots = []
         for idx, shot in enumerate(data["shots"], start=1):
@@ -311,6 +362,8 @@ def _normalize_candidate_payload(
                     ui["body"] = ui["body"].strip()[:280]
                 if isinstance(ui.get("highlight_red_text"), str):
                     ui["highlight_red_text"] = ui["highlight_red_text"].strip()[:120] or None
+                if isinstance(ui.get("badge_text"), str):
+                    ui["badge_text"] = ui["badge_text"].strip()[:36] or None
                 for amt_key in ("amount_start", "amount_end"):
                     raw_amt = ui.get(amt_key)
                     if isinstance(raw_amt, str):
@@ -319,10 +372,100 @@ def _normalize_candidate_payload(
                             ui[amt_key] = float(cleaned_num) if cleaned_num else None
                         except ValueError:
                             ui[amt_key] = None
+
+                # Semantic ScreenUI self-healing for known template mismatches
+                ui_type = str(ui.get("type") or "")
+                combined_ui = " ".join(
+                    str(v)
+                    for v in (
+                        ui.get("header"),
+                        ui.get("body"),
+                        ui.get("highlight_red_text"),
+                        ui.get("badge_text"),
+                        s.get("hud_label"),
+                    )
+                    if v
+                )
+                if (
+                    ui_type == "phishing_url"
+                    and _OFFICIAL_SITE_RE.search(combined_ui)
+                    and not _FAKE_SITE_RE.search(combined_ui)
+                ):
+                    ui["type"] = "safe_verified_site"
+                    ui.setdefault("badge_text", "OFFICIAL VERIFIED SITE")
+                elif ui_type == "otp_alert" and not _OTP_DIGITS_RE.search(
+                    f"{ui.get('highlight_red_text') or ''} {ui.get('body') or ''}"
+                ):
+                    ui["type"] = "alert_report"
+                elif ui_type == "crypto_drain":
+                    amt_s = ui.get("amount_start")
+                    if not isinstance(amt_s, int | float) or amt_s < 10.0:
+                        ui["type"] = "cookie_hijack" if _COOKIE_TOKEN_RE.search(combined_ui) else "alert_report"
+                        ui["amount_start"] = None
+                        ui["amount_end"] = None
+                elif ui_type == "bank_balance":
+                    amt_s = ui.get("amount_start")
+                    amt_e = ui.get("amount_end")
+                    if (
+                        isinstance(amt_s, int | float)
+                        and 0.0 < amt_s < 10.0
+                        and amt_e == 0.0
+                        and _COOKIE_TOKEN_RE.search(combined_ui)
+                    ):
+                        ui["type"] = "cookie_hijack"
+                        ui["amount_start"] = None
+                        ui["amount_end"] = None
                 s["screen_ui"] = ui
-            if isinstance(s.get("props"), list):
-                s["props"] = s["props"][:6]
+
+            # Never use phone_close_up when no screen_ui exists (avoids zooming into actor foreheads)
+            if s.get("camera_move") == "phone_close_up" and not s.get("screen_ui"):
+                s["camera_move"] = "dramatic_zoom"
+
+            # Keep giant_phone_ui unobstructed and decluttered
+            if s.get("set_id") == "giant_phone_ui":
+                s["actors"] = []
+                if isinstance(s.get("props"), list):
+                    s["props"] = s["props"][:2]
+            elif isinstance(s.get("props"), list):
+                s["props"] = s["props"][:4]
             norm_shots.append(s)
+
+        # Lock role accessory & color_hex continuity so glasses/hoodies never vanish mid-episode
+        role_primary_acc: dict[str, str] = {}
+        role_primary_color: dict[str, str] = {}
+        for s in norm_shots:
+            is_call_shot = s.get("set_id") in _CALL_CONTEXT_SETS
+            for a in s.get("actors") or []:
+                role = a.get("role")
+                if not isinstance(role, str):
+                    continue
+                acc = a.get("accessory")
+                is_call_actor = is_call_shot or a.get("anim") in _CALL_CONTEXT_ANIMS
+                if (
+                    role not in role_primary_acc
+                    and isinstance(acc, str)
+                    and acc not in ("", "none")
+                    and not (acc == "headset" and is_call_actor)
+                ):
+                    role_primary_acc[role] = acc
+                color = a.get("color_hex")
+                if role not in role_primary_color and isinstance(color, str) and color:
+                    role_primary_color[role] = color
+
+        for s in norm_shots:
+            is_call_shot = s.get("set_id") in _CALL_CONTEXT_SETS
+            for a in s.get("actors") or []:
+                role = a.get("role")
+                if not isinstance(role, str):
+                    continue
+                if role in role_primary_acc:
+                    acc = a.get("accessory")
+                    is_call_actor = is_call_shot or a.get("anim") in _CALL_CONTEXT_ANIMS
+                    if not (acc == "headset" and is_call_actor):
+                        a["accessory"] = role_primary_acc[role]
+                if role in role_primary_color and not a.get("color_hex"):
+                    a["color_hex"] = role_primary_color[role]
+
         data["shots"] = norm_shots
 
     if isinstance(data.get("loop_bridge_note"), str):
@@ -346,11 +489,11 @@ def check_editorial_quality(
     raw_words = episode.total_word_count()
     if raw_words < MIN_RAW_WORDS:
         errors.append(
-            f"Total narration too short ({raw_words} words < {MIN_RAW_WORDS}); expand slightly to hit 40-50s."
+            f"Total narration too short ({raw_words} words < {MIN_RAW_WORDS}); expand slightly to hit 42-48s."
         )
     if raw_words > MAX_RAW_WORDS:
         errors.append(
-            f"Total narration too long ({raw_words} words > {MAX_RAW_WORDS}); tighten each shot to 5-7 words so TTS stays under 55s."
+            f"Total narration too long ({raw_words} words > {MAX_RAW_WORDS}); tighten each shot to 6-8 words so TTS stays under 55s."
         )
 
     spoken_words = sum(len(sanitizer.sanitize(s.narration_text).split()) for s in episode.shots)
@@ -379,6 +522,46 @@ def check_editorial_quality(
 
     if not any(s.sfx == SfxId.RECORD_SCRATCH for s in episode.shots):
         errors.append("Beat 4 twist missing: include at least one shot with sfx='record_scratch'.")
+
+    role_acc_seen: dict[str, set[str]] = {}
+    for s in episode.shots:
+        if s.camera_move == CameraMove.PHONE_CLOSE_UP and s.screen_ui is None:
+            errors.append(
+                f"Shot {s.shot_id} uses camera_move='phone_close_up' with screen_ui=null; attach a screen_ui or use another camera move."
+            )
+        for actor in s.actors:
+            role_acc_seen.setdefault(actor.role.value, set()).add(actor.accessory or "none")
+        ui = s.screen_ui
+        if ui is not None:
+            combined = " ".join(
+                part
+                for part in (ui.header, ui.body, ui.highlight_red_text or "", ui.badge_text or "", s.hud_label or "")
+                if part
+            )
+            if ui.type == ScreenUIType.OTP_ALERT and not _OTP_DIGITS_RE.search(
+                f"{ui.highlight_red_text or ''} {ui.body}"
+            ):
+                errors.append(
+                    f"Shot {s.shot_id} uses screen_ui.type='otp_alert' without a 4-8 digit numeric code; use 'alert_report' instead."
+                )
+            if ui.type == ScreenUIType.CRYPTO_DRAIN and (ui.amount_start is None or ui.amount_start < 10.0):
+                errors.append(
+                    f"Shot {s.shot_id} uses screen_ui.type='crypto_drain' without real amount_start >= 10; use 'cookie_hijack' or 'alert_report'."
+                )
+            if (
+                ui.type == ScreenUIType.PHISHING_URL
+                and _OFFICIAL_SITE_RE.search(combined)
+                and not _FAKE_SITE_RE.search(combined)
+            ):
+                errors.append(
+                    f"Shot {s.shot_id} uses screen_ui.type='phishing_url' for an official website; use 'safe_verified_site'."
+                )
+
+    for role_name, accs in role_acc_seen.items():
+        if {a for a in accs if a != "none"} and "none" in accs:
+            errors.append(
+                f"Role '{role_name}' drops accessory mid-episode ({sorted(accs)}); keep accessories consistent across all shots."
+            )
 
     return errors
 

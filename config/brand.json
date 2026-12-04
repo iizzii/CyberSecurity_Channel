@@ -57,14 +57,14 @@
       "bottom": 420,
       "left": 60,
       "right": 160,
-      "caption_y_min": 1280,
-      "caption_y_max": 1420
+      "caption_y_min": 1320,
+      "caption_y_max": 1440
     }
   },
   "audio": {
     "tts_engine": "kokoro-onnx",
     "voice_id": "am_michael",
-    "speech_speed": 1.1,
+    "speech_speed": 1.16,
     "max_shot_silence_trim_sec": 0.08,
     "max_inter_shot_gap_sec": 0.12,
     "max_internal_silence_sec": 0.35,
@@ -74,8 +74,8 @@
     "lufs_min": -16.0,
     "lufs_max": -12.0,
     "true_peak_dbtp": -1.5,
-    "music_duck_db": -20.0,
-    "music_boost_db": -14.0,
+    "music_duck_db": -14.5,
+    "music_boost_db": -9.5,
     "record_scratch_mute_sec": 0.6
   },
   "llm": {

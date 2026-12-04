@@ -37,11 +37,12 @@ ALLOWED_DOWNLOAD_HOSTS = frozenset(
     }
 )
 MIN_SPEED = 1.08
-MAX_SPEED = 1.12
-DEFAULT_LEAD_PAD_SEC = 0.03
-DEFAULT_TRAIL_PAD_SEC = 0.04
-DEFAULT_INTER_SHOT_GAP_SEC = 0.08
-MAX_INTERNAL_SILENCE_SEC = 0.24
+MAX_SPEED = 1.22
+DEFAULT_LEAD_PAD_SEC = 0.02
+DEFAULT_TRAIL_PAD_SEC = 0.03
+DEFAULT_INTER_SHOT_GAP_SEC = 0.065
+CONTINUATION_GAP_SEC = 0.02
+MAX_INTERNAL_SILENCE_SEC = 0.22
 MIN_SHOT_DURATION_SEC = 0.45
 
 
@@ -282,7 +283,8 @@ def synthesize_episode(
     shots_dir = out_dir / "shots"
     shots_dir.mkdir(parents=True, exist_ok=True)
 
-    gap_samples = np.zeros(int(round(inter_gap_sec * TARGET_SAMPLE_RATE)), dtype=np.float32)
+    gap_terminal = np.zeros(int(round(inter_gap_sec * TARGET_SAMPLE_RATE)), dtype=np.float32)
+    gap_continue = np.zeros(int(round(CONTINUATION_GAP_SEC * TARGET_SAMPLE_RATE)), dtype=np.float32)
     stitched: list[np.ndarray] = []
     shot_records: list[dict[str, Any]] = []
     timed_payload = episode.model_dump(mode="json")
@@ -295,13 +297,16 @@ def synthesize_episode(
         if not spoken:
             raise ValueError(f"Shot {shot.shot_id} narration sanitized to empty string.")
 
+        raw_text_stripped = shot.narration_text.strip()
+        is_continuation = not raw_text_stripped.endswith((".", "!", "?"))
+
         raw_audio, native_sr = kokoro.create(spoken, voice=voice_id, speed=speed, lang="en-us")
         audio_48k = resample_mono(raw_audio, int(native_sr), TARGET_SAMPLE_RATE)
         trimmed, lead_cut, trail_cut = trim_edge_silence(
             audio_48k,
             TARGET_SAMPLE_RATE,
             lead_pad_sec=min(DEFAULT_LEAD_PAD_SEC, max_trim_pad),
-            trail_pad_sec=max_trim_pad,
+            trail_pad_sec=0.015 if is_continuation else max_trim_pad,
         )
         tightened = compress_internal_silences(trimmed, TARGET_SAMPLE_RATE)
 
@@ -321,14 +326,16 @@ def synthesize_episode(
         shot_wav = shots_dir / f"shot_{shot.shot_id:02d}.wav"
         write_mono_wav(shot_wav, tightened, TARGET_SAMPLE_RATE)
 
-        gap_after = inter_gap_sec if idx < total_shots - 1 else 0.04
+        if idx < total_shots - 1:
+            gap_after = CONTINUATION_GAP_SEC if is_continuation else inter_gap_sec
+            gap_buf = gap_continue if is_continuation else gap_terminal
+        else:
+            gap_after = 0.03
+            gap_buf = np.zeros(int(round(0.03 * TARGET_SAMPLE_RATE)), dtype=np.float32)
         slot_dur = round(speech_dur + gap_after, 4)
 
         stitched.append(tightened)
-        if idx < total_shots - 1:
-            stitched.append(gap_samples)
-        else:
-            stitched.append(np.zeros(int(round(0.04 * TARGET_SAMPLE_RATE)), dtype=np.float32))
+        stitched.append(gap_buf)
 
         timed_payload["shots"][idx]["actual_duration_sec"] = slot_dur
         shot_records.append(

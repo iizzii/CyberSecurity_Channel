@@ -276,33 +276,22 @@ function buildGiantPhoneUI(screenTexture) {
   const disposables = [];
   disposables.push(addBaseFloor(group, "#1b1440", "#130e2f", "#00e5ff"));
 
-  // Floating glowing rings behind hero smartphone
+  // Subtle glowing rings recessed behind hero smartphone (no floating cube clutter)
   const ringA = new THREE.Mesh(
-    new THREE.TorusGeometry(2.6, 0.06, 8, 36),
-    makeGlowMaterial(0x00e5ff, 0.75)
+    new THREE.TorusGeometry(2.35, 0.045, 8, 36),
+    makeGlowMaterial(0x00e5ff, 0.55)
   );
-  ringA.position.set(0, 2.25, -1.4);
+  ringA.position.set(0, 2.38, -1.85);
   const ringB = new THREE.Mesh(
-    new THREE.TorusGeometry(3.25, 0.05, 8, 36),
-    makeGlowMaterial(0xff2e4c, 0.65)
+    new THREE.TorusGeometry(2.95, 0.038, 8, 36),
+    makeGlowMaterial(0x6366f1, 0.45)
   );
-  ringB.position.set(0, 2.25, -1.85);
+  ringB.position.set(0, 2.38, -2.25);
   group.add(ringA, ringB);
 
-  // Orbiting low-poly cyber cubes
-  const floaters = [];
-  for (let i = 0; i < 8; i++) {
-    const c = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.28, 0.28),
-      makeGlowMaterial(i % 2 === 0 ? 0xffe600 : 0x00e5ff, 0.85)
-    );
-    group.add(c);
-    floaters.push({ mesh: c, angle: (i / 8) * Math.PI * 2, y: 1.0 + (i % 4) * 0.9 });
-  }
-
-  // Hero floating 3D smartphone displaying the dynamic ScreenUI texture
-  const phone = createHeroPhoneMesh(screenTexture, 0.96);
-  phone.position.set(0, 2.25, -0.2);
+  // Hero floating 3D smartphone sized strictly for safe band y = 385..1245px (1080x1920)
+  const phone = createHeroPhoneMesh(screenTexture, 0.8);
+  phone.position.set(0, 2.38, -0.15);
   group.add(phone);
 
   return {
@@ -318,19 +307,13 @@ function buildGiantPhoneUI(screenTexture) {
       rimColor: 0x00e5ff,
       rimIntensity: 2.0,
     }),
-    screenAnchor: { pos: new THREE.Vector3(0, 2.25, -0.06), closeDist: 6.8 },
+    screenAnchor: { pos: new THREE.Vector3(0, 2.38, -0.15), closeDist: 7.45 },
     hasEmbeddedScreen: true,
     update(t) {
-      phone.position.y = 2.25 + Math.sin(t * 2.8) * 0.08;
-      phone.rotation.y = Math.sin(t * 1.4) * 0.08;
-      phone.rotation.x = Math.cos(t * 1.7) * 0.03;
-      ringA.rotation.z = t * 0.6;
-      ringB.rotation.z = -t * 0.45;
-      for (const f of floaters) {
-        const a = f.angle + t * 0.7;
-        f.mesh.position.set(Math.cos(a) * 2.9, f.y + Math.sin(t * 3 + f.angle) * 0.2, -1.5 + Math.sin(a) * 0.8);
-        f.mesh.rotation.set(t * 2, t * 1.6, 0);
-      }
+      phone.position.y = 2.38 + Math.sin(t * 2.5) * 0.04;
+      phone.rotation.y = Math.sin(t * 1.3) * 0.06;
+      ringA.rotation.z = t * 0.45;
+      ringB.rotation.z = -t * 0.32;
     },
     dispose() {
       disposables.forEach((d) => d.dispose());

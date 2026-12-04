@@ -1,9 +1,11 @@
 /**
- * Crisp 2D HUD overlay renderer strictly honoring 9:16 platform safe zones:
- *   top >= 220px, bottom >= 420px, left >= 60px, right >= 160px (at 1080x1920)
- *
- * Also supports 16:9 long-form broadcast side-panel chrome.
- * Uses vendored Montserrat + NotoEmoji + NotoSansSymbols2 fonts. Zero raw URLs.
+ * Crisp 2D HUD overlay renderer strictly honoring 9:16 platform safe zones AND
+ * guaranteeing zero overlap with the hero 3D phone (y = 385..1245px on 1080x1920):
+ *   - Top brand pill:       y = 222..256px
+ *   - Top context badge:    y = 266..320px (strictly <= 324px -> >= 60px gap above phone bezel!)
+ *   - 3D hero phone band:   y = 385..1245px (NEVER drawn over by HUD pills!)
+ *   - Kinetic captions:     y = 1320..1440px (centered at 1380px, >= 75px below phone bezel!)
+ *   - Bottom safe edge:     1500px (bottom margin = 420px)
  */
 
 import {
@@ -23,9 +25,6 @@ const DEFAULT_SAFE_9X16 = {
   right: 160,
 };
 
-/**
- * Draw safe-zone HUD elements onto the transparent `#hud-canvas` for the current frame.
- */
 export function renderHud(ctx, width, height, state) {
   const {
     brand,
@@ -55,140 +54,155 @@ export function renderHud(ctx, width, height, state) {
   const primaryAccent = brand?.colors?.primary_accent || "#FFE600";
   const secondaryAccent = brand?.colors?.secondary_accent || "#00E5FF";
   const dangerRed = brand?.colors?.danger_red || "#FF2E4C";
+  const safeGreen = brand?.colors?.safe_green || "#00E676";
   const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 5.0);
 
-  // Subtle dark cinematic edge vignette (keeps center crisp and vivid)
+  // Subtle dark cinematic edge vignette
   const vig = ctx.createRadialGradient(
     width / 2,
     height / 2,
-    Math.min(width, height) * 0.34,
+    Math.min(width, height) * 0.36,
     width / 2,
     height / 2,
-    Math.max(width, height) * 0.72
+    Math.max(width, height) * 0.74
   );
   vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.34)" : "rgba(5,9,20,0.28)");
+  vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.32)" : "rgba(5,9,20,0.24)");
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, width, height);
 
   // Brief impact flash on freeze_frame or shake_impact entry
-  if ((shot.camera_move === "freeze_frame" || shot.camera_move === "shake_impact") && localT < 0.14) {
-    const alpha = (1 - localT / 0.14) * 0.32;
+  if ((shot.camera_move === "freeze_frame" || shot.camera_move === "shake_impact") && localT < 0.12) {
+    const alpha = (1 - localT / 0.12) * 0.28;
     ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Subtle top brand pill strictly inside safe zone
+  // Compact top brand pill strictly inside y = 222..256px
   if (showWatermark) {
-    const pillH = 44 * scale;
-    const pillW = 216 * scale;
+    const pillH = 34 * scale;
+    const pillW = 186 * scale;
     const px = safeLeft;
-    const py = safeTop;
+    const py = safeTop + 2 * scale;
     ctx.save();
     ctx.fillStyle = "rgba(11, 15, 26, 0.76)";
-    drawRoundedRect(ctx, px, py, pillW, pillH, 12 * scale);
+    drawRoundedRect(ctx, px, py, pillW, pillH, 10 * scale);
     ctx.fill();
     ctx.strokeStyle = secondaryAccent;
-    ctx.lineWidth = Math.max(1.5, 2.5 * scale);
+    ctx.lineWidth = Math.max(1.2, 2.0 * scale);
     ctx.stroke();
 
-    // Accent dot
     ctx.fillStyle = dangerRed;
     ctx.beginPath();
-    ctx.arc(px + 22 * scale, py + pillH / 2, 7 * scale, 0, Math.PI * 2);
+    ctx.arc(px + 18 * scale, py + pillH / 2, 5.5 * scale, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(21 * scale)}px ${FONT_STACK}`;
+    ctx.font = `800 ${Math.round(17 * scale)}px ${FONT_STACK}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(channelName, px + 38 * scale, py + pillH / 2 + 1 * scale);
+    ctx.fillText(channelName, px + 32 * scale, py + pillH / 2 + 0.5 * scale);
     ctx.restore();
   }
 
-  // Optional live draining bank/crypto counter pill (upper safe zone, never overlaps captions)
+  // Only show floating drain HUD card for genuine >= $10 drains on NON-giant_phone_ui shots
+  // (giant_phone_ui already renders the drain counter natively on the phone screen!)
   const ui = shot.screen_ui;
-  const hasDrain =
+  const isPhoneHero = shot.set_id === "giant_phone_ui";
+  const hasRealDrain =
+    !isPhoneHero &&
     ui &&
     (ui.type === "bank_balance" || ui.type === "crypto_drain") &&
     typeof ui.amount_start === "number" &&
-    typeof ui.amount_end === "number";
+    typeof ui.amount_end === "number" &&
+    ui.amount_start >= 10;
 
-  let nextTopY = safeTop + 64 * scale;
+  const badgeTopY = safeTop + 46 * scale; // y = 266px on 1080x1920
 
-  if (hasDrain) {
+  if (hasRealDrain) {
     const progress = clamp(localT / Math.max(duration, 0.01), 0, 1);
     const val = lerp(ui.amount_start, ui.amount_end, easeOutCubic(clamp(progress * 1.15, 0, 1)));
     const delta = val - ui.amount_start;
-    const cardW = Math.min(safeW, 430 * scale);
-    const cardH = 104 * scale;
+    const cardW = Math.min(safeW, 390 * scale);
+    const cardH = 74 * scale; // ends at y = 340px (cleanly above phone/heads!)
     const cx = safeCenterX - cardW / 2;
-    const cy = nextTopY;
 
     ctx.save();
     ctx.fillStyle = "rgba(11, 15, 26, 0.88)";
-    drawRoundedRect(ctx, cx, cy, cardW, cardH, 18 * scale);
+    drawRoundedRect(ctx, cx, badgeTopY, cardW, cardH, 14 * scale);
     ctx.fill();
     ctx.strokeStyle = dangerRed;
-    ctx.lineWidth = Math.max(2, 4 * scale);
+    ctx.lineWidth = Math.max(1.8, 3.5 * scale);
     ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#FF4D6A";
-    ctx.font = `800 ${Math.round(44 * scale)}px ${FONT_STACK}`;
-    ctx.fillText(formatCurrency(val), safeCenterX, cy + 40 * scale);
+    ctx.font = `800 ${Math.round(34 * scale)}px ${FONT_STACK}`;
+    ctx.fillText(formatCurrency(val), safeCenterX, badgeTopY + 28 * scale);
 
     ctx.fillStyle = primaryAccent;
-    ctx.font = `800 ${Math.round(22 * scale)}px ${FONT_STACK}`;
-    ctx.fillText(`${formatCurrency(delta)} LIVE DRAIN`, safeCenterX, cy + 79 * scale);
+    ctx.font = `800 ${Math.round(18 * scale)}px ${FONT_STACK}`;
+    ctx.fillText(`${formatCurrency(delta)} DRAINED`, safeCenterX, badgeTopY + 56 * scale);
     ctx.restore();
-
-    nextTopY += cardH + 18 * scale;
   }
 
-  // Punchy HUD label stamp (e.g. "RED FLAG!", "FAKE TEXT?", "-$4,500", or auto "HOLD UP!" on freeze)
+  // Compact single-row context pill strictly at y = 266..320px (ZERO bezel collision!)
   const labelText =
     shot.hud_label || (shot.camera_move === "freeze_frame" ? "HOLD UP!" : null);
-  if (labelText && !hasDrain) {
-    const pop = easeOutBack(clamp(localT / 0.22, 0, 1));
-    const upper = String(labelText).toUpperCase();
+  if (labelText && !hasRealDrain) {
+    const pop = easeOutBack(clamp(localT / 0.2, 0, 1));
+    const upper = String(labelText).toUpperCase().slice(0, 32);
+    const isSafe =
+      ui?.type === "safe_verified_site" ||
+      upper.includes("OFFICIAL") ||
+      upper.includes("VERIFIED") ||
+      upper.includes("SAFE") ||
+      upper.includes("DEFENSE");
     const isDanger =
-      upper.includes("RED FLAG") ||
-      upper.includes("FAKE") ||
-      upper.includes("SCAM") ||
-      upper.includes("HOLD UP") ||
-      upper.includes("-$") ||
-      upper.includes("ALERT");
+      !isSafe &&
+      (upper.includes("RED FLAG") ||
+        upper.includes("FAKE") ||
+        upper.includes("SCAM") ||
+        upper.includes("HOLD UP") ||
+        upper.includes("BYPASS") ||
+        upper.includes("STOLEN") ||
+        upper.includes("HIJACK") ||
+        upper.includes("ALERT") ||
+        upper.includes("-$"));
 
     ctx.save();
-    ctx.font = `800 ${Math.round(42 * scale)}px ${FONT_STACK}`;
+    ctx.font = `800 ${Math.round(29 * scale)}px ${FONT_STACK}`;
     const textW = ctx.measureText(upper).width;
-    const boxW = Math.min(safeW - 8 * scale, textW + 58 * scale);
-    const boxH = 74 * scale;
-    const centerY = nextTopY + boxH / 2 + 8 * scale;
+    const boxW = Math.min(safeW - 16 * scale, textW + 46 * scale);
+    const boxH = 54 * scale; // y = 266..320px -> >= 65px clear gap above giant phone bezel!
+    const centerY = badgeTopY + boxH / 2;
 
     ctx.translate(safeCenterX, centerY);
-    ctx.rotate(isDanger ? -0.045 : 0.02);
-    ctx.scale(0.82 + 0.18 * pop + pulse * 0.025, 0.82 + 0.18 * pop + pulse * 0.025);
+    const sc = 0.9 + 0.1 * pop + pulse * 0.015;
+    ctx.scale(sc, sc);
 
-    ctx.fillStyle = isDanger ? "rgba(255, 36, 70, 0.94)" : "rgba(17, 24, 39, 0.92)";
-    drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 16 * scale);
+    ctx.fillStyle = isSafe
+      ? "rgba(5, 150, 105, 0.94)"
+      : isDanger
+        ? "rgba(220, 38, 38, 0.94)"
+        : "rgba(17, 24, 39, 0.92)";
+    drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 13 * scale);
     ctx.fill();
-    ctx.strokeStyle = isDanger ? primaryAccent : secondaryAccent;
-    ctx.lineWidth = Math.max(2, 4.5 * scale);
+    ctx.strokeStyle = isSafe ? safeGreen : isDanger ? primaryAccent : secondaryAccent;
+    ctx.lineWidth = Math.max(1.5, 3.2 * scale);
     ctx.stroke();
 
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const fittedFont = textW > boxW - 28 * scale ? Math.round(30 * scale) : Math.round(40 * scale);
+    const fittedFont = textW > boxW - 24 * scale ? Math.round(22 * scale) : Math.round(28 * scale);
     ctx.font = `800 ${fittedFont}px ${FONT_STACK}`;
-    ctx.fillText(upper, 0, 2 * scale, boxW - 24 * scale);
+    ctx.fillText(upper, 0, 1 * scale, boxW - 22 * scale);
     ctx.restore();
   }
 
-  // Optional 16:9 side telemetry rail (for long-form previews)
+  // Optional 16:9 side telemetry rail
   if (!isPortrait && storyboard?.threat_level) {
     const railW = 240 * scale;
     const railH = 120 * scale;
@@ -214,8 +228,8 @@ export function renderHud(ctx, width, height, state) {
 
   // Optional gallery contact-sheet label strictly inside bottom safe margin
   if (showDebugSetTag) {
-    const tagH = 56 * scale;
-    const tagW = Math.min(safeW, 680 * scale);
+    const tagH = 52 * scale;
+    const tagW = Math.min(safeW, 660 * scale);
     const tx = safeCenterX - tagW / 2;
     const ty = safeBottom - tagH;
     ctx.save();
@@ -226,7 +240,7 @@ export function renderHud(ctx, width, height, state) {
     ctx.lineWidth = Math.max(1.5, 3 * scale);
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(28 * scale)}px ${FONT_STACK}`;
+    ctx.font = `800 ${Math.round(26 * scale)}px ${FONT_STACK}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(shot.set_id, safeCenterX, ty + tagH / 2 + 1 * scale, tagW - 20 * scale);

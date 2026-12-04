@@ -39,8 +39,39 @@ const state = {
     showWatermark: true,
     showDebugSetTag: false,
   },
+  roleContinuity: new Map(),
   framesRendered: 0,
 };
+
+const DEFAULT_ROLE_ACCESSORY = {
+  victim: "glasses",
+  scammer: "hoodie",
+  authority: "badge",
+  bystander: "cap",
+};
+
+function buildRoleContinuity(shots) {
+  const map = new Map();
+  for (const shot of shots || []) {
+    for (const actor of shot.actors || []) {
+      const role = actor.role || "victim";
+      if (!map.has(role)) {
+        map.set(role, {
+          accessory: actor.accessory && actor.accessory !== "none"
+            ? actor.accessory
+            : DEFAULT_ROLE_ACCESSORY[role] || "none",
+          color_hex: actor.color_hex || null,
+        });
+      } else {
+        const existing = map.get(role);
+        if (!existing.color_hex && actor.color_hex) {
+          existing.color_hex = actor.color_hex;
+        }
+      }
+    }
+  }
+  return map;
+}
 
 function disposeObjectGeometries(rootObj) {
   rootObj.traverse((node) => {
@@ -100,28 +131,43 @@ function mountShot(shotIdx) {
     state.scene.add(light);
   }
 
-  // Spawn modular blocky characters
+  // Spawn modular blocky characters with locked episode-wide accessory & outfit continuity
   const actors = Array.isArray(shot.actors) ? shot.actors : [];
+  const hasSingleCenter = actors.length === 1 && actors[0].slot === "center";
   actors.forEach((actorSpec, idx) => {
-    const rig = createBlockyCharacter(actorSpec, idx);
-    // Keep characters slightly forward of back furniture
+    const role = actorSpec.role || "victim";
+    const locked = state.roleContinuity.get(role);
+    const effectiveSpec = {
+      ...actorSpec,
+      accessory: locked ? locked.accessory : actorSpec.accessory,
+      color_hex: locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
+    };
+    // If single center actor stands right in front of an active embedded screen, shift right for clean sightline
+    if (hasSingleCenter && shot.screen_ui && miniSet.hasEmbeddedScreen && shot.set_id !== "giant_phone_ui") {
+      effectiveSpec.slot = "right";
+    }
+    const rig = createBlockyCharacter(effectiveSpec, idx);
     rig.root.position.z = shot.set_id === "giant_phone_ui" ? 0.95 : -0.15;
+    // Slight 3/4 theatrical yaw for single center actors (avoids flat straight-on mugshots)
+    if (effectiveSpec.slot === "center") {
+      rig.baseRotY = shotIdx % 2 === 0 ? 0.2 : -0.2;
+      rig.root.rotation.y = rig.baseRotY;
+    }
     state.scene.add(rig.root);
     state.activeActors.push(rig);
   });
 
-  // If shot includes a screen_ui on a set WITHOUT an embedded screen (and isn't just a drain overlay),
-  // place a sleek floating 3D phone prop displaying it so the in-world UI is always visible.
+  // If shot includes a screen_ui on a set WITHOUT an embedded screen, place a compact floating phone
   if (shot.screen_ui && !miniSet.hasEmbeddedScreen) {
-    const phone = createHeroPhoneMesh(state.screenSurface.texture, 0.46);
+    const phone = createHeroPhoneMesh(state.screenSurface.texture, 0.56);
     const hasCenterActor = actors.some((a) => a.slot === "center");
-    phone.position.set(hasCenterActor ? 1.35 : 0.0, 2.25, -0.75);
-    phone.rotation.y = hasCenterActor ? -0.22 : 0.0;
+    phone.position.set(hasCenterActor ? 1.15 : 0.0, 2.38, -0.78);
+    phone.rotation.y = hasCenterActor ? -0.2 : 0.0;
     state.scene.add(phone);
     state.floatingPhone = phone;
   }
 
-  // Spawn animated storytelling props
+  // Spawn collision-safe animated storytelling props
   const propIds = Array.isArray(shot.props) ? shot.props : [];
   for (const propId of propIds) {
     const inst = createPropInstance(propId);
@@ -151,13 +197,13 @@ async function initScene(storyboard, options = {}) {
   state.height = height;
   state.brand = options.brand || null;
   state.storyboard = storyboard;
+  state.roleContinuity = buildRoleContinuity(storyboard.shots || []);
   state.options = {
     showWatermark: options.showWatermark !== false,
     showDebugSetTag: Boolean(options.showDebugSetTag),
   };
   state.framesRendered = 0;
 
-  // Ensure vendored OFL fonts are fully loaded before drawing any 2D canvas textures
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
     await Promise.allSettled([
@@ -194,7 +240,7 @@ async function initScene(storyboard, options = {}) {
   state.renderer.setSize(width, height, false);
 
   if (!state.camera) {
-    state.camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 60);
+    state.camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 60);
   }
   state.camera.aspect = width / height;
   state.camera.updateProjectionMatrix();
@@ -204,10 +250,9 @@ async function initScene(storyboard, options = {}) {
   }
 
   if (!state.screenSurface) {
-    state.screenSurface = createScreenSurface(512, 896);
+    state.screenSurface = createScreenSurface(540, 800);
   }
 
-  // Build deterministic shot timeline (actual_duration_sec from TTS overrides planned duration_sec)
   state.timeline = [];
   let cursor = 0;
   for (const shot of storyboard.shots || []) {
@@ -259,36 +304,38 @@ function renderFrame(timeSeconds) {
   const isFrozen = shot.camera_move === "freeze_frame" && localT <= MAX_FREEZE_HOLD_SEC;
   const animT = isFrozen ? 0.22 : localT;
 
-  // Update dynamic in-world canvas screen texture
   updateScreenSurface(state.screenSurface, shot.screen_ui || null, animT, entry.duration);
 
-  // Update mini-set ambient motion
   if (state.activeSet) {
     state.activeSet.update(isFrozen ? 0.22 : t);
   }
 
-  // Update characters
   for (const actor of state.activeActors) {
     updateBlockyCharacter(actor, localT, t, isFrozen);
   }
 
-  // Update floating helper phone when present
   if (state.floatingPhone) {
-    state.floatingPhone.position.y = 2.25 + Math.sin(animT * 3.0) * 0.06;
+    state.floatingPhone.position.y = 2.38 + Math.sin(animT * 2.6) * 0.04;
   }
 
-  // Update animated storytelling props
   for (const prop of state.activeProps) {
     prop.update(animT);
   }
 
-  // Compute screen anchor for phone_close_up
-  let screenAnchor = state.activeSet ? state.activeSet.screenAnchor : null;
-  if (!screenAnchor && state.floatingPhone) {
-    screenAnchor = {
-      pos: state.floatingPhone.position.clone(),
-      closeDist: state.width < state.height ? 2.7 : 2.3,
-    };
+  const isPhoneHero = shot.set_id === "giant_phone_ui";
+  // ONLY aim phone_close_up directly at a screenAnchor when a real screen_ui is present!
+  let screenAnchor = null;
+  if (isPhoneHero) {
+    screenAnchor = state.activeSet ? state.activeSet.screenAnchor : null;
+  } else if (shot.screen_ui) {
+    if (state.activeSet && state.activeSet.screenAnchor) {
+      screenAnchor = state.activeSet.screenAnchor;
+    } else if (state.floatingPhone) {
+      screenAnchor = {
+        pos: state.floatingPhone.position.clone(),
+        closeDist: state.width < state.height ? 5.6 : 4.2,
+      };
+    }
   }
 
   updateCamera(state.camera, {
@@ -298,6 +345,8 @@ function renderFrame(timeSeconds) {
     aspect: state.width / state.height,
     screenAnchor,
     shotIndex: idx,
+    isPhoneHero,
+    hasActors: state.activeActors.length > 0,
   });
 
   state.renderer.render(state.scene, state.camera);
