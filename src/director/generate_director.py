@@ -290,7 +290,7 @@ def _normalize_candidate_payload(
                 continue
             s = {k: v for k, v in shot.items() if k in allowed_shot}
             s["shot_id"] = idx
-            if isinstance(s.get("duration_sec"), (int, float)):
+            if isinstance(s.get("duration_sec"), int | float):
                 s["duration_sec"] = max(1.2, min(3.0, round(float(s["duration_sec"]), 2)))
             else:
                 s["duration_sec"] = 2.2
@@ -311,11 +311,26 @@ def _normalize_candidate_payload(
                     ui["body"] = ui["body"].strip()[:280]
                 if isinstance(ui.get("highlight_red_text"), str):
                     ui["highlight_red_text"] = ui["highlight_red_text"].strip()[:120] or None
+                for amt_key in ("amount_start", "amount_end"):
+                    raw_amt = ui.get(amt_key)
+                    if isinstance(raw_amt, str):
+                        cleaned_num = re.sub(r"[^0-9.-]+", "", raw_amt)
+                        try:
+                            ui[amt_key] = float(cleaned_num) if cleaned_num else None
+                        except ValueError:
+                            ui[amt_key] = None
                 s["screen_ui"] = ui
             if isinstance(s.get("props"), list):
                 s["props"] = s["props"][:6]
             norm_shots.append(s)
         data["shots"] = norm_shots
+
+    if isinstance(data.get("loop_bridge_note"), str):
+        data["loop_bridge_note"] = data["loop_bridge_note"].strip()[:200] or None
+    if isinstance(data.get("hook_visual_match_check"), str):
+        data["hook_visual_match_check"] = data["hook_visual_match_check"].strip()[:300]
+    if isinstance(data.get("pinned_comment"), str):
+        data["pinned_comment"] = data["pinned_comment"].strip()[:280] or None
 
     return data
 
@@ -376,6 +391,9 @@ def _is_retryable_api_error(exc: Exception) -> bool:
     )
 
 
+_DEGRADED_DIRECTOR_MODELS: set[str] = set()
+
+
 def _call_gemini_director(
     prompt: str,
     *,
@@ -385,12 +403,15 @@ def _call_gemini_director(
     from google import genai
     from google.genai import types
 
-    models_to_try: list[str] = []
+    deduped: list[str] = []
     for m in (primary_model, *DIRECTOR_FAILOVER_MODELS):
-        if m and m not in models_to_try:
-            models_to_try.append(m)
+        if m and m not in deduped:
+            deduped.append(m)
+    models_to_try = [m for m in deduped if m not in _DEGRADED_DIRECTOR_MODELS] + [
+        m for m in deduped if m in _DEGRADED_DIRECTOR_MODELS
+    ]
 
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=75_000))
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
     last_err: Exception | None = None
 
     for model_name in models_to_try:
@@ -412,9 +433,11 @@ def _call_gemini_director(
                     f"{type(exc).__name__}: {str(exc)[:240]}",
                     file=sys.stderr,
                 )
-                if _is_retryable_api_error(exc) and attempt == 0 and "404" not in str(exc):
-                    time.sleep(3.0)
-                    continue
+                if _is_retryable_api_error(exc):
+                    _DEGRADED_DIRECTOR_MODELS.add(model_name)
+                    if attempt == 0 and "404" not in str(exc) and "504" not in str(exc):
+                        time.sleep(2.0)
+                        continue
                 break
 
     raise RuntimeError(
