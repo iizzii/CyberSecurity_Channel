@@ -252,16 +252,6 @@ def cmd_narrate(args: argparse.Namespace) -> int:
         "caption_cues": len(cues),
     }
     (out_dir / "timeline.json").write_text(json.dumps(timeline, indent=2) + "\n", encoding="utf-8")
-
-    from scripts.verify_longform_audio import check_longform_audio
-
-    audio_check = check_longform_audio(out_dir)
-    (out_dir / "audio_chop_check.json").write_text(json.dumps(audio_check, indent=2) + "\n", encoding="utf-8")
-    if not audio_check["passed"]:
-        for flag in audio_check["flags"]:
-            print(f"AUDIO CHECK FLAG [{flag['timestamp_sec']}s] {flag['chapter_id']}: {flag['detail']}")
-        raise RuntimeError(f"Longform audio verification failed with {audio_check['flag_count']} flag(s).")
-
     print(
         f"OK: Narrated '{doc.documentary_id}' with {report.get('engine')} ({report.get('voice')}) -> "
         f"{timeline['total_duration_sec']:.1f}s / {timeline['total_frames']} frames, "

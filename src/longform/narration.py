@@ -120,13 +120,6 @@ def gemini_spoken(text: str) -> str:
     return re.sub(r"\s+", " ", out).strip()
 
 
-def _ensure_terminal_punctuation(text: str) -> str:
-    s = text.strip()
-    if s and s[-1] not in ".?!":
-        s += "."
-    return s
-
-
 def chapter_spoken_shots(
     chapter: LongformChapter, engine: str, sanitizer: PronunciationSanitizer | None
 ) -> list[tuple[int, int, str, str]]:
@@ -139,9 +132,9 @@ def chapter_spoken_shots(
             if not display:
                 spoken = ""
             elif engine == "gemini":
-                spoken = _ensure_terminal_punctuation(gemini_spoken(display))
+                spoken = gemini_spoken(display)
             else:
-                spoken = _ensure_terminal_punctuation(sanitizer.sanitize(display) if sanitizer else display)
+                spoken = sanitizer.sanitize(display) if sanitizer else display
             rows.append((idx, b_idx, display, spoken))
             idx += 1
     return rows
@@ -161,7 +154,7 @@ def build_gemini_prompt(style_notes: str, chapter: LongformChapter, paragraphs: 
         f"Scene: {mood_hint}\n"
         f"{take_note}"
         "Rules: speak ONLY the transcript below, word for word, in English. Do not read these notes, "
-        "headings or labels aloud. Finish every sentence cleanly with a brief natural pause at each paragraph break.\n\n"
+        "headings or labels aloud. Take a natural breath at each paragraph break.\n\n"
         f"#### TRANSCRIPT\n{transcript}"
     )
 
@@ -225,7 +218,7 @@ def read_mono_wav(path: Path) -> tuple[np.ndarray, int]:
     return pcm, sr
 
 
-def trim_silence(mono: np.ndarray, threshold_db: float = -48.0, pad_sec: float = 0.16) -> np.ndarray:
+def trim_silence(mono: np.ndarray, threshold_db: float = -42.0, pad_sec: float = 0.04) -> np.ndarray:
     if mono.size == 0:
         return mono
     peak = float(np.max(np.abs(mono)))
@@ -246,7 +239,7 @@ def trim_silence(mono: np.ndarray, threshold_db: float = -48.0, pad_sec: float =
     return mono[a:b]
 
 
-def _fade_edges(clip: np.ndarray, fade_sec: float = 0.020) -> np.ndarray:
+def _fade_edges(clip: np.ndarray, fade_sec: float = 0.006) -> np.ndarray:
     out = clip.astype(np.float32).copy()
     f = min(int(fade_sec * SR), out.size // 2)
     if f > 0:
@@ -545,21 +538,17 @@ def rebuild_chapter(
         if shot_idx in ranges:
             n_pos = narrated.index(shot_idx)
             c0 = cuts[shot_idx]
-            s, e = speech[shot_idx]
-            next_s = speech[narrated[n_pos + 1]][0] if n_pos + 1 < len(narrated) else raw_sec
             c1 = cuts[narrated[n_pos + 1]] if n_pos + 1 < len(narrated) else end_cut
-            extra = shot.hold_sec
-            is_block_end = block_last_narrated.get(b_idx) == shot_idx
-            if is_block_end and b_idx < len(chapter.blocks) - 1 and n_pos + 1 < len(narrated):
-                natural_gap = max(0.0, next_s - e)
-                extra += max(0.0, chapter.blocks[b_idx].pause_after_sec - natural_gap)
-            # Preserve at least 160ms of trailing decay before any pause/cut so final consonants never clip.
-            if extra > 0 and n_pos + 1 < len(narrated):
-                c1 = min(max(c1, e + 0.16), max(c1, next_s - 0.02))
             clip = raw[int(round(c0 * SR)) : max(int(round(c1 * SR)), int(round(c0 * SR)) + 1)]
+            s, e = speech[shot_idx]
             sp_start = start + (s - c0)
             sp_end = start + (e - c0)
             cursor += clip.shape[0] / SR
+            extra = shot.hold_sec
+            is_block_end = block_last_narrated.get(b_idx) == shot_idx
+            if is_block_end and b_idx < len(chapter.blocks) - 1 and n_pos + 1 < len(narrated):
+                natural_gap = max(0.0, speech[narrated[n_pos + 1]][0] - e)
+                extra += max(0.0, chapter.blocks[b_idx].pause_after_sec - natural_gap)
             visual = (cursor - start) + extra
             if is_block_end and visual < MIN_SHOT_SEC:
                 extra += MIN_SHOT_SEC - visual
@@ -620,7 +609,7 @@ def narrate_chapter(
             )
             if not cached:
                 time.sleep(float(gemini_ctx.get("spacing_sec", 6.0)))
-            raw = trim_silence(upsample_to_48k(pcm, sr), pad_sec=0.16)
+            raw = trim_silence(upsample_to_48k(pcm, sr), pad_sec=0.08)
             voice_name = cfg.gemini_voice
             model_name: str | None = gemini_ctx["model"]
         else:
