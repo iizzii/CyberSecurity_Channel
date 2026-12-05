@@ -1,0 +1,466 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_04_woolworths_discloses_data_breach_affecting",
+  "source_url": "https://www.bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-04",
+  "verified_facts": [
+    "Woolworths Group disclosed a data breach affecting an internal customer database with up to 14 million Australian member and customer records.",
+    "Exposed customer information includes full names, dates of birth, street addresses, email addresses, phone numbers, and Everyday Rewards card numbers.",
+    "Financial details, bank numbers, credit cards, and account passwords were not affected, but Woolworths restricted access to its Everyday Rewards app to protect balances."
+  ],
+  "title": "14M Woolworths Accounts Leaked in Supermarket Hack!",
+  "description": "Australia's largest supermarket chain just disclosed a massive database leak exposing personal details for up to 14 million customers. How it worked:\n1. Attackers accessed an internal Woolworths customer database.\n2. Customer names, dates of birth, emails, phone numbers, and Everyday Rewards card numbers were exposed.\n3. Woolworths temporarily restricted app access and contained the offline system. How to stay safe: Never tap links in unexpected texts asking to verify your rewards card or login info. Sources: BleepingComputer",
+  "pinned_comment": "Should supermarkets face heavy fines when customer data leaks? Yes or No",
+  "tags": [
+    "woolworths data breach",
+    "everyday rewards scam",
+    "australia cyber attack",
+    "woolworths hack",
+    "retail data leak",
+    "phishing text scam",
+    "identity theft alert",
+    "data breach 2026",
+    "supermarket hack",
+    "cybersecurity alert",
+    "scam alert",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "woolworths_breach",
+    "everyday_rewards",
+    "australia_cybersecurity",
+    "data_leak"
+  ],
+  "threat_level": 7,
+  "hook_visual_match_check": "Shot 1 opens on a grocery delivery doorstep with an alert visual directly showing a huge data breach notification for Woolworths customer accounts.",
+  "loop_bridge_note": "Shot 17 ends mid-sentence with 'so protect your account because' which seamlessly bridges back into Shot 1's opening line 'Fourteen million Woolworths customer profiles just leaked'.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Fourteen million Woolworths customer profiles just leaked",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "front_door_delivery",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "14M DATA BREACH"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "in a massive database hack across Australia,",
+      "duration_sec": 1.8,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Woolworths Security Notice",
+        "body": "Customer Database Incident",
+        "highlight_red_text": "14,000,000 EXPOSED",
+        "badge_text": "RETAIL LEAK",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "where millions tap their Everyday Rewards app daily",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "without knowing an internal store customer database",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable",
+        "data_packets"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "was breached by unauthorized outside intruders!",
+      "duration_sec": 1.9,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Database Breach",
+        "body": "14 Million Customer Records",
+        "highlight_red_text": "UNAUTHORIZED ACCESS",
+        "badge_text": "EXPOSED DATA",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "SYSTEM BREACH"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "The stolen data includes full customer names,",
+      "duration_sec": 1.9,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "home addresses and verified dates of birth,",
+      "duration_sec": 1.8,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Leaked Personal Profile",
+        "body": "Name, DOB, Address, Email",
+        "highlight_red_text": "EXPOSED PROFILES",
+        "badge_text": "LEAKED INFO",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "plus phone numbers and rewards card numbers",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "that scammers love using for targeted phishing schemes!",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "PHISHING RISK"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Woolworths confirms payment cards and passwords stay safe,",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "PAYMENTS SAFE"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "and financial data was not accessed during the leak,",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Financial Audit Status",
+        "body": "Credit Cards & Passwords Safe",
+        "highlight_red_text": "CARDS NOT AFFECTED",
+        "badge_text": "SECURE DATA",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "but official apps were restricted to contain the incident.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "APP RESTRICTED"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Look out for fake text message scams right now!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": {
+        "type": "sms",
+        "header": "Everyday Rewards Alert",
+        "body": "Card restricted. Tap link to restore.",
+        "highlight_red_text": "FAKE TEXT LINK",
+        "badge_text": "PHISHING TEXT",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "FAKE TEXT SCAM"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Scammers use leaked names to text fake login links",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "trying to steal your actual account password.",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Fake Login Portal",
+        "body": "everydayrewards-verify-auth.com",
+        "highlight_red_text": "FAKE DOMAIN",
+        "badge_text": "SPOOF SITE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "defense_resolve",
+      "hud_label": "SPOOFED SITE"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "Woolworths will never text you to click login links,",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY ALERT"
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "so protect your account because",
+      "duration_sec": 1.6,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}
