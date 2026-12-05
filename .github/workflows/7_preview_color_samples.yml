@@ -1,0 +1,215 @@
+name: 7 - Preview 10s Before vs After Color Samples (TrapBlock)
+
+on:
+  workflow_dispatch:
+    inputs:
+      before_ref:
+        description: "Git ref/SHA for BEFORE baseline"
+        required: false
+        default: "42114cb"
+        type: string
+      after_ref:
+        description: "Git ref/SHA for AFTER Tactical Dark grade"
+        required: false
+        default: "main"
+        type: string
+
+concurrency:
+  group: preview-color-samples
+  cancel-in-progress: true
+
+jobs:
+  render-and-send:
+    name: Render 10s Before & After Samples -> Telegram
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.after_ref || 'main' }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Install Node renderer dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Install Playwright Chromium & FFmpeg
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Build 10s (240-frame @ 24fps) test storyboard
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          sb = {
+              "storyboard_schema": "longform-2",
+              "episode_id": "color_grade_test_10s",
+              "title": "Color Grade Test 10s",
+              "longform": True,
+              "fps": 24,
+              "total_frames": 240,
+              "chapter_label": "COLOR GRADE TEST · 10S",
+              "shots": [
+                  {
+                      "shot_id": 1,
+                      "kind": "shot",
+                      "start_frame": 0,
+                      "frame_count": 60,
+                      "actual_duration_sec": 2.5,
+                      "duration_sec": 2.5,
+                      "set_id": "giant_phone_ui",
+                      "camera_move": "slow_push",
+                      "actors": [],
+                      "props": [],
+                      "graphic": None,
+                      "narration_text": "00:00 — Phone UI & background grid cohesion.",
+                      "screen_ui": {
+                          "type": "sms_alert",
+                          "sender": "SECURITY ALERT",
+                          "headline": "Unusual login attempt",
+                          "body": "Approve sign-in from unknown device?",
+                          "accent": "danger",
+                      },
+                  },
+                  {
+                      "shot_id": 2,
+                      "kind": "shot",
+                      "start_frame": 60,
+                      "frame_count": 60,
+                      "actual_duration_sec": 2.5,
+                      "duration_sec": 2.5,
+                      "set_id": "split_screen_call",
+                      "camera_move": "static",
+                      "screen_ui": None,
+                      "props": [],
+                      "graphic": None,
+                      "narration_text": "04:55 — Split-screen call tone balance.",
+                      "actors": [
+                          {"role": "victim", "slot": "left", "anim": "answering_call"},
+                          {"role": "scammer", "slot": "right", "anim": "scheming"},
+                      ],
+                  },
+                  {
+                      "shot_id": 3,
+                      "kind": "shot",
+                      "start_frame": 120,
+                      "frame_count": 60,
+                      "actual_duration_sec": 2.5,
+                      "duration_sec": 2.5,
+                      "set_id": None,
+                      "camera_move": "static",
+                      "actors": [],
+                      "screen_ui": None,
+                      "props": [],
+                      "narration_text": "09:55 — 2D Tactical Dark stat slide.",
+                      "graphic": {
+                          "type": "stat",
+                          "kicker": "FBI INTERNET CRIME REPORT · 2025",
+                          "title": "Reported cybercrime losses in 2025",
+                          "body": "From 1,008,597 complaints, the first year over one million.",
+                          "count_to": 20.9,
+                          "prefix": "$",
+                          "suffix": "B",
+                          "decimals": 1,
+                          "source": "FBI IC3 2025",
+                          "accent": "danger",
+                      },
+                  },
+                  {
+                      "shot_id": 4,
+                      "kind": "shot",
+                      "start_frame": 180,
+                      "frame_count": 60,
+                      "actual_duration_sec": 2.5,
+                      "duration_sec": 2.5,
+                      "set_id": "office_hr_desk",
+                      "camera_move": "slow_push",
+                      "screen_ui": None,
+                      "props": [],
+                      "graphic": None,
+                      "narration_text": "10:00 — Cut from 2D slide to 3D office scene.",
+                      "actors": [{"role": "victim", "slot": "center", "anim": "typing"}],
+                  },
+              ],
+          }
+          Path("out/sample_10s.json").write_text(json.dumps(sb, indent=2) + "\n", encoding="utf-8")
+          PY
+      - name: Render AFTER (10s Tactical Dark)
+        working-directory: renderer
+        run: |
+          node three_stage/render_video.mjs \
+            --input ../out/sample_10s.json \
+            --output ../out/sample_after_10s.mp4 \
+            --mode longform \
+            --width 1280 \
+            --height 720 \
+            --fps 24 \
+            --no-audio \
+            --brand ../config/brand.json
+      - name: Render BEFORE (10s Legacy baseline)
+        env:
+          BEFORE_REF: ${{ inputs.before_ref || '8cc3a1a' }}
+        run: |
+          git checkout "$BEFORE_REF" -- renderer/three_stage config/brand.json
+          cd renderer
+          node three_stage/render_video.mjs \
+            --input ../out/sample_10s.json \
+            --output ../out/sample_before_10s.mp4 \
+            --mode longform \
+            --width 1280 \
+            --height 720 \
+            --fps 24 \
+            --no-audio \
+            --brand ../config/brand.json
+      - name: Upload 10s sample videos artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: color-samples-10s
+          path: |
+            out/sample_before_10s.mp4
+            out/sample_after_10s.mp4
+          retention-days: 7
+      - name: Send BEFORE & AFTER 10s videos to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m src.publish.telegram_bot \
+            --video out/sample_before_10s.mp4 \
+            --caption "1/2 BEFORE (${{ inputs.before_ref || '8cc3a1a' }}): 10s sample (Phone UI -> Split-Screen -> 2D Stat -> Bright Office)" \
+            --width 1280 --height 720 --duration 10 \
+            --skip-if-unconfigured
+          python -m src.publish.telegram_bot \
+            --video out/sample_after_10s.mp4 \
+            --caption "2/2 AFTER (Tactical Dark): 10s sample (Desaturated 3D + Muted Split/Office + 2D Cohesion)" \
+            --width 1280 --height 720 --duration 10 \
+            --skip-if-unconfigured

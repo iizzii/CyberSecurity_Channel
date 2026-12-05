@@ -112,7 +112,7 @@ def trim_edge_silence(
     *,
     lead_pad_sec: float = DEFAULT_LEAD_PAD_SEC,
     trail_pad_sec: float = DEFAULT_TRAIL_PAD_SEC,
-    threshold_db: float = -38.0,
+    threshold_db: float = -46.0,
 ) -> tuple[np.ndarray, float, float]:
     """Trim leading and trailing silence to <= 0.08s with smooth edge micro-fades."""
     if samples.size == 0:
@@ -134,14 +134,14 @@ def trim_edge_silence(
     if not active_indices:
         return samples, 0.0, 0.0
 
-    lead_pad = int(round(min(lead_pad_sec, 0.075) * sr))
-    trail_pad = int(round(min(trail_pad_sec, 0.075) * sr))
+    lead_pad = int(round(min(lead_pad_sec, 0.16) * sr))
+    trail_pad = int(round(min(trail_pad_sec, 0.16) * sr))
     start_idx = max(0, active_indices[0] * hop - lead_pad)
     end_idx = min(samples.size, (active_indices[-1] + 1) * hop + trail_pad)
     trimmed = samples[start_idx:end_idx].copy()
 
-    # Apply 4 ms micro-fade to eliminate clicks
-    fade_n = min(int(sr * 0.004), trimmed.size // 4)
+    # Apply 15 ms micro-fade to eliminate clicks and abrupt chops
+    fade_n = min(int(sr * 0.015), trimmed.size // 4)
     if fade_n > 0:
         ramp = (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, fade_n))).astype(np.float32)
         trimmed[:fade_n] *= ramp

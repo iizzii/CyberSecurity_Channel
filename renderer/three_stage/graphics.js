@@ -39,13 +39,13 @@ export const DESIGN_HEIGHT = 1080;
 export const MIN_FONT_PX = Object.freeze({ title: 40, body: 26, label: 20 });
 
 const DEFAULT_COLORS = Object.freeze({
-  background_dark: "#0B0F1A",
-  surface_panel: "#141B2D",
-  primary_accent: "#FFE600",
-  secondary_accent: "#00E5FF",
-  danger_red: "#FF2E4C",
-  warning_amber: "#FF9F1C",
-  safe_green: "#00E676",
+  background_dark: "#0B101B",
+  surface_panel: "#131B2E",
+  primary_accent: "#F59E0B",
+  secondary_accent: "#38BDF8",
+  danger_red: "#E04F5F",
+  warning_amber: "#F59E0B",
+  safe_green: "#10B981",
   text_primary: "#FFFFFF",
   text_muted: "#A9B4CC",
 });
@@ -863,7 +863,7 @@ function drawBackdrop(ctx, view, env, opts = {}) {
   const t = env.bgT;
   const accent = opts.accent || pal.secondary;
   const accent2 = opts.accent2 || pal.secondary;
-  const glow = opts.glow ?? 0.2;
+  const glow = opts.glow ?? 0.11;
   const { x0, y0, w, h } = view;
   const x1 = x0 + w;
   const y1 = y0 + h;
@@ -901,18 +901,18 @@ function drawBackdrop(ctx, view, env, opts = {}) {
     ctx.moveTo(x0, gy);
     ctx.lineTo(x1, gy);
   }
-  ctx.strokeStyle = rgba(pal.secondary, 0.065);
+  ctx.strokeStyle = rgba(pal.secondary, 0.032);
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // 4) Perspective floor grid rushing toward the camera.
+  // 4) Perspective floor grid rushing toward the camera (subdued case-file depth).
   const horizon = 700;
   if (y1 > horizon) {
     const floorBottom = Math.max(y1, DESIGN_HEIGHT);
     const floorH = floorBottom - horizon;
     const fg = ctx.createLinearGradient(0, horizon, 0, floorBottom);
     fg.addColorStop(0, rgba(pal.secondary, 0));
-    fg.addColorStop(1, rgba(pal.secondary, 0.2));
+    fg.addColorStop(1, rgba(pal.secondary, 0.06));
     ctx.beginPath();
     for (let i = -14; i <= 14; i++) {
       ctx.moveTo(960 + i * 36, horizon);
@@ -3008,7 +3008,7 @@ function drawThreatMeterBig(ctx, L, t, pal) {
     drawRoundedRect(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
     ctx.fill();
     ctx.font = L.label.font;
-    ctx.fillStyle = "#0B0F1A";
+    ctx.fillStyle = "#0B101B";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(L.label.lines.join(" "), 0, 1);

@@ -72,7 +72,7 @@ function makeStandardLighting(opts) {
     keyColor = 0xffffff,
     keyIntensity = 2.0,
     keyPos = [3.5, 6.5, 5.0],
-    rimColor = 0x00e5ff,
+    rimColor = 0x38bdf8,
     rimIntensity = 1.6,
     rimPos = [-3.5, 3.6, -1.6],
     extraLights = [],
@@ -185,7 +185,7 @@ function buildHackerDen(screenTexture) {
   const group = new THREE.Group();
   const disposables = [];
   disposables.push(addBaseFloor(group, "#141923", "#0e121a", "#261224"));
-  addBackdropWalls(group, 0x111620, 0x0b0e15, 0xff2e4c);
+  addBackdropWalls(group, 0x111620, 0x0b0e15, 0xe04f5f);
 
   // Brick accent blocks on dark wall
   const rng = createRng(102);
@@ -220,8 +220,8 @@ function buildHackerDen(screenTexture) {
 
   const wingMeshes = [];
   for (const [wx, rot, col] of [
-    [-1.65, 0.38, 0x00e676],
-    [1.65, -0.38, 0xff2e4c],
+    [-1.65, 0.38, 0x10b981],
+    [1.65, -0.38, 0xe04f5f],
   ]) {
     const wf = makeOutlinedBox(1.35, 0.95, 0.12, 0x090d16);
     wf.position.set(wx, 1.82, -1.75);
@@ -235,14 +235,14 @@ function buildHackerDen(screenTexture) {
 
   // Vertical crimson LED strip bars flanking desk
   for (const sx of [-2.85, 2.85]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.6, 0.1), makeGlowMaterial(0xff2e4c));
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.6, 0.1), makeGlowMaterial(0xe04f5f));
     bar.position.set(sx, 2.4, -2.95);
     group.add(bar);
   }
 
-  const greenGlow = new THREE.PointLight(0x00e676, 1.5, 9, 0.8);
+  const greenGlow = new THREE.PointLight(0x10b981, 1.5, 9, 0.8);
   greenGlow.position.set(-1.5, 2.2, -0.6);
-  const redGlow = new THREE.PointLight(0xff2e4c, 1.8, 10, 0.7);
+  const redGlow = new THREE.PointLight(0xe04f5f, 1.8, 10, 0.7);
   redGlow.position.set(1.6, 2.8, -0.8);
 
   return {
@@ -255,7 +255,7 @@ function buildHackerDen(screenTexture) {
       hemiIntensity: 0.95,
       keyColor: 0xe2e8f0,
       keyIntensity: 1.55,
-      rimColor: 0xff2e4c,
+      rimColor: 0xe04f5f,
       rimIntensity: 2.0,
       extraLights: [greenGlow, redGlow],
     }),
@@ -275,17 +275,17 @@ function buildHackerDen(screenTexture) {
 function buildGiantPhoneUI(screenTexture) {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#1b1440", "#130e2f", "#00e5ff"));
+  disposables.push(addBaseFloor(group, "#0b101b", "#131b2e", "#1e3a5f"));
 
-  // Subtle glowing rings recessed behind hero smartphone (no floating cube clutter)
+  // Subtle slate/cyan rings recessed behind hero smartphone (no neon arcade glow)
   const ringA = new THREE.Mesh(
-    new THREE.TorusGeometry(2.35, 0.045, 8, 36),
-    makeGlowMaterial(0x00e5ff, 0.55)
+    new THREE.TorusGeometry(2.35, 0.04, 8, 36),
+    makeGlowMaterial(0x38bdf8, 0.22)
   );
   ringA.position.set(0, 2.38, -1.85);
   const ringB = new THREE.Mesh(
-    new THREE.TorusGeometry(2.95, 0.038, 8, 36),
-    makeGlowMaterial(0x6366f1, 0.45)
+    new THREE.TorusGeometry(2.95, 0.035, 8, 36),
+    makeGlowMaterial(0x334155, 0.18)
   );
   ringB.position.set(0, 2.38, -2.25);
   group.add(ringA, ringB);
@@ -297,16 +297,16 @@ function buildGiantPhoneUI(screenTexture) {
 
   return {
     group,
-    background: 0x0e0a24,
-    fog: new THREE.Fog(0x0e0a24, 11, 24),
+    background: 0x0b101b,
+    fog: new THREE.Fog(0x0b101b, 11, 24),
     lights: makeStandardLighting({
-      sky: 0x818cf8,
-      ground: 0x1e1b4b,
-      hemiIntensity: 1.3,
-      keyColor: 0xffffff,
-      keyIntensity: 2.1,
-      rimColor: 0x00e5ff,
-      rimIntensity: 2.0,
+      sky: 0x64748b,
+      ground: 0x131b2e,
+      hemiIntensity: 1.05,
+      keyColor: 0xe2e8f0,
+      keyIntensity: 1.55,
+      rimColor: 0x38bdf8,
+      rimIntensity: 1.15,
     }),
     screenAnchor: { pos: new THREE.Vector3(0, 2.38, -0.15), closeDist: 7.45 },
     hasEmbeddedScreen: true,
@@ -381,7 +381,7 @@ function buildBankVault() {
   for (let i = 0; i < 3; i++) {
     const laser = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 0.04, 0.04),
-      makeGlowMaterial(0xff2e4c, 0.85)
+      makeGlowMaterial(0xe04f5f, 0.85)
     );
     laser.position.set(0, 1.1 + i * 1.15, -1.05);
     laser.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.12;
@@ -392,11 +392,11 @@ function buildBankVault() {
   // Rotating alarm beacon
   const beacon = new THREE.Mesh(
     new THREE.CylinderGeometry(0.22, 0.26, 0.34, 10),
-    makeGlowMaterial(0xff2e4c)
+    makeGlowMaterial(0xe04f5f)
   );
   beacon.position.set(0, 4.65, -2.5);
   group.add(beacon);
-  const alarmLight = new THREE.PointLight(0xff2e4c, 2.0, 12, 0.7);
+  const alarmLight = new THREE.PointLight(0xe04f5f, 2.0, 12, 0.7);
   alarmLight.position.set(0, 4.3, -2.0);
 
   return {
@@ -409,7 +409,7 @@ function buildBankVault() {
       hemiIntensity: 1.25,
       keyColor: 0xf8fafc,
       keyIntensity: 2.0,
-      rimColor: 0x00e676,
+      rimColor: 0x10b981,
       rimIntensity: 1.4,
       extraLights: [alarmLight],
     }),
@@ -434,8 +434,8 @@ function buildBankVault() {
 function buildServerRackRoom() {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#0f172a", "#172554", "#00e5ff"));
-  addBackdropWalls(group, 0x0b1120, 0x090d16, 0x00e5ff);
+  disposables.push(addBaseFloor(group, "#0f172a", "#172554", "#38BDF8"));
+  addBackdropWalls(group, 0x0b1120, 0x090d16, 0x38bdf8);
 
   const leds = [];
   const rackXs = [-2.55, -1.25, 1.25, 2.55];
@@ -454,7 +454,7 @@ function buildServerRackRoom() {
         const isRed = (row + col) % 4 === 0;
         const led = new THREE.Mesh(
           new THREE.BoxGeometry(0.11, 0.08, 0.06),
-          makeGlowMaterial(isRed ? 0xff2e4c : col === 0 ? 0x00e5ff : 0x00e676, 1.0)
+          makeGlowMaterial(isRed ? 0xe04f5f : col === 0 ? 0x38bdf8 : 0x10b981, 1.0)
         );
         led.position.set(rx - 0.25 + col * 0.25, 0.55 + row * 0.46, -1.68);
         group.add(led);
@@ -465,9 +465,9 @@ function buildServerRackRoom() {
 
   // Glowing floor cables converging down center aisle
   for (const [cx, col] of [
-    [-0.35, 0x00e5ff],
-    [0, 0xff2e4c],
-    [0.35, 0x00e5ff],
+    [-0.35, 0x38bdf8],
+    [0, 0xe04f5f],
+    [0.35, 0x38bdf8],
   ]) {
     const cable = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.05, 7.5),
@@ -477,7 +477,7 @@ function buildServerRackRoom() {
     group.add(cable);
   }
 
-  const strobe = new THREE.PointLight(0xff2e4c, 1.5, 14, 0.7);
+  const strobe = new THREE.PointLight(0xe04f5f, 1.5, 14, 0.7);
   strobe.position.set(0, 4.5, -1.0);
 
   return {
@@ -490,7 +490,7 @@ function buildServerRackRoom() {
       hemiIntensity: 1.15,
       keyColor: 0xbae6fd,
       keyIntensity: 1.8,
-      rimColor: 0x00e5ff,
+      rimColor: 0x38bdf8,
       rimIntensity: 2.0,
       extraLights: [strobe],
     }),
@@ -618,7 +618,7 @@ function buildAtmStreet(screenTexture) {
   kiosk.position.set(0, 1.92, -2.2);
   const topSign = makeOutlinedBox(2.18, 0.56, 1.32, 0x0f172a);
   topSign.position.set(0, 3.92, -2.2);
-  const atmBar = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.24, 0.08), makeGlowMaterial(0x00e5ff));
+  const atmBar = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.24, 0.08), makeGlowMaterial(0x38bdf8));
   atmBar.position.set(0, 3.92, -1.52);
   group.add(kiosk, topSign, atmBar);
 
@@ -631,12 +631,12 @@ function buildAtmStreet(screenTexture) {
   group.add(atmScreen);
 
   // Glowing RED card skimmer slot on right of ATM
-  const skimmer = makeOutlinedBox(0.46, 0.32, 0.26, 0xff2e4c, {
-    emissive: 0xff2e4c,
+  const skimmer = makeOutlinedBox(0.46, 0.32, 0.26, 0xe04f5f, {
+    emissive: 0xe04f5f,
     emissiveIntensity: 0.6,
   });
   skimmer.position.set(0.62, 2.15, -1.48);
-  const slotGlow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.08), makeGlowMaterial(0xffe600));
+  const slotGlow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.08), makeGlowMaterial(0xf59e0b));
   slotGlow.position.set(0.62, 2.15, -1.32);
   group.add(skimmer, slotGlow);
 
@@ -659,7 +659,7 @@ function buildAtmStreet(screenTexture) {
       hemiIntensity: 1.15,
       keyColor: 0xfde68a,
       keyIntensity: 1.7,
-      rimColor: 0xff2e4c,
+      rimColor: 0xe04f5f,
       rimIntensity: 1.8,
       extraLights: [lamp],
     }),
@@ -679,15 +679,15 @@ function buildAtmStreet(screenTexture) {
 function buildCryptoTunnel() {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#1e0b36", "#140724", "#c084fc"));
+  disposables.push(addBaseFloor(group, "#0b101b", "#131b2e", "#1e293b"));
 
-  // Octagonal neon vortex tunnel rings racing toward the viewer
+  // Muted slate/cyan octagonal tunnel rings (Tactical Dark, no neon purple)
   const rings = [];
   for (let i = 0; i < 10; i++) {
-    const col = i % 2 === 0 ? 0xa855f7 : 0x00e5ff;
+    const col = i % 2 === 0 ? 0x334155 : 0x38bdf8;
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(3.6, 0.09, 6, 8),
-      makeGlowMaterial(col, 0.9)
+      new THREE.TorusGeometry(3.6, 0.075, 6, 8),
+      makeGlowMaterial(col, i % 2 === 0 ? 0.55 : 0.35)
     );
     ring.position.set(0, 2.1, 3.0 - i * 1.45);
     ring.rotation.z = i * 0.2;
@@ -695,20 +695,20 @@ function buildCryptoTunnel() {
     rings.push({ mesh: ring, idx: i });
   }
 
-  // Crimson drain vortex core at far end
+  // Muted crimson drain core at far end
   const vortex = new THREE.Mesh(
     new THREE.CircleGeometry(1.5, 16),
-    makeGlowMaterial(0xff2e4c, 0.85)
+    makeGlowMaterial(0xe04f5f, 0.65)
   );
   vortex.position.set(0, 2.1, -9.8);
   group.add(vortex);
 
-  // Floating gold coin cubes spiraling into vortex
+  // Floating amber coin cylinders spiraling into vortex
   const coins = [];
   for (let i = 0; i < 12; i++) {
     const coin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.28, 0.28, 0.1, 10),
-      makeToonMaterial(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 0.45 })
+      makeToonMaterial(0xd97706, { emissive: 0x92400e, emissiveIntensity: 0.25 })
     );
     coin.rotation.x = Math.PI / 2;
     group.add(coin);
@@ -717,16 +717,16 @@ function buildCryptoTunnel() {
 
   return {
     group,
-    background: 0x0e0520,
-    fog: new THREE.Fog(0x0e0520, 9, 20),
+    background: 0x0b101b,
+    fog: new THREE.Fog(0x0b101b, 9, 20),
     lights: makeStandardLighting({
-      sky: 0xc084fc,
-      ground: 0x083344,
-      hemiIntensity: 1.35,
-      keyColor: 0xe0f2fe,
-      keyIntensity: 1.9,
-      rimColor: 0xa855f7,
-      rimIntensity: 2.2,
+      sky: 0x64748b,
+      ground: 0x131b2e,
+      hemiIntensity: 1.05,
+      keyColor: 0xcbd5e1,
+      keyIntensity: 1.45,
+      rimColor: 0x38bdf8,
+      rimIntensity: 1.25,
     }),
     screenAnchor: null,
     hasEmbeddedScreen: false,
@@ -816,24 +816,24 @@ function buildCourtroomJail() {
   };
 }
 
-// 10. office_hr_desk
+// 10. office_hr_desk (Tactical Dark night-office mood matching living_room_night)
 function buildOfficeHrDesk(screenTexture) {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#cbd5e1", "#94a3b8", "#64748b"));
-  addBackdropWalls(group, 0xe2e8f0, 0xcbd5e1, 0x0284c7);
+  disposables.push(addBaseFloor(group, "#131b2e", "#0b101b", "#1e293b"));
+  addBackdropWalls(group, 0x162033, 0x0f172a, 0x1e3a5f);
 
-  // Cubicle frosted divider panel
-  const divider = makeOutlinedBox(4.8, 2.35, 0.14, 0x38bdf8);
+  // Cubicle frosted slate divider panel
+  const divider = makeOutlinedBox(4.8, 2.35, 0.14, 0x1e3a5f);
   divider.position.set(0, 1.18, -2.55);
   group.add(divider);
 
-  // Light wood corporate desk
-  const deskTop = makeOutlinedBox(4.0, 0.16, 1.25, 0xfbbf24);
+  // Muted dark-slate corporate desk (replaces bright yellow bench)
+  const deskTop = makeOutlinedBox(4.0, 0.16, 1.25, 0x475569);
   deskTop.position.set(0, 1.05, -1.75);
   group.add(deskTop);
   for (const lx of [-1.8, 1.8]) {
-    const leg = makeOutlinedBox(0.16, 1.05, 1.0, 0x475569);
+    const leg = makeOutlinedBox(0.16, 1.05, 1.0, 0x1e293b);
     leg.position.set(lx, 0.52, -1.75);
     group.add(leg);
   }
@@ -841,7 +841,7 @@ function buildOfficeHrDesk(screenTexture) {
   // Portrait vertical corporate monitor accepting screen_ui
   const stand = makeOutlinedBox(0.2, 0.5, 0.2, 0x334155);
   stand.position.set(0, 1.36, -2.0);
-  const mon = makeOutlinedBox(1.36, 2.15, 0.12, 0x1e293b);
+  const mon = makeOutlinedBox(1.36, 2.15, 0.12, 0x0f172a);
   mon.position.set(0, 2.48, -2.0);
   const monScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(1.16, 1.98),
@@ -850,26 +850,26 @@ function buildOfficeHrDesk(screenTexture) {
   monScreen.position.set(0, 2.48, -1.92);
   group.add(stand, mon, monScreen);
 
-  // Blocky potted plant
-  const pot = makeOutlinedBox(0.44, 0.42, 0.44, 0xea580c);
+  // Blocky potted plant (muted terracotta + deep emerald)
+  const pot = makeOutlinedBox(0.44, 0.42, 0.44, 0x9a3412);
   pot.position.set(1.55, 1.34, -1.6);
-  const leaf = makeOutlinedBox(0.62, 0.62, 0.62, 0x16a34a);
+  const leaf = makeOutlinedBox(0.62, 0.62, 0.62, 0x15803d);
   leaf.position.set(1.55, 1.85, -1.6);
   leaf.rotation.y = 0.45;
   group.add(pot, leaf);
 
   return {
     group,
-    background: 0xdbeafe,
-    fog: new THREE.Fog(0xdbeafe, 13, 26),
+    background: 0x0b101b,
+    fog: new THREE.Fog(0x0b101b, 11, 23),
     lights: makeStandardLighting({
-      sky: 0xffffff,
-      ground: 0x94a3b8,
-      hemiIntensity: 1.5,
-      keyColor: 0xffffff,
-      keyIntensity: 2.1,
+      sky: 0x64748b,
+      ground: 0x0b101b,
+      hemiIntensity: 1.0,
+      keyColor: 0x93c5fd,
+      keyIntensity: 1.35,
       rimColor: 0x38bdf8,
-      rimIntensity: 0.9,
+      rimIntensity: 0.95,
     }),
     screenAnchor: { pos: new THREE.Vector3(0, 2.48, -1.92), closeDist: 4.2 },
     hasEmbeddedScreen: true,
@@ -972,28 +972,28 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
   const group = new THREE.Group();
   const disposables = [];
 
-  // Dual-colored floor: warm blue/amber left vs dark crimson right
-  const leftFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 12), makeToonMaterial(0x1e3a8a));
+  // Dual-colored floor: muted dark navy left vs desaturated dark crimson right
+  const leftFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 12), makeToonMaterial(0x0f172a));
   leftFloor.rotation.x = -Math.PI / 2;
   leftFloor.position.set(-3.25, 0, 0);
   leftFloor.receiveShadow = true;
-  const rightFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 12), makeToonMaterial(0x450a0a));
+  const rightFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 12), makeToonMaterial(0x240f16));
   rightFloor.rotation.x = -Math.PI / 2;
   rightFloor.position.set(3.25, 0, 0);
   rightFloor.receiveShadow = true;
   group.add(leftFloor, rightFloor);
 
-  // Dual backdrop walls
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 9, 0.3), makeToonMaterial(0x1d4ed8));
+  // Dual backdrop walls (muted navy vs desaturated crimson)
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 9, 0.3), makeToonMaterial(0x131b2e));
   leftWall.position.set(-3.25, 4.3, -3.1);
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 9, 0.3), makeToonMaterial(0x7f1d1d));
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 9, 0.3), makeToonMaterial(0x3f1821));
   rightWall.position.set(3.25, 4.3, -3.1);
   group.add(leftWall, rightWall);
 
-  // Glowing electric divider beam down x = 0 (recessed behind actors)
+  // Subtle warm-amber divider beam down x = 0 (recessed behind actors)
   const divider = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 8.5, 0.2),
-    makeGlowMaterial(0xffe600, 1.0)
+    new THREE.BoxGeometry(0.08, 8.5, 0.16),
+    makeGlowMaterial(0xd97706, 0.7)
   );
   divider.position.set(0, 4.0, -0.85);
   group.add(divider);
@@ -1004,7 +1004,7 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
     for (let i = 0; i < 9; i++) {
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.11, 0.34, 0.11),
-        makeGlowMaterial(i < 4 ? 0x00e5ff : 0xff2e4c)
+        makeGlowMaterial(i < 4 ? 0x38bdf8 : 0xe04f5f, 0.85)
       );
       bar.position.set(-1.04 + i * 0.26, 3.35, -0.75);
       group.add(bar);
@@ -1012,23 +1012,23 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
     }
   }
 
-  const warmLight = new THREE.PointLight(0x38bdf8, 2.2, 12, 0.7);
+  const warmLight = new THREE.PointLight(0x38bdf8, 1.4, 12, 0.7);
   warmLight.position.set(-2.2, 3.2, 1.5);
-  const redLight = new THREE.PointLight(0xff2e4c, 2.4, 12, 0.7);
+  const redLight = new THREE.PointLight(0xe04f5f, 1.5, 12, 0.7);
   redLight.position.set(2.2, 3.2, 1.5);
 
   return {
     group,
-    background: 0x0f172a,
-    fog: new THREE.Fog(0x0f172a, 12, 24),
+    background: 0x0b101b,
+    fog: new THREE.Fog(0x0b101b, 12, 24),
     lights: makeStandardLighting({
-      sky: 0xe2e8f0,
-      ground: 0x1e293b,
-      hemiIntensity: 1.15,
-      keyColor: 0xffffff,
-      keyIntensity: 1.8,
-      rimColor: 0xffe600,
-      rimIntensity: 1.0,
+      sky: 0x94a3b8,
+      ground: 0x131b2e,
+      hemiIntensity: 1.0,
+      keyColor: 0xe2e8f0,
+      keyIntensity: 1.45,
+      rimColor: 0xd97706,
+      rimIntensity: 0.75,
       extraLights: [warmLight, redLight],
     }),
     screenAnchor: null,

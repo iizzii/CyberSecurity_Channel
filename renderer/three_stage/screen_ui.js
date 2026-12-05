@@ -109,7 +109,7 @@ function drawHighlightedText(
   highlightText,
   pulse,
   pillColor = "rgba(255, 36, 70, ",
-  strokeColor = "#FFE600"
+  strokeColor = "#F59E0B"
 ) {
   const lines = wrapText(ctx, text, maxWidth);
   const needle = highlightText ? String(highlightText).trim() : "";
@@ -166,7 +166,7 @@ function drawStatusBar(ctx, w, dark = true, safe = false) {
   ctx.lineWidth = 2.5;
   drawRoundedRect(ctx, bx, 18, 46, 20, 4);
   ctx.stroke();
-  ctx.fillStyle = safe ? "#00E676" : "#FF2E4C";
+  ctx.fillStyle = safe ? "#10B981" : "#E04F5F";
   ctx.fillRect(bx + 4, 22, safe ? 36 : 16, 12);
 }
 
@@ -191,7 +191,7 @@ function renderSms(ctx, w, h, ui, localT, pulse) {
 
   ctx.fillStyle = "#1E293B";
   ctx.fillRect(0, 56, w, 110);
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   ctx.beginPath();
   ctx.arc(w / 2, 92, 22, 0, Math.PI * 2);
   ctx.fill();
@@ -207,7 +207,7 @@ function renderSms(ctx, w, h, ui, localT, pulse) {
   ctx.fillStyle = "#263449";
   drawRoundedRect(ctx, 0, 0, w - 72, 370, 26);
   ctx.fill();
-  ctx.strokeStyle = "#FF2E4C";
+  ctx.strokeStyle = "#E04F5F";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -222,7 +222,7 @@ function renderSms(ctx, w, h, ui, localT, pulse) {
     h,
     ui.badge_text || "SUSPICIOUS SMS ALERT",
     `rgba(255, 46, 76, ${(0.86 + 0.14 * pulse).toFixed(2)})`,
-    "#FFE600"
+    "#F59E0B"
   );
 }
 
@@ -282,14 +282,14 @@ function renderBankBalance(ctx, w, h, ui, progress, pulse) {
 
   ctx.fillStyle = "#112240";
   ctx.fillRect(0, 56, w, 90);
-  ctx.fillStyle = "#00E5FF";
+  ctx.fillStyle = "#38BDF8";
   ctx.textAlign = "center";
   drawFittedText(ctx, (ui.header || "ACCOUNT BALANCE").toUpperCase(), w / 2, 112, w - 48, 28, 18);
 
   ctx.fillStyle = "#162A4A";
   drawRoundedRect(ctx, 24, 174, w - 48, 288, 26);
   ctx.fill();
-  ctx.strokeStyle = ratio < 0.35 ? "#FF2E4C" : "#00E5FF";
+  ctx.strokeStyle = ratio < 0.35 ? "#E04F5F" : "#38BDF8";
   ctx.lineWidth = 5;
   ctx.stroke();
 
@@ -297,19 +297,19 @@ function renderBankBalance(ctx, w, h, ui, progress, pulse) {
   ctx.font = `700 21px ${FONT_STACK}`;
   ctx.fillText("AVAILABLE BALANCE", w / 2, 222);
 
-  ctx.fillStyle = ratio < 0.35 ? "#FF4D6A" : "#00E676";
+  ctx.fillStyle = ratio < 0.35 ? "#FF4D6A" : "#10B981";
   drawFittedText(ctx, formatCurrency(currentVal), w / 2, 314, w - 90, 72, 42);
 
   ctx.fillStyle = `rgba(255, 46, 76, ${(0.84 + 0.16 * pulse).toFixed(2)})`;
   drawRoundedRect(ctx, w / 2 - 150, 344, 300, 50, 25);
   ctx.fill();
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   drawFittedText(ctx, `${formatCurrency(deltaVal)} DRAINED`, w / 2, 378, 276, 26, 17);
 
   ctx.fillStyle = "#0B1528";
   drawRoundedRect(ctx, 48, 416, w - 96, 22, 11);
   ctx.fill();
-  ctx.fillStyle = ratio < 0.35 ? "#FF2E4C" : "#00E676";
+  ctx.fillStyle = ratio < 0.35 ? "#E04F5F" : "#10B981";
   drawRoundedRect(ctx, 48, 416, Math.max((w - 96) * ratio, 14), 22, 11);
   ctx.fill();
 
@@ -345,12 +345,12 @@ function renderPhishingUrl(ctx, w, h, ui, pulse) {
   ctx.fillStyle = "#DC2626";
   drawRoundedRect(ctx, 22, 76, w - 44, 116, 18);
   ctx.fill();
-  ctx.strokeStyle = "#FFE600";
+  ctx.strokeStyle = "#F59E0B";
   ctx.lineWidth = 4 + 2 * pulse;
   ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   ctx.font = `800 20px ${FONT_STACK}`;
   ctx.fillText("SUSPICIOUS SITE  •  VERIFY URL", w / 2, 110);
 
@@ -380,7 +380,7 @@ function renderPhishingUrl(ctx, w, h, ui, pulse) {
     ui.badge_text || "FAKE LINK WARNING",
     `rgba(220, 38, 38, ${(0.9 + 0.1 * pulse).toFixed(2)})`,
     "#FFFFFF",
-    "#FFE600"
+    "#F59E0B"
   );
 }
 
@@ -482,10 +482,10 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
   ctx.stroke();
 
   // Sponsored AD pill
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   drawRoundedRect(ctx, 44, 182, 190, 34, 8);
   ctx.fill();
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   ctx.font = `800 18px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.fillText("AD  •  SPONSORED", 139, 205);
@@ -539,7 +539,7 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
   ctx.fillStyle = "rgba(255, 230, 0, 0.16)";
   drawRoundedRect(ctx, 44, 356, w - 88, 38, 10);
   ctx.fill();
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   ctx.textAlign = "center";
   drawFittedText(ctx, "CHECK DEVELOPER NAME BEFORE INSTALL", w / 2, 381, w - 108, 18, 13, 800);
 
@@ -580,7 +580,7 @@ function renderAppStoreListing(ctx, w, h, ui, pulse) {
     ui.badge_text || "FAKE AD ABOVE REAL APP",
     "#DC2626",
     "#FFFFFF",
-    "#FFE600"
+    "#F59E0B"
   );
 }
 
@@ -591,7 +591,7 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
 
   ctx.fillStyle = "#1F1024";
   ctx.fillRect(0, 56, w, 92);
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   ctx.textAlign = "center";
   drawFittedText(ctx, (ui.header || "SESSION HIJACKED").toUpperCase(), w / 2, 114, w - 48, 30, 18);
 
@@ -599,12 +599,12 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
   ctx.fillStyle = "#111827";
   drawRoundedRect(ctx, 24, 180, w - 48, 252, 22);
   ctx.fill();
-  ctx.strokeStyle = "#FF2E4C";
+  ctx.strokeStyle = "#E04F5F";
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#00E5FF";
+  ctx.fillStyle = "#38BDF8";
   ctx.font = `800 20px ${FONT_STACK}`;
   ctx.fillText("INTERCEPTED SESSION TOKEN", 48, 222);
 
@@ -616,7 +616,7 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
   ctx.fillStyle = "#020617";
   drawRoundedRect(ctx, 44, 244, w - 88, 100, 12);
   ctx.fill();
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   ctx.font = `700 22px ${FONT_STACK}`;
   ctx.fillText(line1, 62, 286, w - 124);
   ctx.fillStyle = "#FF4D6A";
@@ -627,7 +627,7 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
   ctx.fillStyle = "#1E293B";
   drawRoundedRect(ctx, 44, 366, w - 88, 36, 18);
   ctx.fill();
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   drawRoundedRect(ctx, 44, 366, Math.max(40, ((w - 88) * pct) / 100), 36, 18);
   ctx.fill();
   ctx.fillStyle = "#FFFFFF";
@@ -659,7 +659,7 @@ function renderCookieHijack(ctx, w, h, ui, progress, pulse) {
     h,
     ui.badge_text || "2FA BYPASSED VIA COOKIE",
     `rgba(220, 38, 38, ${(0.88 + 0.12 * pulse).toFixed(2)})`,
-    "#FFE600"
+    "#F59E0B"
   );
 }
 
@@ -677,7 +677,7 @@ function renderAlertReport(ctx, w, h, ui, pulse) {
   ctx.fillStyle = "#1E293B";
   drawRoundedRect(ctx, 26, 184, w - 52, 444, 24);
   ctx.fill();
-  ctx.strokeStyle = "#FFE600";
+  ctx.strokeStyle = "#F59E0B";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -729,7 +729,7 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   ctx.beginPath();
   ctx.arc(cx, cy, 64, 0, Math.PI * 2);
   ctx.fill();
@@ -738,7 +738,7 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
   ctx.textAlign = "center";
   ctx.fillText("ID", cx, cy + 16);
 
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   ctx.font = `800 22px ${FONT_STACK}`;
   ctx.fillText("INCOMING SPOOFED CALL", cx, 114);
 
@@ -752,7 +752,7 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
   const startX = cx - totalW / 2;
   for (let i = 0; i < barCount; i++) {
     const amp = Math.abs(Math.sin(localT * 11.0 + i * 0.65)) * 58 + 12;
-    ctx.fillStyle = i % 2 === 0 ? "#00E5FF" : "#FF2E4C";
+    ctx.fillStyle = i % 2 === 0 ? "#38BDF8" : "#E04F5F";
     drawRoundedRect(ctx, startX + i * (barW + gap), 488 - amp / 2, barW, amp, 6);
     ctx.fill();
   }
@@ -761,11 +761,11 @@ function renderCallerId(ctx, w, h, ui, localT, pulse) {
   ctx.font = `700 25px ${FONT_STACK}`;
   drawHighlightedText(ctx, ui.body, 40, 578, w - 80, 34, "#CBD5E1", ui.highlight_red_text, pulse);
 
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#E04F5F";
   ctx.beginPath();
   ctx.arc(132, h - 84, 42, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#00E676";
+  ctx.fillStyle = "#10B981";
   ctx.beginPath();
   ctx.arc(w - 132, h - 84, 42, 0, Math.PI * 2);
   ctx.fill();
@@ -791,12 +791,12 @@ function renderOtpAlert(ctx, w, h, ui, pulse) {
   ctx.fillStyle = "#1E293B";
   drawRoundedRect(ctx, 26, 118, w - 52, 530, 26);
   ctx.fill();
-  ctx.strokeStyle = "#FFE600";
+  ctx.strokeStyle = "#F59E0B";
   ctx.lineWidth = 5;
   ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   drawFittedText(ctx, (ui.header || "ONE-TIME CODE").toUpperCase(), w / 2, 184, w - 84, 28, 18);
 
   const count = rawCode.length;
@@ -807,7 +807,7 @@ function renderOtpAlert(ctx, w, h, ui, pulse) {
     ctx.fillStyle = "#0B1120";
     drawRoundedRect(ctx, startX + i * (tileW + gap), 232, tileW, 84, 12);
     ctx.fill();
-    ctx.strokeStyle = "#00E5FF";
+    ctx.strokeStyle = "#38BDF8";
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
@@ -853,7 +853,7 @@ function renderCryptoDrain(ctx, w, h, ui, progress, pulse) {
   ctx.fillStyle = "#241142";
   drawRoundedRect(ctx, 26, 166, w - 52, 250, 26);
   ctx.fill();
-  ctx.strokeStyle = "#00E5FF";
+  ctx.strokeStyle = "#38BDF8";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -863,7 +863,7 @@ function renderCryptoDrain(ctx, w, h, ui, progress, pulse) {
   ctx.fillStyle = `rgba(255, 46, 76, ${(0.84 + 0.16 * pulse).toFixed(2)})`;
   drawRoundedRect(ctx, 64, 324, w - 128, 54, 27);
   ctx.fill();
-  ctx.fillStyle = "#FFE600";
+  ctx.fillStyle = "#F59E0B";
   drawFittedText(ctx, (ui.badge_text || "WALLET APPROVAL DRAIN").toUpperCase(), w / 2, 359, w - 156, 24, 15);
 
   ctx.textAlign = "left";
@@ -974,7 +974,7 @@ export function createHeroPhoneMesh(screenTexture, scale = 0.8) {
   group.add(body);
 
   const rimGeom = createBeveledBoxGeometry(2.5, 3.66, 0.12, 0.23, 0.03);
-  const rim = new THREE.Mesh(rimGeom, makeGlowMaterial(0x00e5ff, 0.85));
+  const rim = new THREE.Mesh(rimGeom, makeGlowMaterial(0x38bdf8, 0.85));
   rim.position.z = -0.02;
   group.add(rim);
 

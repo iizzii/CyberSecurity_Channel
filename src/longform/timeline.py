@@ -141,15 +141,17 @@ def build_timeline(
             local = card_n
         base = local
         bounds = [base + quantize(t.visual_start, spf) for t in nar.shots]
-        bounds.append(base + quantize(nar.shots[-1].visual_end, spf))
+        end_samples = max(quantize(nar.shots[-1].visual_end, spf), nar.audio.shape[0] + int(round(0.20 * SR)))
+        # Round end boundary UP to a whole video frame so audio is never clipped by rounding.
+        end_frames = math.ceil(end_samples / spf)
+        bounds.append(base + end_frames * spf)
         bounds[0] = base
         for k in range(1, len(bounds)):
             if bounds[k] < bounds[k - 1] + spf:
                 bounds[k] = bounds[k - 1] + spf
         nar_len = bounds[-1] - base
         audio = np.zeros(nar_len, dtype=np.float32)
-        take = min(nar_len, nar.audio.shape[0])
-        audio[:take] = nar.audio[:take]
+        audio[: nar.audio.shape[0]] = nar.audio
         voice_parts.append(audio)
         audio_origin = (ch_start + base) / SR
         for k, t in enumerate(nar.shots):

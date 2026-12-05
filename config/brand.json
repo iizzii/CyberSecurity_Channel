@@ -9,18 +9,18 @@
     "category": "consumer_security_storytelling"
   },
   "colors": {
-    "background_dark": "#0B0F1A",
-    "surface_panel": "#141B2D",
-    "primary_accent": "#FFE600",
-    "secondary_accent": "#00E5FF",
-    "danger_red": "#FF2E4C",
-    "warning_amber": "#FF9F1C",
-    "safe_green": "#00E676",
+    "background_dark": "#0B101B",
+    "surface_panel": "#131B2E",
+    "primary_accent": "#F59E0B",
+    "secondary_accent": "#38BDF8",
+    "danger_red": "#E04F5F",
+    "warning_amber": "#F59E0B",
+    "safe_green": "#10B981",
     "text_primary": "#FFFFFF",
     "text_muted": "#A9B4CC",
     "caption_stroke": "#000000",
-    "caption_active_primary": "#FFE600",
-    "caption_active_secondary": "#00E5FF"
+    "caption_active_primary": "#F59E0B",
+    "caption_active_secondary": "#38BDF8"
   },
   "fonts": {
     "display_family": "Montserrat",

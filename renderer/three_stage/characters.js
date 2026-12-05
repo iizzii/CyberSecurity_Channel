@@ -42,7 +42,7 @@ const ROLE_PRESETS = {
     headHex: "#DCE4F0",
     headColor: 0xdce4f0,
     torsoColor: 0x18181b,
-    stripeColor: 0xff2e4c,
+    stripeColor: 0xe04f5f,
     legColor: 0x0f172a,
     shoeColor: 0x991b1b,
     defaultAccessory: "hoodie",
@@ -89,7 +89,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
 
   // --- EYES ---
   if (blinkClosed && effectiveFace !== "shocked" && effectiveFace !== "panicked") {
-    ctx.strokeStyle = "#0B0F1A";
+    ctx.strokeStyle = "#0B101B";
     ctx.lineWidth = 18;
     ctx.lineCap = "round";
     for (const ex of [leftX, rightX]) {
@@ -102,13 +102,13 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
     const jitter = effectiveFace === "panicked" ? 4 : 0;
     for (const ex of [leftX, rightX]) {
       ctx.fillStyle = "#FFFFFF";
-      ctx.strokeStyle = "#0B0F1A";
+      ctx.strokeStyle = "#0B101B";
       ctx.lineWidth = 12;
       ctx.beginPath();
       ctx.arc(ex, eyeY, effectiveFace === "panicked" ? 56 : 52, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       ctx.beginPath();
       ctx.arc(ex + jitter, eyeY, effectiveFace === "panicked" ? 16 : 20, 0, Math.PI * 2);
       ctx.fill();
@@ -121,14 +121,14 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
       ctx.save();
       ctx.translate(ex, eyeY);
       ctx.rotate(dir * 0.16);
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       drawRoundedRect(ctx, -44, -22, 88, 44, 14);
       ctx.fill();
-      ctx.fillStyle = "#FF2E4C";
+      ctx.fillStyle = "#E04F5F";
       ctx.beginPath();
       ctx.arc(dir * 8, 2, 14, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#FFE600";
+      ctx.fillStyle = "#F59E0B";
       ctx.beginPath();
       ctx.arc(dir * 12, -2, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -137,12 +137,12 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
   } else if (effectiveFace === "suspicious") {
     for (const ex of [leftX, rightX]) {
       ctx.fillStyle = "#FFFFFF";
-      ctx.strokeStyle = "#0B0F1A";
+      ctx.strokeStyle = "#0B101B";
       ctx.lineWidth = 10;
       drawRoundedRect(ctx, ex - 44, eyeY - 14, 88, 30, 10);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       ctx.beginPath();
       ctx.arc(ex + 18, eyeY + 1, 12, 0, Math.PI * 2);
       ctx.fill();
@@ -155,7 +155,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
       ctx.save();
       ctx.translate(ex, eyeY);
       ctx.rotate(isScammer ? dir * 0.12 : 0);
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       drawRoundedRect(ctx, -40, -16, 80, 38, 14);
       ctx.fill();
       // Sharp half-lid mask
@@ -163,11 +163,11 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
       ctx.fillRect(-46, -26, 92, 18);
       if (isScammer) {
         // Keep hacker eyes consistently menacing crimson instead of soft cute shine
-        ctx.fillStyle = "#FF2E4C";
+        ctx.fillStyle = "#E04F5F";
         ctx.beginPath();
         ctx.arc(dir * 8, 4, 11, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#FFE600";
+        ctx.fillStyle = "#F59E0B";
         ctx.beginPath();
         ctx.arc(dir * 10, 1, 4, 0, Math.PI * 2);
         ctx.fill();
@@ -182,7 +182,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
   } else {
     // calm
     for (const ex of [leftX, rightX]) {
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       drawRoundedRect(ctx, ex - 28, eyeY - 38, 56, 76, 26);
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
@@ -193,7 +193,7 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
   }
 
   // --- EYEBROWS ---
-  ctx.strokeStyle = "#0B0F1A";
+  ctx.strokeStyle = "#0B101B";
   ctx.lineWidth = 20;
   ctx.lineCap = "round";
   if (effectiveFace === "shocked") {
@@ -274,8 +274,8 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
   // --- STYLIZED BLOCKY MOUTH (simple expressive vector, speech-energy bounce) ---
   const mouthY = 362;
   const openH = clamp(mouthOpen, 0, 1);
-  ctx.fillStyle = "#0B0F1A";
-  ctx.strokeStyle = "#0B0F1A";
+  ctx.fillStyle = "#0B101B";
+  ctx.strokeStyle = "#0B101B";
   ctx.lineWidth = 18;
   ctx.lineCap = "round";
 
@@ -298,9 +298,9 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
     ctx.quadraticCurveTo(256, mouthY + 46 + h, 364, mouthY - 12);
     ctx.quadraticCurveTo(256, mouthY + 12, 148, mouthY - 12);
     ctx.closePath();
-    ctx.fillStyle = "#0B0F1A";
+    ctx.fillStyle = "#0B101B";
     ctx.fill();
-    ctx.strokeStyle = "#FF2E4C";
+    ctx.strokeStyle = "#E04F5F";
     ctx.lineWidth = 7;
     ctx.stroke();
   } else if (effectiveFace === "smug") {
@@ -312,9 +312,9 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
       ctx.quadraticCurveTo(268, mouthY + 26 + h, 348, mouthY - 22);
       ctx.quadraticCurveTo(264, mouthY + 4, 174, mouthY + 8);
       ctx.closePath();
-      ctx.fillStyle = "#0B0F1A";
+      ctx.fillStyle = "#0B101B";
       ctx.fill();
-      ctx.strokeStyle = "#FF2E4C";
+      ctx.strokeStyle = "#E04F5F";
       ctx.lineWidth = 6;
       ctx.stroke();
     } else if (openH > 0.35) {
@@ -355,7 +355,7 @@ function addAccessory(headGroup, torso, accessory, preset) {
 
   if (accessory === "hoodie") {
     const hoodMat = makeToonMaterial(0x111827);
-    const rimMat = makeGlowMaterial(0xff2e4c, 0.9);
+    const rimMat = makeGlowMaterial(0xe04f5f, 0.9);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.72), hoodMat);
     back.position.set(0, 0.04, -0.14);
     back.castShadow = true;
@@ -417,7 +417,7 @@ function addAccessory(headGroup, torso, accessory, preset) {
       const cup = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.26), bandMat);
       cup.position.set(sx, 0.02, 0);
       headGroup.add(cup);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.14), makeGlowMaterial(0x00e5ff));
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.14), makeGlowMaterial(0x38bdf8));
       led.position.set(sx + Math.sign(sx) * 0.07, 0.02, 0);
       headGroup.add(led);
     }
@@ -521,7 +521,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   rightHand.position.y = -0.82;
   rightArmPivot.add(rightHand);
 
-  const accentHex = role === "scammer" ? 0xff2e4c : 0x38bdf8;
+  const accentHex = role === "scammer" ? 0xe04f5f : 0x38bdf8;
   const deviceShell = role === "scammer" ? 0x0b0f19 : 0x334155;
 
   // Held smartphone attached to right hand (for answering_call against ear)
@@ -625,7 +625,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   lapOuterBadge.position.set(0, 0.28, 0.032);
   const lapOuterAccent = new THREE.Mesh(
     new THREE.BoxGeometry(0.62, 0.025, 0.014),
-    makeGlowMaterial(role === "scammer" ? 0xffe600 : 0xbae6fd, 0.7)
+    makeGlowMaterial(role === "scammer" ? 0xf59e0b : 0xbae6fd, 0.7)
   );
   lapOuterAccent.position.set(0, 0.13, 0.032);
   lapLidPivot.add(lapLid, lapInnerScreen, lapOuterBadge, lapOuterAccent);

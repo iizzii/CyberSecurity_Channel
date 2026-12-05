@@ -281,7 +281,7 @@ function drawCompactThreatMeter(ctx, o) {
     drawRoundedRect(ctx, cx, midY - bh / 2, badgeW, bh, bh / 2);
     ctx.fill();
     ctx.font = badge.font;
-    ctx.fillStyle = "#0B0F1A";
+    ctx.fillStyle = "#0B101B";
     ctx.fillText(badgeText, cx + 8 * scale, midY + 0.5 * scale);
   }
   ctx.restore();
@@ -450,25 +450,25 @@ export function renderHud(ctx, width, height, state) {
   const safeCenterX = safeLeft + safeW / 2;
 
   const channelName = (brand?.channel?.name || "TRAPBLOCK").toUpperCase();
-  const primaryAccent = brand?.colors?.primary_accent || "#FFE600";
-  const secondaryAccent = brand?.colors?.secondary_accent || "#00E5FF";
-  const dangerRed = brand?.colors?.danger_red || "#FF2E4C";
-  const safeGreen = brand?.colors?.safe_green || "#00E676";
+  const primaryAccent = brand?.colors?.primary_accent || "#F59E0B";
+  const secondaryAccent = brand?.colors?.secondary_accent || "#38BDF8";
+  const dangerRed = brand?.colors?.danger_red || "#E04F5F";
+  const safeGreen = brand?.colors?.safe_green || "#10B981";
   const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 5.0);
 
   // 2D documentary graphics paint their own backdrop: never darken them with the vignette/flash.
   if (!isGraphicShot) {
-    // Subtle dark cinematic edge vignette
+    // Subtle dark cinematic edge vignette matching Tactical Dark 2D slides
     const vig = ctx.createRadialGradient(
       width / 2,
       height / 2,
-      Math.min(width, height) * 0.36,
+      Math.min(width, height) * 0.34,
       width / 2,
       height / 2,
-      Math.max(width, height) * 0.74
+      Math.max(width, height) * 0.72
     );
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.32)" : "rgba(5,9,20,0.24)");
+    vig.addColorStop(1, isFrozen ? "rgba(180,25,45,0.34)" : "rgba(7,11,20,0.40)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 

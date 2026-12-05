@@ -108,8 +108,8 @@ def test_caption_alignment_non_overlap_and_safe_zone() -> None:
     ass_text = render_ass_text(chunks, width=1080, height=1920)
     assert "PlayResX: 1080" in ass_text
     assert "PlayResY: 1920" in ass_text
-    assert "&H0000E6FF" in ass_text  # Yellow #FFE600 in ASS BGR
-    assert "&H00FFE500" in ass_text  # Cyan #00E5FF in ASS BGR
+    assert "&H000B9EF5" in ass_text  # Warm Amber #F59E0B in ASS BGR
+    assert "&H00F8BD38" in ass_text  # Muted Cyan #38BDF8 in ASS BGR
     assert "Dialogue:" in ass_text
 
 
