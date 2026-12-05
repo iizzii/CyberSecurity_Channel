@@ -57,10 +57,14 @@ _MAGNITUDE_SUFFIX = {
     "k": "thousand",
     "m": "million",
     "b": "billion",
+    "thousand": "thousand",
+    "million": "million",
+    "billion": "billion",
 }
 
 _CURRENCY_RE = re.compile(
-    r"(?P<sign>-?)(?P<sym>[$£€])(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dec>\d{1,2}))?(?P<mag>[KMBkmb])?\b"
+    r"(?P<sign>-?)(?P<sym>[$£€])(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dec>\d{1,2}))?(?:\s*(?P<mag>billion|million|thousand|[KMBkmb]))?\b",
+    re.IGNORECASE,
 )
 _DOMAIN_RE = re.compile(
     r"\b(?P<host>[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9-]+)*)(?P<tld>\.(?:com|org|gov|net|edu|io|co|xyz|top|info|vip|shop|app|ru|cn|tk))\b",

@@ -532,7 +532,6 @@ def rebuild_chapter(
             c0 = cuts[shot_idx]
             c1 = cuts[narrated[n_pos + 1]] if n_pos + 1 < len(narrated) else end_cut
             clip = raw[int(round(c0 * SR)) : max(int(round(c1 * SR)), int(round(c0 * SR)) + 1)]
-            pieces.append(_fade_edges(clip))
             s, e = speech[shot_idx]
             sp_start = start + (s - c0)
             sp_end = start + (e - c0)
@@ -542,11 +541,20 @@ def rebuild_chapter(
             if is_block_end and b_idx < len(chapter.blocks) - 1 and n_pos + 1 < len(narrated):
                 natural_gap = max(0.0, speech[narrated[n_pos + 1]][0] - e)
                 extra += max(0.0, chapter.blocks[b_idx].pause_after_sec - natural_gap)
+            visual = (cursor - start) + extra
+            if visual < MIN_SHOT_SEC:
+                extra += MIN_SHOT_SEC - visual
+            # Only fade edges when silence/pause is inserted or at chapter boundaries;
+            # contiguous clips within a spoken line must not dip to zero.
+            if extra > 0 or n_pos == 0 or n_pos + 1 == len(narrated):
+                pieces.append(_fade_edges(clip))
+            else:
+                pieces.append(clip)
         else:
             extra = shot.hold_sec
-        visual = (cursor - start) + extra
-        if visual < MIN_SHOT_SEC:
-            extra += MIN_SHOT_SEC - visual
+            visual = (cursor - start) + extra
+            if visual < MIN_SHOT_SEC:
+                extra += MIN_SHOT_SEC - visual
         if extra > 0:
             pieces.append(np.zeros(int(round(extra * SR)), dtype=np.float32))
             cursor += int(round(extra * SR)) / SR
