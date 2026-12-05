@@ -1,0 +1,445 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_04_hackers_use_820_youtube_videos_to_spread_r",
+  "source_url": "https://www.bleepingcomputer.com/news/security/hackers-use-820-youtube-videos-to-spread-roblox-themed-malware",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-04",
+  "verified_facts": [
+    "Hackers used 820 YouTube videos across 253 channels to spread malicious Chrome extensions to 3 million viewers.",
+    "The fake Roblox tools asked users to turn on Developer Mode, which bypassed Chrome store security reviews.",
+    "The malware stole session cookies, social media passwords, ChatGPT logins, and crypto wallet keys directly from browsers."
+  ],
+  "title": "820 YouTube Videos Spread Fake Roblox Malware to 3M!",
+  "description": "820 fake YouTube videos targeted millions of Roblox players with stolen account tools! How it worked:\n1. Compromised channels advertised free multi-account Roblox tools in description links.\n2. Fake download sites tricked players into turning on Chrome Developer Mode.\n3. The hidden extension instantly stole Facebook, ChatGPT, and crypto session cookies. How to stay safe: Never enable Developer Mode to install browser extensions from random links. Sources: BleepingComputer",
+  "pinned_comment": "Should YouTube refund players whose accounts got hijacked by fake video links? Yes or No",
+  "tags": [
+    "roblox malware",
+    "fake roblox extensions",
+    "youtube scam alert",
+    "chrome developer mode risk",
+    "session cookie theft",
+    "bloxshade scam",
+    "multirbx malware",
+    "browser infostealer",
+    "roblox hack scam",
+    "account takeover",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "hacking explained",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "roblox",
+    "youtube",
+    "google_chrome",
+    "check_point",
+    "malware",
+    "session_cookies"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens in a dark hacker den with the scammer actively pushing fake videos, directly visualizing the high-stakes conflict of 820 malicious YouTube clips going live.",
+  "loop_bridge_note": "Shot 16 ends mid-sentence on 'because', leading perfectly into Shot 1's opening clause '820 YouTube videos are targeting Roblox players right now'.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "820 YouTube videos are targeting Roblox players right now",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable",
+        "data_packets"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "tense_pulse",
+      "hud_label": "MALWARE ALERT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "while millions watch clips promising free account managers",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "and click description links for custom Roblox add-ons",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "FREE ROBLOX MANAGER",
+        "body": "Multi Roblox Account Tool",
+        "highlight_red_text": "rbxmulti.app",
+        "badge_text": "UNVERIFIED LINK",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "until the site asks to turn on Developer Mode",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "which bypasses all official Web Store checks instantly",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "and unlocks a hidden infostealer inside your browser",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "BROWSER COOKIES STOLEN",
+        "body": "Session tokens exfiltrated",
+        "highlight_red_text": "ROBLOX_COOKIE_HIJACK",
+        "badge_text": "SILENT MALWARE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "that silently scrapes every saved cookie and token",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "staring_at_phone",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "grabbing your Facebook logins and ChatGPT access keys",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "ACCOUNT TOKENS SNATCHED",
+        "body": "Facebook & ChatGPT compromised",
+        "highlight_red_text": "multirbx.pro",
+        "badge_text": "STEALER ACTIVE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "while draining crypto wallet seed phrases in seconds",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "crypto_tunnel",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "and sending full browser access to remote servers",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "cash_flying",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "over 250 hijacked channels pushed these links",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "SECURITY CAMPAIGN ALERT",
+        "body": "820 malicious videos identified",
+        "highlight_red_text": "253 HIJACKED CHANNELS",
+        "badge_text": "3M VIEWS IMPACTED",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "tricking three million players without them knowing",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "atm_street",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Never turn on Developer Mode for add-ons",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG!"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "only install extensions directly from Chrome's official store",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "CHROME WEB STORE",
+        "body": "chrome.google.com/webstore",
+        "highlight_red_text": "OFFICIAL STORE ONLY",
+        "badge_text": "VERIFIED EXTENSION",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "and clear suspicious permissions if your account acts strange",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY SAFE"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "Check your extensions now because",
+      "duration_sec": 1.7,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}
