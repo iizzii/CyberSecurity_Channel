@@ -34,7 +34,7 @@ from urllib.parse import urlparse
 import numpy as np
 import requests
 
-from src.audio.pronunciation import PronunciationSanitizer
+from src.audio.pronunciation import PronunciationSanitizer, _CURRENCY_RE, _expand_currency
 from src.director.longform_schema import LongformChapter, LongformDocumentary, NarratorConfig
 
 SR = 48_000
@@ -105,8 +105,16 @@ def _norm(token: str) -> str:
     return _NORM_RE.sub("", token.lower())
 
 
+_GEMINI_CURRENCY_SYMBOLS: dict[str, dict[str, str]] = {
+    "$": {"singular": "dollar", "plural": "dollars"},
+    "£": {"singular": "pound", "plural": "pounds"},
+    "€": {"singular": "euro", "plural": "euros"},
+}
+
+
 def gemini_spoken(text: str) -> str:
     out = text.replace("’", "'").replace("“", '"').replace("”", '"')
+    out = _CURRENCY_RE.sub(lambda m: _expand_currency(m, _GEMINI_CURRENCY_SYMBOLS), out)
     for src, dst in GEMINI_TEXT_FIXES.items():
         out = re.sub(rf"(?<![A-Za-z0-9]){re.escape(src)}(?![A-Za-z0-9])", dst, out)
     return re.sub(r"\s+", " ", out).strip()
@@ -542,7 +550,7 @@ def rebuild_chapter(
                 natural_gap = max(0.0, speech[narrated[n_pos + 1]][0] - e)
                 extra += max(0.0, chapter.blocks[b_idx].pause_after_sec - natural_gap)
             visual = (cursor - start) + extra
-            if visual < MIN_SHOT_SEC:
+            if is_block_end and visual < MIN_SHOT_SEC:
                 extra += MIN_SHOT_SEC - visual
             # Only fade edges when silence/pause is inserted or at chapter boundaries;
             # contiguous clips within a spoken line must not dip to zero.
