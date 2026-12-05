@@ -25,6 +25,31 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgiQXrVNnL-/",
       "facebook_video_id": "2060909144623728",
       "facebook_permalink": "https://www.facebook.com/reel/2060909144623728/"
+    },
+    {
+      "episode_id": "2026_12_04_hackers_use_820_youtube_videos_to_spread_r",
+      "title": "820 YouTube Videos Spread Fake Roblox Malware to 3M!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/hackers-use-820-youtube-videos-to-spread-roblox-themed-malware",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "d11238445c52419e",
+      "entity_tags": [
+        "roblox",
+        "youtube",
+        "google_chrome",
+        "check_point",
+        "malware",
+        "session_cookies"
+      ],
+      "published_at_utc": "2026-12-05T19:27:40.003252+00:00",
+      "published_date_ist": "2026-12-06",
+      "publish_target": "all",
+      "youtube_id": "Uwt0DxuxDEg",
+      "youtube_url": "https://www.youtube.com/shorts/Uwt0DxuxDEg",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18083062904725446",
+      "instagram_permalink": "https://www.instagram.com/reel/DglBvykyD_X/",
+      "facebook_video_id": "4631823313730462",
+      "facebook_permalink": "https://www.facebook.com/reel/4631823313730462/"
     }
   ]
 }
