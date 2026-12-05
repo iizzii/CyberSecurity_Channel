@@ -14,6 +14,20 @@
       "youtube_url": "https://www.youtube.com/watch?v=dEyytMEpr-8",
       "privacy_status": "public",
       "thumbnail_uploaded": false
+    },
+    {
+      "documentary_id": "2026_12_06_how_hackers_bypass_2fa_v2",
+      "title": "How Hackers Bypass 2FA Without Your Code (5 Real Traps)",
+      "published_at_utc": "2026-12-05T14:05:48.137255+00:00",
+      "chapter_count": 7,
+      "total_duration_sec": 654.71,
+      "measured_lufs": -14.24,
+      "narration_engine": "kokoro",
+      "youtube_id": "aR52wkdrSYU",
+      "youtube_url": "https://www.youtube.com/watch?v=aR52wkdrSYU",
+      "privacy_status": "public",
+      "thumbnail_uploaded": false,
+      "caption_uploaded": true
     }
   ]
 }
