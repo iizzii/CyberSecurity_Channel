@@ -91,23 +91,33 @@ def check_longform_audio(
             if body_rms < 1e-4:
                 continue
             tail_n = max(1, int(0.025 * sr))
-            tail_rms = _rms(seg[-tail_n:])
-            ratio = tail_rms / body_rms
+            edge_n = max(1, int(0.005 * sr))
             next_start = ch_start_sample + cursor_samples
             next_seg = voice[next_start : next_start + tail_n]
             next_rms = _rms(next_seg) if next_seg.size > 0 else 0.0
-            # Only flag an abrupt chop when loud speech drops suddenly into silence (not continuous speech).
-            if ratio > chop_ratio_limit and next_rms < 0.05 * body_rms:
-                ts = starts[idx] + (cursor_samples / sr)
-                flags.append(
-                    {
-                        "chapter_id": ch_id,
-                        "shot_id": shot.get("shot_id"),
-                        "timestamp_sec": round(ts, 3),
-                        "issue": "abrupt_tail_chop",
-                        "detail": f"tail_rms/body_rms={ratio:.3f} > {chop_ratio_limit:.3f} on '{str(shot.get('narration_text'))[:60]}'",
-                    }
-                )
+
+            # Find last active speech sample inside seg (in case extra/margin silence trails inside seg).
+            nonzero = np.nonzero(np.abs(seg) > 1e-4)[0]
+            if nonzero.size == 0:
+                continue
+            last_active = int(nonzero[-1]) + 1
+            trailing_zeros = seg.size - last_active
+            has_silence_after = trailing_zeros >= int(0.020 * sr) or next_rms < 0.05 * body_rms
+
+            if has_silence_after and last_active >= edge_n:
+                edge_rms = _rms(seg[last_active - edge_n : last_active])
+                ratio = edge_rms / body_rms
+                if ratio > chop_ratio_limit:
+                    ts = starts[idx] + ((cursor_samples - seg.size + last_active) / sr)
+                    flags.append(
+                        {
+                            "chapter_id": ch_id,
+                            "shot_id": shot.get("shot_id"),
+                            "timestamp_sec": round(ts, 3),
+                            "issue": "abrupt_tail_chop",
+                            "detail": f"edge_rms/body_rms={ratio:.3f} > {chop_ratio_limit:.3f} on '{str(shot.get('narration_text'))[:60]}'",
+                        }
+                    )
 
     return {
         "passed": len(flags) == 0,
