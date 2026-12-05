@@ -93,7 +93,11 @@ def check_longform_audio(
             tail_n = max(1, int(0.025 * sr))
             tail_rms = _rms(seg[-tail_n:])
             ratio = tail_rms / body_rms
-            if ratio > chop_ratio_limit:
+            next_start = ch_start_sample + cursor_samples
+            next_seg = voice[next_start : next_start + tail_n]
+            next_rms = _rms(next_seg) if next_seg.size > 0 else 0.0
+            # Only flag an abrupt chop when loud speech drops suddenly into silence (not continuous speech).
+            if ratio > chop_ratio_limit and next_rms < 0.05 * body_rms:
                 ts = starts[idx] + (cursor_samples / sr)
                 flags.append(
                     {
