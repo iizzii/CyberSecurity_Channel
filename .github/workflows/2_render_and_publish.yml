@@ -10,10 +10,6 @@ on:
     # - 12:53 UTC (6:23 PM IST): final same-day rescue (publishes immediately if still unpublished)
     # Subsequent triggers exit cleanly in ~3s once today's IST date is logged in data/published_history.json.
     - cron: "13 11 * * *"
-    - cron: "33 11 * * *"
-    - cron: "48 11 * * *"
-    - cron: "17 12 * * *"
-    - cron: "53 12 * * *"
 
   workflow_dispatch:
     inputs:
@@ -93,7 +89,7 @@ jobs:
             EP_ID=""
           else
             RENDER_MODE="${IN_RENDER_MODE:-shorts}"
-            PUBLISH_TARGET="${IN_PUBLISH_TARGET:-both}"
+            PUBLISH_TARGET="${IN_PUBLISH_TARGET:-all}"
             if [ "$PUBLISH_TARGET" = "all" ] && [ "$HAS_FB_PAGE" != "true" ]; then
               echo "INFO: publish_target=all requested without FACEBOOK_PAGE_ID secret; defaulting to youtube+instagram (both)."
               PUBLISH_TARGET="both"

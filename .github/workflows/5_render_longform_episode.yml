@@ -330,6 +330,33 @@ jobs:
             --post-comment \
             --result-out out/youtube_longform_result.json
           cat out/youtube_longform_result.json
+      - name: Upload documentary to Instagram (Graph API)
+        if: inputs.publish_youtube == true && env.INSTAGRAM_BUSINESS_ACCOUNT_ID != '' && env.INSTAGRAM_ACCESS_TOKEN != ''
+        continue-on-error: true
+        env:
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m src.publish.instagram_upload \
+            --video "out/${DOC_ID}_16x9_master.mp4" \
+            --metadata-json out/longform_metadata.json \
+            --github-repo "$GITHUB_REPOSITORY" \
+            --result-out out/instagram_longform_result.json
+      - name: Upload documentary to Facebook Page (Graph API)
+        if: inputs.publish_youtube == true && env.FACEBOOK_PAGE_ID != ''
+        continue-on-error: true
+        env:
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: |
+          python -m src.publish.facebook_upload \
+            --video "out/${DOC_ID}_16x9_master.mp4" \
+            --metadata-json out/longform_metadata.json \
+            --result-out out/facebook_longform_result.json
       - name: Record published documentary
         if: inputs.publish_youtube == true
         run: |

@@ -2,8 +2,10 @@ name: 3 - Bi-Weekly 16:9 Long-Form Compilation (TrapBlock)
 
 on:
   schedule:
-    # Twice per month: 1st and 15th at 14:00 UTC
-    - cron: "0 14 1,15 * *"
+    # Day-before review (Monday & Thursday at 14:00 UTC / 19:30 IST): render + Telegram only
+    - cron: "0 14 * * 1,4"
+    # Publish days (Tuesday & Friday at 14:00 UTC / 19:30 IST): render + upload
+    - cron: "0 14 * * 2,5"
   workflow_dispatch:
     inputs:
       min_episodes:
@@ -169,7 +171,7 @@ jobs:
             --github-output
 
       - name: Upload 16:9 compilation to YouTube (optional)
-        if: steps.compile.outputs.compiled == 'true' && inputs.publish_youtube == true
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -182,9 +184,34 @@ jobs:
             --allow-long-title \
             --post-comment \
             --result-out out/youtube_compilation_result.json
+      - name: Upload compilation to Instagram (Graph API)
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true) && env.INSTAGRAM_BUSINESS_ACCOUNT_ID != '' && env.INSTAGRAM_ACCESS_TOKEN != ''
+        continue-on-error: true
+        env:
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m src.publish.instagram_upload \
+            --video out/trapblock_compilation_16x9.mp4 \
+            --metadata-json out/compilation_metadata.json \
+            --github-repo "$GITHUB_REPOSITORY" \
+            --result-out out/instagram_compilation_result.json
+      - name: Upload compilation to Facebook Page (Graph API)
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true) && env.FACEBOOK_PAGE_ID != ''
+        continue-on-error: true
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: |
+          python -m src.publish.facebook_upload \
+            --video out/trapblock_compilation_16x9.mp4 \
+            --metadata-json out/compilation_metadata.json \
+            --result-out out/facebook_compilation_result.json
 
       - name: Record compilation in data/compilations_history.json
-        if: steps.compile.outputs.compiled == 'true'
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4'
         run: |
           python - <<'PY'
           import json
@@ -218,7 +245,7 @@ jobs:
           fi
 
       - name: Upload long-form compilation artifact
-        if: steps.compile.outputs.compiled == 'true'
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4'
         uses: actions/upload-artifact@v4
         with:
           name: longform-${{ steps.compile.outputs.compilation_id }}
@@ -229,7 +256,7 @@ jobs:
           retention-days: 30
 
       - name: Notify Telegram with chapters & run link
-        if: steps.compile.outputs.compiled == 'true' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name != 'workflow_dispatch' || inputs.notify_telegram == true)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
