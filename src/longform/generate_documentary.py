@@ -541,7 +541,16 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
         for raw_shot in block.get("shots") or []:
             if not isinstance(raw_shot, dict):
                 continue
-            nar = str(raw_shot.get("narration_text") or raw_shot.get("narration") or "").strip()
+            nar = str(
+                raw_shot.get("narration_text")
+                or raw_shot.get("narration")
+                or raw_shot.get("text")
+                or raw_shot.get("voiceover")
+                or raw_shot.get("spoken_text")
+                or raw_shot.get("script")
+                or raw_shot.get("line")
+                or ""
+            ).strip()
             nar = _LET_US_RE.sub(lambda m: f"{m.group(1)}et's", nar)
             nar = _URL_RE.sub("", nar).strip()[:360]
             hold = max(0.0, min(4.0, float(raw_shot.get("hold_sec", 0.0))))
@@ -685,18 +694,18 @@ def generate_chapter(
     dossier: str,
     api_key: str,
     primary_model: str = DEFAULT_MODEL,
-    max_retries: int = 3,
+    max_retries: int = 5,
 ) -> LongformChapter:
     """Generate and strictly validate one schema-2.x chapter with retry feedback."""
     kind = blueprint["kind"]
     if kind == "intro":
-        target_min, target_max = 42, 65
+        target_min, target_max = 38, 68
         shot_hint = "4-6 shots across 2 blocks: cold_open (hook + stat graphic) and tension (tease ONLY the final trap, then launch Trap 1)."
     elif kind == "defense":
-        target_min, target_max = 165, 225
+        target_min, target_max = 155, 245
         shot_hint = "11-16 shots across 3-4 blocks: defense (evidence quote/stat + checklist graphic) ending with a 'resolve' block."
     else:
-        target_min, target_max = 185, 245
+        target_min, target_max = 170, 260
         shot_hint = (
             "15-22 shots across 5 blocks: investigate (real case anchor with headline/case_file/timeline graphic) -> "
             "tension (3D recreation + phone screen_ui + flow graphic) -> impact (the breach/loss) -> "
@@ -742,7 +751,7 @@ def generate_chapter(
             'Return strict JSON: {"blocks": [ {"mood": "...", "pause_after_sec": 0.45, "shots": [ ... ]} ] }'
         )
         raw, _model, _ = _call_gemini(
-            prompt, api_key=api_key, primary_model=primary_model, json_mode=True, temperature=0.55, max_output_tokens=8192
+            prompt, api_key=api_key, primary_model=primary_model, json_mode=True, temperature=0.55, max_output_tokens=16384
         )
         try:
             parsed = _parse_json_response(raw)
