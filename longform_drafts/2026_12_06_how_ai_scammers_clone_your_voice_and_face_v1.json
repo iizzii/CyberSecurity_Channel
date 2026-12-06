@@ -1,0 +1,938 @@
+{
+  "schema_version": "2.0.0",
+  "documentary_id": "2026_12_06_how_ai_scammers_clone_your_voice_and_face_v1",
+  "published_date": "2026-12-06",
+  "title": "How AI Scammers Clone Your Voice & Face (5 Real Traps)",
+  "description": "Seeing and hearing used to be proof. Now three seconds of audio or a public video is enough to build a convincing fake.\n\nIn this TrapBlock investigation, we follow five real, documented AI impersonation cases: an Arizona mother who heard her daughter's cloned voice crying in a fake kidnapping call, a French woman tricked out of €830,000 by AI-generated Brad Pitt photos and videos, a Ferrari executive who stopped a deepfake CEO call on WhatsApp with one question, a North Korean fake IT worker who passed four video interviews at KnowBe4 using an AI-enhanced photo, and the multi-person deepfake video call that drained $25.6 million from engineering firm Arup in Hong Kong.\n\nFor each trap you'll see how it works, the exact moment it could have been stopped, and the defense that beats it. Then we finish with a simple playbook: a family safe word, the hang-up-and-call-back rule, the shared-memory check, and out-of-band verification for money transfers.\n\nEducational content: real cases are dramatized with 3D recreations and recreated graphics for awareness only.\n\nSources: FBI Internet Crime Complaint Center (IC3), Federal Trade Commission (FTC), U.S. Senate Judiciary Committee, KnowBe4, Bloomberg, Agence France-Presse (AFP), Hong Kong Police (via IDEMIA and World Economic Forum)",
+  "pinned_comment": "Honest question: if you got a frantic call right now that sounded 100% like someone you love, do you already have a family safe word? Tell us which of these five AI traps surprised you most, and send this to your parents tonight.",
+  "tags": [
+    "ai voice cloning scam",
+    "deepfake scam",
+    "how ai scammers clone your voice",
+    "ai scams explained",
+    "arup deepfake scam",
+    "25 million deepfake video call",
+    "jennifer destefano ai scam",
+    "virtual kidnapping scam",
+    "ferrari ceo deepfake",
+    "knowbe4 north korean hacker",
+    "fake it worker scam",
+    "brad pitt ai scam",
+    "voice cloning fraud",
+    "deepfake video call",
+    "family safe word",
+    "vishing",
+    "imposter scam",
+    "fbi ic3 ai fraud",
+    "ftc voice cloning",
+    "social engineering",
+    "cybersecurity documentary",
+    "ai fraud prevention",
+    "trapblock"
+  ],
+  "entity_tags": ["ai_voice_cloning", "deepfake", "fbi_ic3", "ftc", "jennifer_destefano", "brad_pitt_scam", "ferrari", "benedetto_vigna", "knowbe4", "dprk_it_worker", "arup", "hong_kong_police", "vishing", "social_engineering"],
+  "thumbnail_path": "assets/thumbnails/how_ai_scammers_clone_your_voice_and_face_5_real_traps.jpg",
+  "narrator": {
+    "engine": "auto",
+    "gemini_model": "gemini-3.8-flash-tts",
+    "gemini_voice": "Charon",
+    "kokoro_voice": "am_michael",
+    "kokoro_speed": 1.0
+  },
+  "caption_mode": "cc_only",
+  "title_card_sec": 4.2,
+  "end_screen_sec": 12.0,
+  "sources": [
+    {"name": "FBI IC3 2025 Internet Crime Report", "url": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf"},
+    {"name": "FBI Press Release: Cryptocurrency and AI Scams (April 2026)", "url": "https://www.fbi.gov/news/press-releases/cryptocurrency-and-ai-scams-bilk-americans-of-billions"},
+    {"name": "FBI IC3 PSA: Criminals Use Generative AI to Facilitate Financial Fraud (Dec 2024)", "url": "https://www.ic3.gov/PSA/2024/PSA241203"},
+    {"name": "FBI IC3 PSA: Senior U.S. Officials Impersonated in Malicious Messaging Campaign (Dec 2025)", "url": "https://www.ic3.gov/PSA/2025/PSA251219"},
+    {"name": "FTC Consumer Alert: Scammers use AI to enhance their family emergency schemes", "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes"},
+    {"name": "U.S. Senate Judiciary Committee: Written Statement of Jennifer DeStefano (June 2023)", "url": "https://www.judiciary.senate.gov/imo/media/doc/2023-06-13%20PM%20-%20Testimony%20-%20DeStefano.pdf"},
+    {"name": "The Guardian: US mother gets call from 'kidnapped daughter' – AI scam", "url": "https://www.theguardian.com/us-news/2023/jun/14/ai-kidnapping-scam-senate-hearing-jennifer-destefano"},
+    {"name": "Courthouse News / AFP: French woman scammed in fake Brad Pitt AI scheme", "url": "https://www.courthousenews.com/french-woman-faces-cyberbullying-after-falling-for-fake-brad-pitt/"},
+    {"name": "Team-BHP (citing Bloomberg): Ferrari CEO impersonated via deepfake in scam attempt", "url": "https://www.team-bhp.com/news/ferrari-ceo-impersonated-deepfake-scam-attempt"},
+    {"name": "KnowBe4 Blog: How a North Korean Fake IT Worker Tried to Infiltrate Us (July 2024)", "url": "https://blog.knowbe4.com/how-a-north-korean-fake-it-worker-tried-to-infiltrate-us"},
+    {"name": "IDEMIA: Anatomy of the $25.6 Million Arup Deepfake Scam", "url": "https://www.idemia.com/insights/anatomy-256-million-arup-scam-everyone-recognized-faces-no-one-verified-them"}
+  ],
+  "chapters": [
+    {
+      "chapter_id": "ch00_intro_seeing_isnt_believing",
+      "kind": "intro",
+      "chapter_title": "Why Seeing and Hearing Isn't Proof Anymore",
+      "card_kicker": "INTRO",
+      "card_subtitle": "A familiar voice on the phone, or a familiar face on video, can now be built from public clips.",
+      "hud_chapter_label": "INTRO · SEEING ISN'T BELIEVING",
+      "show_title_card": false,
+      "source_name": "FBI Internet Crime Complaint Center",
+      "source_url": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf",
+      "verified_facts": [
+        "In 2025, the first year the FBI's IC3 tracked artificial intelligence as a complaint descriptor, it logged 22,364 AI-related complaints with $893 million in adjusted losses.",
+        "The FBI noted those figures are likely low because many victims never realize AI was used in the scam.",
+        "In January 2024, scammers used a multi-person deepfake video call impersonating Arup's CFO and London colleagues to steal HK$200 million ($25.6 million)."
+      ],
+      "blocks": [
+        {
+          "mood": "cold_open",
+          "pause_after_sec": 0.4,
+          "shots": [
+            {
+              "narration_text": "You hear your daughter sobbing on the phone. Or you see your boss on a live video call. You don't question it. You act.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "caller_id", "header": "Unknown Caller", "body": "Incoming call · Familiar voice on the line", "highlight_red_text": "HELP ME, MOM", "badge_text": "VOICE CLONE ACTIVE"},
+              "props": ["ai_voice_box"],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "In 2025, the first year the FBI tracked AI in cybercrime complaints, Americans reported $893 million in AI-linked losses. And the FBI says the real number is likely much higher.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "stat", "kicker": "FBI INTERNET CRIME REPORT · 2025", "title": "Reported AI-linked cybercrime losses in 2025", "body": "From 22,364 complaints in the first year IC3 tracked AI. Many victims never realize AI was involved.", "count_to": 893, "prefix": "$", "suffix": "M", "decimals": 0, "source": "FBI Internet Crime Complaint Center (IC3), 2025 annual report", "accent": "danger"},
+              "sfx": "cash_drain"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.35,
+          "shots": [
+            {
+              "narration_text": "And trap number five?",
+              "beat_label": "TRAP 05 · SNEAK PEEK",
+              "set_id": "server_rack_room",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "smug_nod", "accessory": "hoodie"}],
+              "props": ["ai_voice_box", "data_packets"]
+            },
+            {
+              "narration_text": "A finance worker joins a video call with his CFO and familiar coworkers. He sees their faces. He hears their voices.",
+              "hold_sec": 0.7,
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Video Conference · 5 participants", "body": "CFO (London) and finance colleagues on camera", "badge_text": "EVERY FACE LOOKS REAL"}
+            },
+            {
+              "narration_text": "Not a single person on that screen was real. And $25.6 million vanished.",
+              "hold_sec": 0.4,
+              "set_id": "hacker_den",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "bank_balance", "header": "CORPORATE TREASURY", "body": "15 transfers authorized after video call", "amount_start": 25600000.0, "amount_end": 0.0, "badge_text": "ALL PARTICIPANTS: DEEPFAKE"},
+              "props": ["red_arrow"],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "First, the phone call no parent is ready for.",
+              "set_id": "living_room_night",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "caller_id", "header": "Unknown Number", "body": "Incoming call · 4:15 PM"},
+              "sfx": "phone_buzz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch01_cloned_voice_kidnapping_destefano",
+      "kind": "trap",
+      "chapter_title": "The Cloned Voice That Faked a Kidnapping",
+      "card_kicker": "TRAP #01",
+      "card_subtitle": "A panicked voice that sounds just like your child begs for help while a stranger demands cash.",
+      "hud_chapter_label": "TRAP 01 / 05 · VOICE CLONE RANSOM",
+      "show_title_card": true,
+      "threat_level": 5,
+      "threat_label": "ELEVATED",
+      "source_name": "U.S. Senate Judiciary Committee & FTC",
+      "source_url": "https://www.judiciary.senate.gov/imo/media/doc/2023-06-13%20PM%20-%20Testimony%20-%20DeStefano.pdf",
+      "verified_facts": [
+        "On June 13, 2023, Arizona mother Jennifer DeStefano testified before the U.S. Senate Judiciary Committee about receiving a virtual kidnapping scam call featuring a voice that sounded identical to her 15-year-old daughter Brie.",
+        "DeStefano testified she heard her daughter crying, saying 'Mom, I messed up' and 'Mom, these bad men have me. Help me!' before a man threatened her and demanded $1 million, then settled on $50,000 in cash.",
+        "Other parents at the dance studio called 911 and reached DeStefano's husband, who confirmed Brie was safely resting in bed at home.",
+        "The FTC warned in March 2023 that scammers only need a short audio clip of a loved one's voice from online content and a voice-cloning program to run family emergency scams."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "June 2023. An Arizona mother named Jennifer DeStefano sat before the U.S. Senate to describe the worst phone call of her life.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "headline", "kicker": "WASHINGTON, D.C. · JUNE 13, 2023", "title": "Arizona mother testifies to U.S. Senate about AI voice-cloning kidnapping hoax", "body": "Scammers used a voice sounding just like her daughter to demand ransom money.", "highlight": "AI voice-cloning kidnapping hoax", "stamp": "SENATE TESTIMONY", "source": "Recreation based on U.S. Senate Judiciary Committee testimony", "accent": "danger"}
+            },
+            {
+              "narration_text": "She had answered an unknown number while at her younger daughter's dance studio. On the line was her 15-year-old daughter, Brie, crying.",
+              "beat_label": "A VOICE YOU NEVER QUESTION",
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "smug", "anim": "answering_call", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "shocked", "anim": "answering_call", "accessory": "glasses"}
+              ],
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "Mom, I messed up, the voice sobbed. Mom, these bad men have me. Help me.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "caller_id", "header": "UNKNOWN NUMBER", "body": "Audio: \"Mom, these bad men have me. Help me!\"", "highlight_red_text": "HELP ME!", "badge_text": "CALL IN PROGRESS"},
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Then a man's voice took over. He threatened her daughter and demanded a million dollars. When she said she didn't have it, he dropped it to $50,000 in cash.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · SENATE TESTIMONY", "title": "The Jennifer DeStefano virtual kidnapping call", "items": ["Unknown number while at a dance studio", "Crying voice matching 15-year-old daughter Brie", "$1 million, negotiated down to $50,000 cash", "Brie found safely resting in bed at home"], "item_labels": ["CONTACT", "BAIT", "DEMAND", "REALITY"], "stamp": "HOAX EXPOSED", "source": "U.S. Senate Judiciary Committee, June 13, 2023", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Even when another mom called 911 and came back saying police knew about AI voice scams, Jennifer still couldn't believe it. It wasn't just the voice. It was the sobs.",
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "panicked", "anim": "answering_call", "accessory": "glasses"}],
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "Here's why this trap works so fast. According to the FTC, scammers only need a short audio clip from social media, a voicemail greeting, or a public video.",
+              "beat_label": "BUILT FROM PUBLIC CLIPS",
+              "set_id": "hacker_den",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "VOICE CLONE ENGINE", "body": "Sample imported from public video. Emotion preset: panicked.", "highlight_red_text": "VOICE MODEL READY", "badge_text": "SYNTHETIC AUDIO"},
+              "props": ["ai_voice_box", "data_packets"],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "They feed that clip into a voice-cloning tool, add panic, and count on terror to shut down your logic.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "HOW VOICE-CLONE EXTORTION WORKS", "title": "From public clip to panic", "items": ["Grab short voice clip", "Clone voice with AI", "Call family in panic", "Demand fast cash"], "item_icons": ["globe", "hacker", "phone", "user"], "attacker_index": 1, "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "What saved Jennifer? Other parents around her didn't freeze. They called her husband, who walked into Brie's room and found her safely asleep in bed.",
+              "set_id": "cafe_wifi",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "victim", "slot": "left", "face": "calm", "anim": "answering_call", "accessory": "glasses"},
+                {"role": "bystander", "slot": "right", "face": "calm", "anim": "pointing", "accessory": "cap"}
+              ],
+              "screen_ui": {"type": "safe_verified_site", "header": "Husband · Direct Call", "body": "Brie is safe at home in bed right now", "badge_text": "VERIFIED DIRECTLY"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "No money was lost that day, but Jennifer told senators the trauma lasted for months. In 2025, the FBI logged more than $5 million in reported losses to AI voice-cloning distress scams alone.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "FTC WARNING · MARCH 2023", "title": "What a scammer needs to clone a voice", "body": "The FTC warns a short audio clip from online content and a voice-cloning program is enough.", "count_to": 1, "suffix": " short clip", "decimals": 0, "source": "Federal Trade Commission consumer alert", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Freeze. Rewind to the first ten seconds of that call.",
+              "hold_sec": 0.6,
+              "set_id": "giant_phone_ui",
+              "camera_move": "freeze_frame",
+              "actors": [],
+              "screen_ui": {"type": "caller_id", "header": "UNKNOWN NUMBER", "body": "Panicked familiar voice asking for money right now", "highlight_red_text": "DON'T TRUST THE VOICE", "badge_text": "PAUSE AND VERIFY"},
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "The FTC's rule is blunt: don't trust the voice. Hang up and call your loved one back on the number you already know is theirs.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "FTC & FBI ADVICE", "title": "How to beat a voice-clone call", "items": ["Set a secret family safe word in advance", "Hang up and call them back on their real number", "Check with another family member if they don't pick up", "Never wire money, send crypto, or buy gift cards on a panic call"], "source": "Federal Trade Commission and FBI IC3", "accent": "safe"}
+            },
+            {
+              "narration_text": "Better yet, pick a family safe word tonight. Something boring, offline, and never posted anywhere. No safe word, no money.",
+              "beat_label": "PICK A FAMILY SAFE WORD",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "glasses"}],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "A voice-clone scam takes five minutes of panic. The next trap took over a year, and used AI photos and fake news clips to drain a lifetime of savings.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "dramatic_zoom",
+              "actors": [],
+              "screen_ui": {"type": "whatsapp", "header": "New Message", "body": "Hi, my accounts are frozen and I need your help...", "highlight_red_text": "AI PHOTO ATTACHED", "badge_text": "TRAP 02"},
+              "sfx": "pop_msg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch02_deepfake_celebrity_romance_france",
+      "kind": "trap",
+      "chapter_title": "The Fake Celebrity Who Took €830,000",
+      "card_kicker": "TRAP #02",
+      "card_subtitle": "AI hospital selfies, a fake news anchor, and a romance scam that emptied a bank account.",
+      "hud_chapter_label": "TRAP 02 / 05 · AI ROMANCE SCAM",
+      "show_title_card": true,
+      "threat_level": 6,
+      "threat_label": "HIGH",
+      "source_name": "AFP & FBI IC3",
+      "source_url": "https://www.courthousenews.com/french-woman-faces-cyberbullying-after-falling-for-fake-brad-pitt/",
+      "verified_facts": [
+        "In January 2025, French broadcaster TF1 and AFP reported that a 53-year-old French woman identified as Anne lost €830,000 (about $850,000) to scammers impersonating actor Brad Pitt.",
+        "The scammers sent AI-generated photos and videos, including images claiming Pitt was hospitalized with kidney cancer and had frozen bank accounts, plus a fabricated news clip.",
+        "Anne transferred funds for supposed customs fees and medical treatments, including her €775,000 divorce settlement.",
+        "She began questioning the story after seeing real photos of Brad Pitt with his girlfriend in June 2024, and went to police after scammers posed as a fake FBI agent asking for more money.",
+        "The FBI IC3's December 2024 PSA warned that criminals use AI-generated photos and videos in private messages to 'prove' an online contact is a real person."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "January 2025. A story out of France went viral around the world. A 53-year-old woman named Anne had lost €830,000 to scammers pretending to be Brad Pitt.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "FRANCE · JANUARY 2025", "title": "French woman loses €830,000 to scammers using AI-generated Brad Pitt images", "body": "Fraudsters used synthetic hospital photos and fabricated videos to sustain a long-running romance scam.", "highlight": "€830,000", "stamp": "AI ROMANCE SCAM", "source": "Recreation based on Agence France-Presse and TF1 reporting", "accent": "danger"}
+            },
+            {
+              "narration_text": "Online, people mocked her. That missed the real warning: how AI turns an obvious lie into a custom-built reality.",
+              "beat_label": "CUSTOM-BUILT REALITY",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "whatsapp", "header": "Private Chat", "body": "Sent a photo from the hospital. Please don't tell anyone.", "highlight_red_text": "AI-GENERATED PHOTO", "badge_text": "FAKE PROOF"}
+            },
+            {
+              "narration_text": "The scammers didn't just send text messages. They sent AI-generated photos showing him in a hospital bed, claiming he had kidney cancer and frozen bank accounts.",
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "IMAGE GENERATOR", "body": "Prompt: celebrity in hospital bed holding thank-you sign", "highlight_red_text": "CUSTOM PROOF GENERATED", "badge_text": "SYNTHETIC MEDIA"},
+              "props": ["data_packets"],
+              "sfx": "typing_fast"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "They even fabricated a fake news video featuring an anchor talking about their exclusive relationship. Every time she doubted, they generated fresh proof.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · FRANCE, 2025", "title": "How the fake Brad Pitt scam worked", "items": ["AI-generated hospital photos and videos", "Fabricated news broadcast clip", "Fake customs fees and cancer treatment bills", "€830,000 lost, including €775,000 divorce settlement"], "item_labels": ["PROOF", "ESCALATION", "EXCUSES", "LOSS"], "stamp": "REPORTED TO POLICE", "source": "Agence France-Presse and TF1, January 2025", "accent": "danger"}
+            },
+            {
+              "narration_text": "First, money for supposed customs fees on luxury gifts. Then, transfers to pay for fake medical treatments. She even sent her €775,000 divorce settlement.",
+              "set_id": "bank_vault",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "cash_flying", "accessory": "hoodie"}],
+              "screen_ui": {"type": "bank_balance", "header": "SAVINGS ACCOUNT", "body": "International wire transfers sent over months", "amount_start": 830000.0, "amount_end": 0.0, "badge_text": "LIFE SAVINGS DRAINED"},
+              "props": ["cash_stacks"],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "She only began to break free after seeing real photos of Brad Pitt with his girlfriend in June 2024. When the scammers came back pretending to be a fake FBI agent asking for more money, she went to police.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "alert_report", "header": "SPECIAL AGENT JOHN SMITH", "body": "Send one more fee to recover your funds", "highlight_red_text": "RECOVERY SCAM", "badge_text": "SECOND LAYER TRAP"},
+              "sfx": "alarm_ping"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "In December 2024, the FBI warned specifically about this: criminals now generate custom photos and videos for private chats just to prove an online stranger is real.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "FBI INTERNET CRIME REPORT · 2025", "title": "Reported confidence and romance scam losses in 2025", "body": "Nearly $929 million lost overall, including more than $19 million where victims explicitly identified AI.", "count_to": 929, "prefix": "$", "suffix": "M", "decimals": 0, "source": "FBI Internet Crime Complaint Center (IC3), 2025 annual report", "accent": "danger"}
+            },
+            {
+              "narration_text": "You don't have to be gullible to fall for it. You just have to assume that a selfie or short video is still proof of identity.",
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "panicked", "anim": "staring_at_phone", "accessory": "glasses"}]
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Freeze. Why did those fake photos work? Because they answered the wrong question.",
+              "hold_sec": 0.5,
+              "set_id": "giant_phone_ui",
+              "camera_move": "freeze_frame",
+              "actors": [],
+              "screen_ui": {"type": "whatsapp", "header": "Private Chat", "body": "Photo sent to prove I'm real. Can you wire the fee today?", "highlight_red_text": "MONEY REQUEST = RED FLAG", "badge_text": "STOP HERE"},
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "The FBI's rule cuts straight through the tech: never send money, crypto, or gift cards to anyone you have only met online or over the phone. No matter what photo or video they send.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "FBI IC3 GUIDANCE · DECEMBER 2024", "title": "How to stop AI romance & celebrity scams", "items": ["Never send money to someone you have only met online", "Treat selfies and short video clips as easy to fake", "Watch for secrecy requests and urgent crisis stories", "Beware 'recovery agents' asking for fees after a scam"], "source": "FBI IC3 PSA, December 3, 2024", "accent": "safe"}
+            },
+            {
+              "narration_text": "Okay, you'd never send money to a stranger online. What if the WhatsApp message and phone call come from your own CEO?",
+              "set_id": "office_hr_desk",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "whatsapp", "header": "CEO · New Number", "body": "Confidential acquisition. Need to speak urgently.", "highlight_red_text": "CONFIDENTIAL DEAL", "badge_text": "NEW NUMBER"},
+              "sfx": "pop_msg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch03_ferrari_deepfake_ceo_call",
+      "kind": "trap",
+      "chapter_title": "The Deepfake CEO Who Called Ferrari",
+      "card_kicker": "TRAP #03",
+      "card_subtitle": "WhatsApp messages from a new number, then a voice that sounded just like the boss.",
+      "hud_chapter_label": "TRAP 03 / 05 · DEEPFAKE CEO",
+      "show_title_card": true,
+      "threat_level": 7,
+      "threat_label": "SEVERE",
+      "source_name": "Bloomberg",
+      "source_url": "https://www.team-bhp.com/news/ferrari-ceo-impersonated-deepfake-scam-attempt",
+      "verified_facts": [
+        "In July 2024, Bloomberg reported that scammers tried to impersonate Ferrari CEO Benedetto Vigna using WhatsApp messages and an AI-cloned voice call to a Ferrari executive.",
+        "The messages came from an unfamiliar phone number using a profile picture of Vigna and claimed a confidential China-related acquisition required a currency-hedge transaction.",
+        "On the follow-up phone call, the voice closely mimicked Vigna's Southern Italian accent, with excuses about poor reception.",
+        "The executive noticed slight mechanical intonations and asked which book Vigna had recently recommended to him; the scammer immediately hung up."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "July 2024. A senior executive at Ferrari got a flurry of WhatsApp messages from his boss, CEO Benedetto Vigna.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "ITALY · JULY 2024", "title": "Ferrari executive foils deepfake scam impersonating CEO Benedetto Vigna", "body": "Scammers used WhatsApp messages and a cloned voice call to push a secret deal.", "highlight": "deepfake scam", "stamp": "BLOCKED", "source": "Recreation based on Bloomberg reporting, July 2024", "accent": "info"}
+            },
+            {
+              "narration_text": "The profile picture looked right. The tone felt urgent. There was a confidential acquisition, a China-related deal, and it needed a quick currency-hedge transaction.",
+              "beat_label": "URGENCY + SECRECY",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "whatsapp", "header": "CEO (Different Number)", "body": "We have a confidential deal. Don't loop in anyone else yet. Pick up my call.", "highlight_red_text": "DON'T LOOP IN ANYONE", "badge_text": "UNFAMILIAR NUMBER"},
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "One red flag right away: the messages came from a different phone number.",
+              "set_id": "office_hr_desk",
+              "camera_move": "static",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "props": ["warning_stamp"]
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "Then the phone rang. The voice on the other end sounded remarkably like the Ferrari CEO, right down to his accent.",
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "smug", "anim": "answering_call", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "suspicious", "anim": "answering_call", "accessory": "glasses"}
+              ],
+              "props": ["ai_voice_box"],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "To explain away any awkwardness, the caller blamed bad mobile reception. Classic cover for AI voice latency.",
+              "beat_label": "BLAMING 'BAD RECEPTION'",
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "LIVE VOICE SYNTHESIS", "body": "Public CEO interviews loaded. Real-time accent filter active.", "highlight_red_text": "LATENCY: 0.4s", "badge_text": "AI VOICE PROXY"},
+              "props": ["ai_voice_box", "glowing_cable"]
+            },
+            {
+              "narration_text": "Executives are easy targets for voice cloning. Their speeches, earnings calls, and press interviews are all over the internet.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "HOW CEO VOICE FRAUD WORKS", "title": "Cloning a public executive", "items": ["Scrape public talks", "Clone CEO's voice", "Message from new number", "Push secret transfer"], "item_icons": ["globe", "hacker", "phone", "lock"], "attacker_index": 1, "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.55,
+          "shots": [
+            {
+              "narration_text": "The Ferrari executive listened closely. He caught slight mechanical intonations in the voice, and he refused to rush.",
+              "beat_label": "ONE QUESTION KILLED IT",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "answering_call", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Verification Check", "body": "\"Sorry, Benedetto. What was the title of the book you recommended to me last week?\"", "badge_text": "SHARED MEMORY TEST"}
+            },
+            {
+              "narration_text": "He asked one simple question: which book had the CEO recently recommended to him? The line went dead. The scammer hung up on the spot.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · FERRARI, JULY 2024", "title": "How one question stopped a deepfake CEO", "items": ["WhatsApp from a new number with CEO's photo", "AI-cloned voice pitching a secret deal", "Slight mechanical intonations", "Asked about a recent book recommendation; caller hung up"], "item_labels": ["CONTACT", "TACTIC", "CLUE", "KILL SWITCH"], "stamp": "SCAM FOILED", "source": "Bloomberg, July 2024", "accent": "safe"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. Notice why that question worked so well.",
+              "hold_sec": 0.7,
+              "set_id": "split_screen_call",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "panicked", "anim": "idle", "accessory": "hoodie"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "pointing", "accessory": "glasses"}
+              ],
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "An AI model can clone a voice from YouTube. It cannot know a private conversation you had in the hallway last Tuesday.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "The Ferrari Test", "body": "Ask something only the real person knows, then call back on their saved number", "badge_text": "AI CAN'T GUESS PRIVATE MEMORY"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "In December 2025, the FBI warned that impersonators are still using AI voice memos and spoofed numbers to target officials and executives. New number plus secrecy plus urgency is always a stop sign.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "THE FERRARI PLAYBOOK", "title": "When a boss calls from a new number", "items": ["Treat any new number or profile photo as unverified", "Ask a specific shared-memory question", "Hang up and call back on the official company directory number", "Never approve a confidential transfer from a single call"], "source": "FBI IC3 PSA, December 19, 2025", "accent": "safe"}
+            },
+            {
+              "narration_text": "But scammers aren't just calling your office. In the next case, a fake persona applied for a job, passed four live video interviews, and got a company MacBook shipped to his door.",
+              "set_id": "front_door_delivery",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "idle", "accessory": "hoodie"}],
+              "props": ["data_packets"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch04_knowbe4_fake_it_worker_ai",
+      "kind": "trap",
+      "chapter_title": "The Fake Employee Who Passed 4 Video Interviews",
+      "card_kicker": "TRAP #04",
+      "card_subtitle": "A stolen U.S. identity, an AI-altered photo, and a corporate laptop loading malware on day one.",
+      "hud_chapter_label": "TRAP 04 / 05 · FAKE AI HIRE",
+      "show_title_card": true,
+      "threat_level": 8,
+      "threat_label": "CRITICAL",
+      "source_name": "KnowBe4",
+      "source_url": "https://blog.knowbe4.com/how-a-north-korean-fake-it-worker-tried-to-infiltrate-us",
+      "verified_facts": [
+        "On July 23, 2024, cybersecurity company KnowBe4 publicly disclosed that it had unknowingly hired a North Korean fake IT worker as a Principal Software Engineer for its internal IT AI team.",
+        "The applicant used a real but stolen U.S.-based identity and submitted a stock photo enhanced with AI; HR conducted four video conference interviews and ran background checks that came back clear.",
+        "On July 15, 2024, starting at 9:55 PM EST, the moment the company Mac workstation was received, the new hire began loading malware using a Raspberry Pi.",
+        "KnowBe4's EDR software alerted the Security Operations Center, which contained the device by about 10:20 PM EST. No illegal access was gained and no data was lost.",
+        "KnowBe4 corroborated with Mandiant and the FBI that the hire was a North Korean fake IT worker operating through a remote laptop farm."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "July 2024. KnowBe4, one of the biggest security training companies on earth, needed a Principal Software Engineer for its internal AI team. They hired someone who passed every single check.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "UNITED STATES · JULY 23, 2024", "title": "KnowBe4 reveals it unknowingly hired a North Korean fake IT worker", "body": "The applicant passed four video interviews and background checks using a stolen U.S. identity and an AI-altered photo.", "highlight": "passed four video interviews", "stamp": "DISCLOSED", "source": "Recreation based on KnowBe4 incident report, July 23, 2024", "accent": "danger"}
+            },
+            {
+              "narration_text": "Four separate video interviews. Background checks. Reference checks. All clear. The identity belonged to a real person in the United States, stolen and paired with an AI-enhanced stock photo.",
+              "beat_label": "4 VIDEO INTERVIEWS. ALL CLEAR.",
+              "set_id": "office_hr_desk",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "typing", "accessory": "glasses"},
+                {"role": "scammer", "slot": "right", "face": "smug", "anim": "smug_nod", "accessory": "hoodie"}
+              ],
+              "screen_ui": {"type": "safe_verified_site", "header": "HR Onboarding · Approved", "body": "4 video interviews complete · Background check clear", "badge_text": "HIRED"}
+            },
+            {
+              "narration_text": "So KnowBe4 shipped out a brand-new company Mac workstation.",
+              "set_id": "front_door_delivery",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "bystander", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "cap"}],
+              "props": ["glowing_cable"]
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "July 15th, 9:55 PM. The moment the Mac was powered on, the new hire immediately started loading malware, pulling files over a Raspberry Pi.",
+              "set_id": "hacker_den",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing", "accessory": "hoodie"}],
+              "screen_ui": {"type": "alert_report", "header": "EDR ALERT · 9:55 PM EST", "body": "Suspicious activity detected on new hire workstation", "highlight_red_text": "MALWARE LOADING", "badge_text": "SOC ALERT"},
+              "props": ["glowing_cable", "data_packets"],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "KnowBe4's endpoint security software flagged it immediately. The Security Operations Center called the new hire to ask what was going on.",
+              "set_id": "server_rack_room",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "authority", "slot": "center", "face": "suspicious", "anim": "answering_call", "accessory": "badge"}],
+              "screen_ui": {"type": "alert_report", "header": "SECURITY OPERATIONS CENTER", "body": "New hire claims unavailable for a call, then goes unresponsive", "highlight_red_text": "CONTAIN HOST NOW", "badge_text": "INCIDENT RESPONSE"},
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "The new hire dodged the call, then went silent. By 10:20 PM, just 25 minutes after it started, the SOC locked down the laptop.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "timeline", "kicker": "INSIDE THE 25-MINUTE CATCH", "title": "How KnowBe4 stopped the fake hire", "items": ["Applicant passes 4 video interviews with AI-altered photo", "9:55 PM: Malware activity starts on the new Mac", "SOC calls the new hire; account goes unresponsive", "10:20 PM: Security team contains the laptop; zero data lost"], "item_labels": ["HIRING", "JULY 15 · 9:55 PM", "JULY 15 · 10:10 PM", "JULY 15 · 10:20 PM"], "source": "KnowBe4 incident report, July 23, 2024", "accent": "safe"}
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.55,
+          "shots": [
+            {
+              "narration_text": "Mandiant and the FBI helped confirm the truth. The new engineer was a North Korean fake IT worker connecting remotely through a U.S. laptop farm.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · KNOWBE4, JULY 2024", "title": "The AI-enhanced insider threat", "items": ["Real but stolen U.S. identity + AI-enhanced stock photo", "Remote laptop farm receiving the company Mac", "Malware loaded via Raspberry Pi on day one", "Contained in ~25 minutes; no data compromised"], "item_labels": ["IDENTITY", "DELIVERY", "PAYLOAD", "OUTCOME"], "stamp": "CONTAINED", "source": "KnowBe4, corroborated with Mandiant and FBI", "accent": "info"}
+            },
+            {
+              "narration_text": "And in its 2025 report, the FBI specifically warned that threat actors are now using voice spoofing and deepfakes in job interviews not just for paychecks, but for direct network access.",
+              "set_id": "crypto_tunnel",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "scammer", "slot": "center", "face": "smug", "anim": "typing", "accessory": "hoodie"}],
+              "props": ["data_packets"]
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. What saved KnowBe4 wasn't the interview. It was what happened after.",
+              "hold_sec": 0.6,
+              "set_id": "server_rack_room",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "authority", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "badge"}],
+              "props": ["lock_icon"],
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "They gave the new hire minimal day-one access, monitored the laptop with endpoint detection, and didn't hesitate to lock it down.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "checklist", "kicker": "KNOWBE4 HIRING LESSONS", "title": "How teams block fake AI hires", "items": ["Ship hardware only to verified home addresses, not drop boxes", "Watch for VOIP numbers, mismatched addresses, and camera avoidance", "Give new hires minimal access on day one", "Monitor new laptops with active endpoint alerts"], "source": "KnowBe4 hiring process updates, October 2024", "accent": "safe"}
+            },
+            {
+              "narration_text": "That scammer was stopped in 25 minutes with zero dollars lost. In trap number five, nobody stopped it in time, because every face on the video call looked like someone they already knew.",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "staring_at_phone", "accessory": "glasses"}],
+              "screen_ui": {"type": "alert_report", "header": "URGENT VIDEO CALL", "body": "CFO and London team waiting in the meeting room", "highlight_red_text": "JOIN NOW", "badge_text": "TRAP 05"},
+              "sfx": "glitch_zap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch05_arup_deepfake_video_call_25m",
+      "kind": "trap",
+      "chapter_title": "The Deepfake Video Call That Stole $25.6 Million",
+      "card_kicker": "TRAP #05",
+      "card_subtitle": "He saw his CFO. He saw his coworkers. Every single person on the call was fake.",
+      "hud_chapter_label": "TRAP 05 / 05 · $25.6M DEEPFAKE",
+      "show_title_card": true,
+      "threat_level": 10,
+      "threat_label": "MAXIMUM",
+      "source_name": "Hong Kong Police & Arup",
+      "source_url": "https://www.idemia.com/insights/anatomy-256-million-arup-scam-everyone-recognized-faces-no-one-verified-them",
+      "verified_facts": [
+        "In January 2024, a finance employee at British engineering firm Arup in Hong Kong received a phishing email posing as the company's UK-based CFO requesting confidential financial transactions.",
+        "Initially suspicious, the employee was invited to a multi-person video conference where he saw and heard people who looked and sounded like the CFO and familiar colleagues from the London office.",
+        "Every other participant on the video call was an AI-generated deepfake built from publicly available video and audio footage.",
+        "Convinced by the call, the employee made 15 wire transfers totaling HK$200 million (about $25.6 million) to five separate bank accounts.",
+        "The fraud was only discovered about a week later when the employee contacted headquarters directly; Arup's core IT systems were not breached, and no funds have been recovered."
+      ],
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "Mid-January 2024. Hong Kong. A finance worker at the global engineering firm Arup got an email claiming to be from the company's chief financial officer in the UK.",
+              "hold_sec": 0.5,
+              "graphic": {"type": "headline", "kicker": "HONG KONG · JANUARY 2024", "title": "Finance worker tricked into paying $25.6 million after deepfake video call", "body": "Every single colleague on the multi-person conference call was an AI recreation.", "highlight": "$25.6 million", "stamp": "CONFIRMED BY POLICE", "source": "Recreation based on Hong Kong Police and Arup disclosures", "accent": "danger"}
+            },
+            {
+              "narration_text": "The email asked for a series of confidential transactions. To his credit, the employee was suspicious. It looked like phishing.",
+              "beat_label": "HE WAS SUSPICIOUS AT FIRST",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "phishing_url", "header": "FROM: CFO (UK Office)", "body": "We need to execute a confidential transaction. Join the video call to confirm.", "highlight_red_text": "CONFIDENTIAL TRANSACTION", "badge_text": "INITIAL DOUBT"},
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "So the scammers did something almost nobody had seen before. They invited him onto a group video call.",
+              "set_id": "server_rack_room",
+              "camera_move": "whip_pan",
+              "actors": [{"role": "scammer", "slot": "center", "face": "evil_grin", "anim": "smug_nod", "accessory": "hoodie"}],
+              "props": ["ai_voice_box", "data_packets"]
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "When the call opened, his doubts melted away. Right there on screen was the CFO, alongside other familiar colleagues from the London office.",
+              "beat_label": "EVERY FACE LOOKED FAMILIAR",
+              "set_id": "split_screen_call",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "scammer", "slot": "left", "face": "calm", "anim": "pointing", "accessory": "glasses"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "staring_at_phone", "accessory": "glasses"}
+              ],
+              "props": ["ai_voice_box"]
+            },
+            {
+              "narration_text": "They looked right. They sounded right. They gave him instructions, and he followed them. No firewall was breached. No password was cracked.",
+              "hold_sec": 0.6,
+              "graphic": {"type": "flow", "kicker": "ANATOMY OF THE ARUP HEIST", "title": "How deepfakes beat corporate trust", "items": ["Scrape public videos", "Phishing email as CFO", "All-deepfake group call", "15 wire transfers"], "item_icons": ["globe", "hacker", "server", "lock"], "attacker_index": 2, "accent": "danger"}
+            },
+            {
+              "narration_text": "Over the next few days, he executed 15 separate transfers into five different bank accounts.",
+              "set_id": "bank_vault",
+              "camera_move": "shake_impact",
+              "actors": [{"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "cash_flying", "accessory": "hoodie"}],
+              "screen_ui": {"type": "bank_balance", "header": "OUTGOING WIRES · 15 TRANSFERS", "body": "Sent to 5 separate bank accounts across Hong Kong", "amount_start": 25600000.0, "amount_end": 0.0, "badge_text": "HK$200 MILLION GONE"},
+              "props": ["cash_stacks"],
+              "sfx": "cash_drain"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "The total: 200 million Hong Kong dollars, roughly $25.6 million.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "stat", "kicker": "ARUP · HONG KONG, JANUARY 2024", "title": "Stolen in a single deepfake video-call scam", "body": "15 transfers to 5 accounts. Every colleague on the video call was an AI recreation.", "count_to": 25.6, "prefix": "$", "suffix": "M", "decimals": 1, "source": "Hong Kong Police and Arup disclosures", "accent": "danger"}
+            },
+            {
+              "narration_text": "He only found out a week later, when he finally checked in with headquarters directly. Every single person on that video call had been an AI deepfake.",
+              "hold_sec": 0.8,
+              "graphic": {"type": "case_file", "kicker": "CASE FILE · ARUP, 2024", "title": "Everyone recognized the faces. Nobody verified them.", "items": ["Phishing email from fake UK CFO", "Multi-person deepfake video call", "15 transfers totaling $25.6 million", "Core IT systems not breached; funds unrecovered"], "item_labels": ["LURE", "CONVINCER", "DAMAGE", "STATUS"], "stamp": "UNRECOVERED", "source": "Hong Kong Police and Arup statements", "accent": "danger"}
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.7,
+          "shots": [
+            {
+              "narration_text": "Freeze. That employee did what almost any human would do. He trusted his own eyes.",
+              "hold_sec": 0.8,
+              "set_id": "office_hr_desk",
+              "camera_move": "freeze_frame",
+              "actors": [{"role": "victim", "slot": "center", "face": "shocked", "anim": "idle", "accessory": "glasses"}],
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.45,
+          "shots": [
+            {
+              "narration_text": "And that's the shift we all have to make: recognition is no longer verification. Seeing a face on video is not proof of identity.",
+              "beat_label": "RECOGNITION IS NOT VERIFICATION",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Out-of-Band Approval", "body": "Confirm high-value transfers in a separate, verified system or known phone number", "badge_text": "SEPARATE CHANNEL REQUIRED"},
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Any high-stakes transfer needs a second, independent channel. Not a link sent in the same email. Not a meeting hosted by the caller. A number or system you open yourself.",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "Five AI traps. One simple playbook. Here's how to protect yourself and your family tonight.",
+              "set_id": "front_door_delivery",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "smug_nod", "accessory": "glasses"}],
+              "props": ["lock_icon"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch06_defense_playbook",
+      "kind": "defense",
+      "chapter_title": "The Playbook That Beats All Five",
+      "card_kicker": "THE PLAYBOOK",
+      "card_subtitle": "You can't always spot an AI fake with your eyes or ears. You beat it with a habit.",
+      "hud_chapter_label": "THE PLAYBOOK · VERIFY EVERYTHING",
+      "show_title_card": true,
+      "source_name": "FBI IC3 & FTC",
+      "source_url": "https://www.ic3.gov/PSA/2025/PSA251219",
+      "verified_facts": [
+        "In its December 19, 2025 PSA, the FBI stated that AI-generated content has advanced to the point that it is often difficult to identify, and urged the public to create a secret word or phrase with family members.",
+        "The FBI recommends independently identifying a phone number for the person or organization and calling back to verify authenticity.",
+        "The FTC advises never trusting a voice alone during a family emergency call and never sending wire transfers, crypto, or gift cards under pressure."
+      ],
+      "blocks": [
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "Here is the uncomfortable truth: you cannot rely on spotting glitches anymore. Even the FBI says so.",
+              "set_id": "server_rack_room",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "victim", "slot": "left", "face": "suspicious", "anim": "idle", "accessory": "glasses"},
+                {"role": "authority", "slot": "right", "face": "calm", "anim": "pointing", "accessory": "badge"}
+              ],
+              "props": ["lock_icon"]
+            },
+            {
+              "narration_text": "In December 2025, the FBI's Internet Crime Complaint Center put it plainly: AI-generated content has advanced to the point that it is often difficult to identify.",
+              "hold_sec": 1.0,
+              "graphic": {"type": "quote", "kicker": "FBI IC3 · DECEMBER 19, 2025", "body": "AI-generated content has advanced to the point that it is often difficult to identify. Create a secret word or phrase with your family members to verify their identities.", "source": "FBI Internet Crime Complaint Center (IC3) Public Service Announcement", "accent": "info"}
+            },
+            {
+              "narration_text": "You don't beat deepfakes by squinting harder at the screen. You beat them by forcing verification onto a channel the scammer doesn't control.",
+              "set_id": "giant_phone_ui",
+              "camera_move": "phone_close_up",
+              "actors": [],
+              "screen_ui": {"type": "safe_verified_site", "header": "Verification Rule", "body": "Hang up. Open your own contacts. Call back yourself.", "badge_text": "BREAK THE SCAMMER'S CHANNEL"},
+              "props": ["lock_icon"]
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.6,
+          "shots": [
+            {
+              "narration_text": "Here is your five-part playbook.",
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "AI Scam Playbook", "body": "Safe word · Callback · Shared memory · Dual approval", "badge_text": "PLAYBOOK MODE"}
+            },
+            {
+              "narration_text": "First, set a secret family safe word tonight, in person. Second, if a loved one calls in panic, hang up and call their saved number yourself. Third, use the Ferrari test: ask a private shared-memory question. Fourth, never send money to anyone you've only met online, no matter what photos they send. And fifth, at work, never approve a wire transfer from a single email or video call.",
+              "hold_sec": 1.2,
+              "graphic": {"type": "checklist", "kicker": "YOUR AI DEFENSE PLAYBOOK", "title": "Do these tonight", "items": ["Agree on a secret family safe word offline", "Hang up on panic calls and dial the real saved number", "Ask a private shared-memory question on suspicious calls", "Never send money to someone you have only met online", "Verify big work transfers through a separate, official channel"], "accent": "safe"}
+            },
+            {
+              "narration_text": "AI can copy a face. It can copy a voice. It cannot copy a habit you set before the phone ever rings.",
+              "beat_label": "HABITS BEAT DEEPFAKES",
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "typing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Family Security Check", "body": "Safe word set · Callback rule agreed · Secrecy = red flag", "badge_text": "PROTECTED"},
+              "props": ["lock_icon"]
+            }
+          ]
+        },
+        {
+          "mood": "resolve",
+          "pause_after_sec": 0.5,
+          "shots": [
+            {
+              "narration_text": "Send this to your parents, your partner, or your finance team tonight. Pick your safe word before you ever need it.",
+              "beat_label": "SET YOUR SAFE WORD TONIGHT",
+              "set_id": "cafe_wifi",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "victim", "slot": "left", "face": "calm", "anim": "pointing", "accessory": "glasses"},
+                {"role": "bystander", "slot": "right", "face": "calm", "anim": "staring_at_phone", "accessory": "cap"}
+              ],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Subscribe to TrapBlock for more real cases, and the defenses that beat them.",
+              "set_id": "courtroom_jail",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "smug_nod", "accessory": "badge"},
+                {"role": "scammer", "slot": "right", "face": "panicked", "anim": "idle", "accessory": "hoodie"}
+              ]
+            },
+            {
+              "narration_text": "Stay curious. Stay skeptical. And never trust a voice without a second check.",
+              "hold_sec": 1.0,
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {"role": "authority", "slot": "left", "face": "calm", "anim": "smug_nod", "accessory": "badge"},
+                {"role": "victim", "slot": "right", "face": "calm", "anim": "idle", "accessory": "glasses"}
+              ],
+              "props": ["lock_icon"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
