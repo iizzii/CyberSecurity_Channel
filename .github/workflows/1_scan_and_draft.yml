@@ -1,14 +1,7 @@
 name: 1 - Scan Feeds & Draft Preview (TrapBlock)
 
 on:
-  schedule:
-    # Off-peak staggered UTC crons supporting 2 Reels/day:
-    # - 03:47 UTC (9:17 AM IST): morning story scan before Slot 1 (11:30 AM IST)
-    # - 09:23 UTC (2:53 PM IST): afternoon scan before Slot 2 (6:30 PM IST)
-    # - 15:17 UTC (8:47 PM IST): evening buffer top-up
-    - cron: "47 3 * * *"
-    - cron: "23 9 * * *"
-    - cron: "17 15 * * *"
+  workflow_dispatch:
   workflow_dispatch:
     inputs:
       topic_hint:

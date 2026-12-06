@@ -1,22 +1,7 @@
 name: 2 - Render Master & Publish (TrapBlock)
 
 on:
-  schedule:
-    # Off-peak staggered UTC crons targeting 2 Reels/Shorts PER DAY (IST):
-    # Slot 1 (11:30 AM IST / 06:00 UTC):
-    # - 05:13 UTC (10:43 AM IST): primary early prerender -> holds ready until 11:29:15 AM IST (05:59:15 UTC)
-    # - 05:47 UTC (11:17 AM IST): backup #1
-    # - 06:19 UTC (11:49 AM IST): catch-up #1 (publishes immediately if Slot 1 unpublished)
-    - cron: "13 5 * * *"
-    - cron: "47 5 * * *"
-    - cron: "19 6 * * *"
-    # Slot 2 (6:30 PM IST / 13:00 UTC):
-    # - 12:13 UTC (5:43 PM IST): primary early prerender -> holds ready until 6:29:15 PM IST (12:59:15 UTC)
-    # - 12:47 UTC (6:17 PM IST): backup #1
-    # - 13:23 UTC (6:53 PM IST): catch-up #1 (publishes immediately if Slot 2 unpublished)
-    - cron: "13 12 * * *"
-    - cron: "47 12 * * *"
-    - cron: "23 13 * * *"
+  workflow_dispatch:
 
   workflow_dispatch:
     inputs:

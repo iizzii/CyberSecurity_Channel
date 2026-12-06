@@ -1,11 +1,6 @@
 name: 6 - Research & Draft 16:9 Long-Form Documentary (TrapBlock)
 
 on:
-  schedule:
-    # Daily check at 7:47 PM IST (14:17 UTC) + 8:13 PM IST backup:
-    # Alternate-day guard publishes 1 long-form documentary every ~48h (>= 42h since last published documentary).
-    - cron: "17 14 * * *"
-    - cron: "43 14 * * *"
   workflow_dispatch:
     inputs:
       topic:
