@@ -210,8 +210,6 @@ def discover_topic_from_feeds(
     primary_model: str = DEFAULT_MODEL,
 ) -> str:
     """Alternate between current verified news-feed topics and high-search evergreen cyber topics."""
-    from src.ingest.feeds import fetch_all_feeds
-
     existing_titles = _collect_covered_titles(history_path, drafts_dir)
     covered = "\n".join(f"- {t}" for t in existing_titles) or "(none)"
     use_evergreen = (len(existing_titles) % 2) == 1
@@ -234,7 +232,10 @@ def discover_topic_from_feeds(
         chosen = str(_parse_json_response(raw).get("topic") or "").strip() or candidates[0]
         return chosen
 
-    items = fetch_all_feeds(max_age_days=21)[:24]
+    from src.ingest.feeds import fetch_verified_feeds
+
+    items, _warnings = fetch_verified_feeds(max_age_days=21)
+    items = items[:24]
     feed_lines = "\n".join(f"- [{it.source_name}] {it.title}" for it in items) or "(feeds empty)"
     prompt = (
         "You are the executive producer for TrapBlock, a YouTube consumer-cybersecurity documentary channel.\n"

@@ -386,7 +386,7 @@ def test_discover_topic_alternates_news_and_evergreen(tmp_path: Path, monkeypatc
     drafts.mkdir()
 
     prompts_seen: list[str] = []
-    monkeypatch.setattr(feeds_mod, "fetch_all_feeds", lambda max_age_days=21: [])
+    monkeypatch.setattr(feeds_mod, "fetch_verified_feeds", lambda max_age_days=21: ([], []))
 
     def fake_gemini(prompt: str, **kwargs):
         prompts_seen.append(prompt)
