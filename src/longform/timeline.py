@@ -21,7 +21,7 @@ import numpy as np
 from src.audio.mixer import _apply_two_pass_loudnorm, _highpass_fft, _read_wav_float
 from src.director.longform_schema import BlockMood, LongformDocumentary
 from src.longform.narration import SR, ChapterNarration
-from src.longform.score import CueSpec, duck_gain, render_score
+from src.longform.score import CueSpec, duck_gain, render_score, room_tone
 
 MOOD_TO_CUE: dict[BlockMood, str] = {
     BlockMood.COLD_OPEN: "cold_open",
@@ -335,6 +335,7 @@ def chapter_storyboard(
         "chapter_count": len(doc.chapters),
         "chapter_kind": chapter.kind,
         "chapter_label": chapter.hud_chapter_label,
+        "source_name": chapter.source_name,
         "threat_level": seg.threat_to,
         "threat_from": seg.threat_from,
         "threat_label": chapter.threat_label,
@@ -602,6 +603,11 @@ def build_master_audio(
             sfx_events.append({"sfx": sfx, "at_sec": round(s.start / SR, 3)})
 
     mix += proc[:, None]
+    # Subtle continuous documentary room-tone floor (-44 dBFS) so pauses never drop to sterile dead air
+    bed = room_tone(total_n, seed=404).astype(np.float32)
+    bed_rms = math.sqrt(float(np.mean(bed.astype(np.float64) ** 2))) or 1e-6
+    bed_target = 10.0 ** (-44.0 / 20.0)
+    mix += bed * np.float32(bed_target / bed_rms)
     # Clean master fade-in (20ms) and smooth documentary cosine fade-out (1.5s) at end screen
     fi = min(int(0.02 * SR), mix.shape[0] // 4)
     fo = min(int(1.5 * SR), mix.shape[0] // 4)

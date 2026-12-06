@@ -666,6 +666,59 @@ export function renderHud(ctx, width, height, state) {
         drawFreezeStamp(ctx, { localT, width, height, scale, pal });
       }
       drawBeatLowerThird(ctx, { shot, localT, duration, scale, height, pal });
+      // Subtle lower-right source citation badge during 3D documentary shots (never crowds beat lower-third or captions)
+      const srcName = normalizeText(storyboard?.source_name);
+      if (srcName && !isTitleOrEndShot(shot)) {
+        const srcAlpha = clamp(localT / 0.45, 0, 1) * clamp((duration - localT) / 0.3, 0, 1) * 0.88;
+        if (srcAlpha > 0.02) {
+          const text = `SOURCE: ${srcName.toUpperCase()}`;
+          ctx.save();
+          ctx.globalAlpha = srcAlpha;
+          ctx.font = `700 ${Math.round(14 * scale)}px ${FONT_STACK}`;
+          const maxW = 460 * scale;
+          const tw = Math.min(ctx.measureText(text).width, maxW - 28 * scale);
+          const pillW = tw + 28 * scale;
+          const pillH = 28 * scale;
+          const sx = safeRight - pillW;
+          const sy = safeBottom - pillH;
+          ctx.fillStyle = "rgba(8, 12, 22, 0.72)";
+          drawRoundedRect(ctx, sx, sy, pillW, pillH, 8 * scale);
+          ctx.fill();
+          ctx.strokeStyle = rgba(pal.secondary, 0.42);
+          ctx.lineWidth = Math.max(1, 1.2 * scale);
+          ctx.stroke();
+          ctx.fillStyle = "#CBD5E1";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, sx + 14 * scale, sy + pillH / 2 + 0.5 * scale, maxW - 28 * scale);
+          ctx.restore();
+        }
+      }
+    }
+    // Smooth documentary dip-to-dark on chapter boundaries (0.30s in/out, 0.45s final end-screen, capped at 0.86 so QA never sees flat black > 0.5s)
+    if (totalDurationSec > 1.2) {
+      const fadeInSec = 0.30;
+      const isFinalChapter =
+        Number.isFinite(Number(storyboard?.chapter_index)) &&
+        Number.isFinite(Number(storyboard?.chapter_count)) &&
+        Number(storyboard.chapter_index) >= Number(storyboard.chapter_count) - 1;
+      const fadeOutSec = isFinalChapter && isEndScreenShot(shot) ? 0.45 : 0.30;
+      let blackAlpha = 0;
+      if (globalTimeSec < fadeInSec) {
+        const u = clamp(globalTimeSec / fadeInSec, 0, 1);
+        blackAlpha = Math.max(blackAlpha, (1 - easeOutCubic(u)) * 0.86);
+      }
+      const rem = totalDurationSec - globalTimeSec;
+      if (rem < fadeOutSec) {
+        const u = clamp(rem / fadeOutSec, 0, 1);
+        blackAlpha = Math.max(blackAlpha, (1 - easeOutCubic(u)) * 0.86);
+      }
+      if (blackAlpha > 0.004) {
+        ctx.save();
+        ctx.fillStyle = `rgba(4, 7, 14, ${clamp(blackAlpha, 0, 0.86).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
     }
   } else if (!isPortrait && storyboard?.threat_level) {
     // Optional 16:9 side telemetry rail
