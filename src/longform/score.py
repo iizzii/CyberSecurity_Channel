@@ -731,7 +731,7 @@ def render_score(
     score = np.zeros((total_n, 2), dtype=np.float32)
     plan = merge_adjacent_cues(cues)
     xfade = int(xfade_sec * SR)
-    short = int(0.05 * SR)
+    short = int(0.16 * SR)
     for idx, cue in enumerate(plan):
         nxt = plan[idx + 1] if idx + 1 < len(plan) else None
         prev = plan[idx - 1] if idx > 0 else None

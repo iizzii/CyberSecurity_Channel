@@ -45,10 +45,64 @@ SFX_REL_DB: dict[str, float] = {
 }
 VOICE_TARGET_DBFS = -19.0
 CHAPTER_VOICE_DBFS = -20.0
-MUSIC_BELOW_VOICE_DB = 7.0
-DUCK_DEPTH_DB = 10.0
+MUSIC_BELOW_VOICE_DB = 7.5
+DUCK_DEPTH_DB = 8.5
 CAPTION_MAX_CHARS = 84
 CAPTION_LINE_CHARS = 42
+
+
+def smooth_voice_level(
+    mono: np.ndarray,
+    target_dbfs: float = CHAPTER_VOICE_DBFS,
+    max_boost_db: float = 5.0,
+    max_cut_db: float = 5.0,
+    hop_sec: float = 0.05,
+    window_sec: float = 1.6,
+) -> np.ndarray:
+    """Gentle broadcast auto-leveler that evens out paragraph-to-paragraph voice dips without pumping."""
+    x = np.asarray(mono, dtype=np.float64).reshape(-1)
+    if x.size == 0:
+        return x
+    hop = max(1, int(hop_sec * SR))
+    n_hops = int(math.ceil(x.size / hop))
+    if n_hops < 4:
+        return x
+    padded = np.zeros(n_hops * hop, dtype=np.float64)
+    padded[: x.size] = x
+    frames = padded.reshape(n_hops, hop)
+    rms = np.sqrt(np.mean(frames**2, axis=1) + 1e-12)
+    peak = float(np.max(rms))
+    if peak <= 1e-6:
+        return x
+    speech_thresh = max(peak * 0.06, 10.0 ** (-44.0 / 20.0))
+    active = rms >= speech_thresh
+
+    # Compute local active-speech RMS in a sliding window; hold neutral gain across pauses
+    half_w = max(1, int(round((window_sec / hop_sec) / 2.0)))
+    gain_db = np.zeros(n_hops, dtype=np.float64)
+    last_db = 0.0
+    for i in range(n_hops):
+        if not active[i]:
+            gain_db[i] = last_db
+            continue
+        lo = max(0, i - half_w)
+        hi = min(n_hops, i + half_w + 1)
+        win_act = rms[lo:hi][active[lo:hi]]
+        if win_act.size > 0:
+            loc_db = 20.0 * math.log10(max(float(np.sqrt(np.mean(win_act**2))), 1e-9))
+            last_db = max(-max_cut_db, min(max_boost_db, target_dbfs - loc_db))
+        gain_db[i] = last_db
+
+    # Bidirectional exponential smoothing (~0.45s glide) so gain changes are completely inaudible
+    alpha = math.exp(-hop_sec / 0.45)
+    for i in range(1, n_hops):
+        gain_db[i] = alpha * gain_db[i - 1] + (1.0 - alpha) * gain_db[i]
+    for i in range(n_hops - 2, -1, -1):
+        gain_db[i] = alpha * gain_db[i + 1] + (1.0 - alpha) * gain_db[i]
+
+    centers = (np.arange(n_hops) + 0.5) * hop
+    env_gain = 10.0 ** (np.interp(np.arange(x.size), centers, gain_db) / 20.0)
+    return x * env_gain
 
 
 def fast_voice_compress(
@@ -504,6 +558,7 @@ def build_master_audio(
             level_db = _active_rms_db(chunk)
             if level_db > -110.0:
                 chunk = chunk * 10.0 ** ((CHAPTER_VOICE_DBFS - level_db) / 20.0)
+            chunk = smooth_voice_level(chunk, target_dbfs=CHAPTER_VOICE_DBFS)
             chunk = fast_voice_compress(chunk)
         proc[seg.start : seg.end] = chunk.astype(np.float32)
     voice_db = _active_rms_db(proc)
@@ -514,7 +569,7 @@ def build_master_audio(
     score = render_score(cues, total_n, riser_ends=riser_ends)
     music_db = _active_rms_db(score[:, 0])
     music_gain = 10.0 ** (((VOICE_TARGET_DBFS - MUSIC_BELOW_VOICE_DB) - music_db) / 20.0) if music_db > -110 else 1.0
-    gains = duck_gain(proc, total_n, depth_db=DUCK_DEPTH_DB)
+    gains = duck_gain(proc, total_n, depth_db=DUCK_DEPTH_DB, attack_sec=0.08, release_sec=0.65)
     mix = score * np.float32(music_gain)
     mix *= gains[:, None]
     del score
@@ -547,6 +602,13 @@ def build_master_audio(
             sfx_events.append({"sfx": sfx, "at_sec": round(s.start / SR, 3)})
 
     mix += proc[:, None]
+    # Clean master fade-in (20ms) and smooth documentary cosine fade-out (1.5s) at end screen
+    fi = min(int(0.02 * SR), mix.shape[0] // 4)
+    fo = min(int(1.5 * SR), mix.shape[0] // 4)
+    if fi > 0:
+        mix[:fi] *= (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32)))[:, None]
+    if fo > 0:
+        mix[-fo:] *= (0.5 + 0.5 * np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32)))[:, None]
     peak = float(np.max(np.abs(mix))) if mix.size else 0.0
     if peak > 0.95:
         mix *= np.float32(0.95 / peak)

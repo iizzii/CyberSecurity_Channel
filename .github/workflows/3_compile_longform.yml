@@ -179,27 +179,18 @@ jobs:
             --allow-long-title \
             --post-comment \
             --result-out out/youtube_compilation_result.json
-      - name: Upload compilation to Instagram (Graph API)
-        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true) && env.INSTAGRAM_BUSINESS_ACCOUNT_ID != '' && env.INSTAGRAM_ACCESS_TOKEN != ''
-        continue-on-error: true
-        env:
-          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python -m src.publish.instagram_upload \
-            --video out/trapblock_compilation_16x9.mp4 \
-            --metadata-json out/compilation_metadata.json \
-            --github-repo "$GITHUB_REPOSITORY" \
-            --result-out out/instagram_compilation_result.json
-      - name: Upload compilation to Facebook Page (Graph API)
-        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true) && env.FACEBOOK_PAGE_ID != ''
+      - name: Upload compilation to Facebook Page (Graph API — long-form is YouTube + Facebook only, never Instagram)
+        if: steps.compile.outputs.compiled == 'true' && github.event.schedule != '0 14 * * 1,4' && (github.event_name == 'schedule' || inputs.publish_youtube == true)
         continue-on-error: true
         env:
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: |
+          if [ -z "${FACEBOOK_PAGE_ID:-}" ]; then
+            echo "INFO: FACEBOOK_PAGE_ID not configured; skipping Facebook Page upload."
+            exit 0
+          fi
           python -m src.publish.facebook_upload \
             --video out/trapblock_compilation_16x9.mp4 \
             --metadata-json out/compilation_metadata.json \

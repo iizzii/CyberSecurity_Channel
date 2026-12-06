@@ -332,22 +332,8 @@ jobs:
             --post-comment \
             --result-out out/youtube_longform_result.json
           cat out/youtube_longform_result.json
-      - name: Upload documentary to Instagram (Graph API)
-        if: inputs.publish_youtube == true && env.INSTAGRAM_BUSINESS_ACCOUNT_ID != '' && env.INSTAGRAM_ACCESS_TOKEN != ''
-        continue-on-error: true
-        env:
-          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
-          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python -m src.publish.instagram_upload \
-            --video "out/${DOC_ID}_16x9_master.mp4" \
-            --metadata-json out/longform_metadata.json \
-            --github-repo "$GITHUB_REPOSITORY" \
-            --result-out out/instagram_longform_result.json
-      - name: Upload documentary to Facebook Page (Graph API)
-        if: inputs.publish_youtube == true && env.FACEBOOK_PAGE_ID != ''
+      - name: Upload documentary to Facebook Page (Graph API — long-form is YouTube + Facebook only, never Instagram)
+        if: inputs.publish_youtube == true
         continue-on-error: true
         env:
           DOC_ID: ${{ needs.plan.outputs.documentary_id }}
@@ -355,6 +341,10 @@ jobs:
           FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: |
+          if [ -z "${FACEBOOK_PAGE_ID:-}" ]; then
+            echo "INFO: FACEBOOK_PAGE_ID not configured; skipping Facebook Page upload."
+            exit 0
+          fi
           python -m src.publish.facebook_upload \
             --video "out/${DOC_ID}_16x9_master.mp4" \
             --metadata-json out/longform_metadata.json \
@@ -413,20 +403,24 @@ jobs:
             MASTER_BYTES=$(stat -c%s "$MASTER_MP4" 2>/dev/null || wc -c < "$MASTER_MP4")
             if [ "$MASTER_BYTES" -le 49000000 ]; then
               cp "$MASTER_MP4" "$TG_MP4"
+              TG_W=1920
+              TG_H=1080
             else
-              V_KBPS=$(python -c "d=max($DUR_SEC,60); print(max(220, min(1200, int((42*1024*1024*8/d)/1000) - 64)))")
+              V_KBPS=$(python -c "d=max($DUR_SEC,60); print(max(220, min(1400, int((41*1024*1024*8/d)/1000) - 96)))")
+              TG_W=854
+              TG_H=480
               ffmpeg -y -i "$MASTER_MP4" \
-                -vf "scale=640:360:flags=lanczos" \
-                -c:v libx264 -preset veryfast -b:v "${V_KBPS}k" -maxrate "${V_KBPS}k" -bufsize "$((V_KBPS * 2))k" -pix_fmt yuv420p \
-                -c:a aac -b:a 64k -ac 1 -movflags +faststart \
+                -vf "scale=854:480:flags=lanczos" \
+                -c:v libx264 -preset fast -b:v "${V_KBPS}k" -maxrate "$((V_KBPS * 5 / 4))k" -bufsize "$((V_KBPS * 2))k" -pix_fmt yuv420p \
+                -c:a aac -b:a 96k -ar 48000 -ac 2 -movflags +faststart \
                 "$TG_MP4" </dev/null
             fi
             TG_BYTES=$(stat -c%s "$TG_MP4" 2>/dev/null || wc -c < "$TG_MP4")
             if [ "$TG_BYTES" -le 50000000 ]; then
               python -m src.publish.telegram_bot \
                 --video "$TG_MP4" \
-                --width 640 \
-                --height 360 \
+                --width "$TG_W" \
+                --height "$TG_H" \
                 --duration "$DUR_SEC" \
                 --caption "16:9 Documentary Preview: ${TITLE}" \
                 --skip-if-unconfigured || true
@@ -449,6 +443,8 @@ jobs:
           qa = json.loads(Path("out/longform_qa_report.json").read_text(encoding="utf-8"))
           yt_p = Path("out/youtube_longform_result.json")
           yt = json.loads(yt_p.read_text(encoding="utf-8")) if yt_p.is_file() else None
+          fb_p = Path("out/facebook_longform_result.json")
+          fb = json.loads(fb_p.read_text(encoding="utf-8")) if fb_p.is_file() else None
           dur = float(meta["total_duration_sec"])
           mins, secs = divmod(int(round(dur)), 60)
           art_url = os.environ.get("ARTIFACT_URL", "").strip() or (os.environ["RUN_URL"] + "#artifacts")
@@ -460,6 +456,8 @@ jobs:
           ]
           if yt:
               lines.append(f"YouTube ({yt.get('privacy_status', '')}): {yt.get('url', '')}")
+          if fb and fb.get("url"):
+              lines.append(f"Facebook: {fb.get('url', '')}")
           lines.append("\nChapters:\n" + "\n".join(meta.get("chapters", [])))
           lines.append(f"\nWorkflow Run: {os.environ['RUN_URL']}")
           print("\n".join(lines)[:3900])
