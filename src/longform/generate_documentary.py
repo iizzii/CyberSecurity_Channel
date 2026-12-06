@@ -164,6 +164,44 @@ def _call_gemini(
     raise RuntimeError(f"All Gemini models failed ({models}): {last_err}")
 
 
+EVERGREEN_TOPICS: tuple[str, ...] = (
+    "SIM Swapping & Port-Out Hijacks (5 Real Traps)",
+    "Fake Banking & Loan Apps (5 Real Traps)",
+    "Public Wi-Fi Evil Twin & Rogue Hotspot Attacks (5 Real Traps)",
+    "AI Voice Cloning & Deepfake Family Scams (5 Real Traps)",
+    "Password Vault & Browser Infostealer Breaches (5 Real Traps)",
+    "QR Code Quishing & Parking Meter Scams (5 Real Traps)",
+    "Remote Access & Fake Tech Support Takeovers (5 Real Traps)",
+    "Crypto Wallet Drainers & Fake Airdrop Approvals (5 Real Traps)",
+    "Home Router & Smart Device Botnet Hijacks (5 Real Traps)",
+    "Pig-Butchering & Fake Trading App Scams (5 Real Traps)",
+)
+
+
+def _collect_covered_titles(history_path: Path, drafts_dir: Path) -> list[str]:
+    titles: list[str] = []
+    seen: set[str] = set()
+
+    def add(raw_title: str) -> None:
+        t = str(raw_title or "").strip()
+        key = t.lower()
+        if t and key not in seen:
+            seen.add(key)
+            titles.append(t)
+
+    if history_path.is_file():
+        hist = json.loads(history_path.read_text(encoding="utf-8"))
+        for entry in hist.get("documentaries", []):
+            add(entry.get("title", ""))
+    if drafts_dir.is_dir():
+        for p in sorted(drafts_dir.glob("*.json")):
+            try:
+                add(json.loads(p.read_text(encoding="utf-8")).get("title", ""))
+            except Exception:
+                continue
+    return titles
+
+
 def discover_topic_from_feeds(
     *,
     history_path: Path = Path("data/compilations_history.json"),
@@ -171,28 +209,33 @@ def discover_topic_from_feeds(
     api_key: str,
     primary_model: str = DEFAULT_MODEL,
 ) -> str:
-    """Pull current verified primary-feed headlines and pick one strong multi-trap documentary theme."""
+    """Alternate between current verified news-feed topics and high-search evergreen cyber topics."""
     from src.ingest.feeds import fetch_all_feeds
 
-    existing_titles: list[str] = []
-    if history_path.is_file():
-        hist = json.loads(history_path.read_text(encoding="utf-8"))
-        for entry in hist.get("documentaries", []):
-            if entry.get("title"):
-                existing_titles.append(str(entry["title"]))
-    if drafts_dir.is_dir():
-        for p in sorted(drafts_dir.glob("*.json")):
-            try:
-                data = json.loads(p.read_text(encoding="utf-8"))
-                if data.get("title"):
-                    existing_titles.append(str(data["title"]))
-            except Exception:
-                continue
+    existing_titles = _collect_covered_titles(history_path, drafts_dir)
+    covered = "\n".join(f"- {t}" for t in existing_titles) or "(none)"
+    use_evergreen = (len(existing_titles) % 2) == 1
+
+    if use_evergreen:
+        covered_blob = " ".join(t.lower() for t in existing_titles)
+        candidates = [
+            t for t in EVERGREEN_TOPICS
+            if not any(w in covered_blob for w in _slugify(t).split("_")[:2] if len(w) >= 4)
+        ] or list(EVERGREEN_TOPICS)
+        pool_lines = "\n".join(f"- {t}" for t in candidates)
+        prompt = (
+            "You are the executive producer for TrapBlock, a YouTube consumer-cybersecurity documentary channel.\n"
+            "Pick ONE high-search evergreen documentary topic from the candidates below that has NOT been covered yet.\n\n"
+            f"ALREADY COVERED:\n{covered}\n\n"
+            f"HIGH-SEARCH EVERGREEN CANDIDATES:\n{pool_lines}\n\n"
+            'Return strict JSON: {"topic": "<concise clear documentary premise, <= 120 chars>", "why": "<1 sentence>"}'
+        )
+        raw, _model, _ = _call_gemini(prompt, api_key=api_key, primary_model=primary_model, json_mode=True, temperature=0.3)
+        chosen = str(_parse_json_response(raw).get("topic") or "").strip() or candidates[0]
+        return chosen
 
     items = fetch_all_feeds(max_age_days=21)[:24]
     feed_lines = "\n".join(f"- [{it.source_name}] {it.title}" for it in items) or "(feeds empty)"
-    covered = "\n".join(f"- {t}" for t in existing_titles) or "(none)"
-
     prompt = (
         "You are the executive producer for TrapBlock, a YouTube consumer-cybersecurity documentary channel.\n"
         "Pick ONE high-stakes, broadly clickable >8-minute documentary topic about real consumer scams or hacks "

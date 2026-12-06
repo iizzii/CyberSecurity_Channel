@@ -376,3 +376,31 @@ def test_autonomous_generator_normalizer() -> None:
     assert s1["graphic"]["item_icons"] == ["user", "globe", "bank"]
     assert s1["graphic"]["attacker_index"] == 2
 
+
+def test_discover_topic_alternates_news_and_evergreen(tmp_path: Path, monkeypatch) -> None:
+    from src.ingest import feeds as feeds_mod
+    from src.longform import generate_documentary as gd
+
+    hist = tmp_path / "compilations_history.json"
+    drafts = tmp_path / "longform_drafts"
+    drafts.mkdir()
+
+    prompts_seen: list[str] = []
+    monkeypatch.setattr(feeds_mod, "fetch_all_feeds", lambda max_age_days=21: [])
+
+    def fake_gemini(prompt: str, **kwargs):
+        prompts_seen.append(prompt)
+        return '{"topic": "Mock Selected Topic", "why": "test"}', "mock", []
+
+    monkeypatch.setattr(gd, "_call_gemini", fake_gemini)
+
+    # 0 covered -> trending news mode
+    hist.write_text('{"documentaries": []}', encoding="utf-8")
+    gd.discover_topic_from_feeds(history_path=hist, drafts_dir=drafts, api_key="k")
+    assert "RECENT PRIMARY SECURITY HEADLINES" in prompts_seen[-1]
+
+    # 1 covered -> evergreen mode
+    hist.write_text('{"documentaries": [{"title": "Doc 1"}]}', encoding="utf-8")
+    gd.discover_topic_from_feeds(history_path=hist, drafts_dir=drafts, api_key="k")
+    assert "HIGH-SEARCH EVERGREEN CANDIDATES" in prompts_seen[-1]
+
