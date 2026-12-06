@@ -50,6 +50,29 @@
       "instagram_permalink": "https://www.instagram.com/reel/DglBvykyD_X/",
       "facebook_video_id": "4631823313730462",
       "facebook_permalink": "https://www.facebook.com/reel/4631823313730462/"
+    },
+    {
+      "episode_id": "2026_12_04_meta_faces_massive_eu_fine_over_facebook_i",
+      "title": "Meta Faces 6% Fine Over Billions of Fake Scam Ads!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/meta-faces-massive-eu-fine-over-facebook-instagram-scam-ads",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "bbe526906be57f73",
+      "entity_tags": [
+        "meta",
+        "facebook",
+        "instagram",
+        "european_commission"
+      ],
+      "published_at_utc": "2026-12-06T13:06:56.762324+00:00",
+      "published_date_ist": "2026-12-06",
+      "publish_target": "all",
+      "youtube_id": "IJucmDv6nvk",
+      "youtube_url": "https://www.youtube.com/shorts/IJucmDv6nvk",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18138885607827449",
+      "instagram_permalink": "https://www.instagram.com/reel/Dgm6_G1gCb5/",
+      "facebook_video_id": "1710330200799280",
+      "facebook_permalink": "https://www.facebook.com/reel/1710330200799280/"
     }
   ]
 }
