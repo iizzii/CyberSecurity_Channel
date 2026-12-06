@@ -51,7 +51,6 @@ FAILOVER_MODELS: tuple[str, ...] = (
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
-    "gemini-2.5-flash-lite",
 )
 ROLE_DEFAULT_ACC: dict[str, str] = {
     "victim": "glasses",
@@ -115,7 +114,7 @@ def _call_gemini(
         if m and m not in models:
             models.append(m)
 
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=75_000))
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=110_000))
     last_err = ""
     for model_name in models:
         for attempt in range(2):
@@ -358,11 +357,29 @@ def build_outline(
         "RULES: Never invent URLs; use real agency root/report HTTPS URLs from the dossier. "
         "Intro MUST NOT spoil all traps — its story_angle must tease ONLY the final trap."
     )
-    raw, _model, _ = _call_gemini(prompt, api_key=api_key, primary_model=primary_model, json_mode=True, temperature=0.45)
-    outline = _parse_json_response(raw)
-    chapters = outline.get("chapters") or []
-    if len(chapters) != trap_count + 2:
-        raise ValueError(f"Expected {trap_count + 2} chapters in outline, got {len(chapters)}.")
+    last_outline_err: Exception | None = None
+    outline: dict[str, Any] = {}
+    chapters: list[dict[str, Any]] = []
+    for _attempt in range(3):
+        raw, _model, _ = _call_gemini(
+            prompt,
+            api_key=api_key,
+            primary_model=primary_model,
+            json_mode=True,
+            temperature=0.45,
+            max_output_tokens=16384,
+        )
+        try:
+            outline = _parse_json_response(raw)
+            chapters = outline.get("chapters") or []
+            if len(chapters) != trap_count + 2:
+                raise ValueError(f"Expected {trap_count + 2} chapters in outline, got {len(chapters)}.")
+            break
+        except Exception as exc:
+            last_outline_err = exc
+            print(f"  RETRY outline parse: {exc}", file=sys.stderr)
+    else:
+        raise ValueError(f"Failed to parse valid documentary outline after 3 attempts: {last_outline_err}")
     # Enforce exact threat ladder & intro card settings deterministically
     trap_i = 0
     for idx, ch in enumerate(chapters):
