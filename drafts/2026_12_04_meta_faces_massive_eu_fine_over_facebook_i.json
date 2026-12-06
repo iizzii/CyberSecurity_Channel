@@ -1,0 +1,449 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_04_meta_faces_massive_eu_fine_over_facebook_i",
+  "source_url": "https://www.bleepingcomputer.com/news/security/meta-faces-massive-eu-fine-over-facebook-instagram-scam-ads",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-04",
+  "verified_facts": [
+    "The European Commission warned Meta that it could face a fine of up to 6% of its total worldwide annual turnover for failing to protect Instagram and Facebook users from scam ads.",
+    "Investigators found Meta failed to block scam ads even after identifying them and didn't disable automated accounts flooding feeds with fraudulent content.",
+    "Meta ads featured AI-generated content impersonating public figures to lure users into fake investment schemes on fraudulent web pages."
+  ],
+  "title": "Meta Faces 6% Fine Over Billions of Fake Scam Ads!",
+  "description": "Meta just got hit with an EU warning over billions of scam ads on Facebook and Instagram! How it worked: 1. Scammers run fake AI celebrity ads. 2. You click a sponsored post. 3. Fraudulent pages steal your cash. How to stay safe: Always verify advertiser profiles before clicking links. Sources: BleepingComputer",
+  "pinned_comment": "Should tech giants face massive fines for scam ads? Yes or No",
+  "tags": [
+    "meta scam ads",
+    "facebook scam warning",
+    "instagram fraud",
+    "european commission fine",
+    "digital services act",
+    "ai celebrity scams",
+    "online safety",
+    "scam alert",
+    "cybersecurity",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "meta",
+    "facebook",
+    "instagram",
+    "european_commission"
+  ],
+  "threat_level": 9,
+  "hook_visual_match_check": "Shot 1 opens on set_id='giant_phone_ui' showing a fraudulent Facebook ad popup, directly matching the spoken opening line about Meta scam ads.",
+  "loop_bridge_note": "The final shot ends on an unresolved action clause ('because Meta missed millions of') so the automated loop seamlessly flows back into Shot 1's opening words ('Meta scam ads just flooded your feed!')",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Meta scam ads just flooded your feed!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "Sponsored Ad",
+        "body": "Special crypto investment trick!",
+        "highlight_red_text": "Fake Ad Studio LLC",
+        "badge_text": "SCAM AD",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "BILLIONS SHOWN"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "You're scrolling Instagram when a famous CEO appears.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "FAKE ENDORSEMENT"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "The ad promises massive instant profits without risk.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Sponsored Post",
+        "body": "Double your money in minutes!",
+        "highlight_red_text": "invest-fast-now.com",
+        "badge_text": "AI DEEPFAKE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "LURE"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "Without even checking, you tap the sponsored link.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "THE TRAP"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "It sends you straight to a fraudulent webpage.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Secure Payment Portal",
+        "body": "Enter your card details to join.",
+        "highlight_red_text": "fake-portal-verify.net",
+        "badge_text": "SPOOFED PAGE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "REDIRECT"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Automated accounts flooded Facebook networks with these exact traps.",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "BOTNET FLOOD"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "And Meta failed to block them despite knowing.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "DSA Investigation",
+        "body": "Failed to disable scam accounts.",
+        "highlight_red_text": "Violation Warning",
+        "badge_text": "EU NOTICE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "MISSED FLAGS"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "Millions of users faced severe financial losses daily.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "Checking Account",
+        "body": "Unauthorized withdrawal completed",
+        "highlight_red_text": "-$1,250.00",
+        "badge_text": "FUNDS DRAINED",
+        "amount_start": 1250.0,
+        "amount_end": 0.0
+      },
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "THE LOSS"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "The European Commission stepped in with a massive warning.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Regulatory Action",
+        "body": "Potential fine up to 6% turnover.",
+        "highlight_red_text": "EU Fine Notice",
+        "badge_text": "LEGAL ACTION",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "EU WARNING"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Because reporting tools were inadequate for victims.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "Report Ad",
+        "body": "Error reporting content right now.",
+        "highlight_red_text": "System Unavailable",
+        "badge_text": "FAILED REPORT",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": "BROKEN TOOLS"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "Meta defended its record by taking down millions.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "DEFENSE"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "While regulators demanded stronger advertiser identity checks.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "left",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "NEW RULES"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Check that advertiser name.",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "Verify Sponsor",
+        "body": "Check official creator badges.",
+        "highlight_red_text": "Unknown Sketchy Seller",
+        "badge_text": "RED FLAG",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "STOP"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Never trust sponsored investment claims on Facebook.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY SAFE"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Always visit the real Meta website directly.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "Official Meta Support",
+        "body": "Secure verified domain active",
+        "highlight_red_text": "facebook.com",
+        "badge_text": "VERIFIED SAFE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "OFFICIAL"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "Protect your account now, because Meta missed millions of",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "idle",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "bass_drop",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY ALERT"
+    }
+  ]
+}
