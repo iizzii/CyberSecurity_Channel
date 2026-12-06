@@ -45,14 +45,14 @@
   "sources": [
     {"name": "FBI IC3 2025 Internet Crime Report", "url": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf"},
     {"name": "FBI Press Release: Cryptocurrency and AI Scams (April 2026)", "url": "https://www.fbi.gov/news/press-releases/cryptocurrency-and-ai-scams-bilk-americans-of-billions"},
-    {"name": "FBI IC3 PSA: Criminals Use Generative AI to Facilitate Financial Fraud (Dec 2024)", "url": "https://www.ic3.gov/PSA/2024/PSA241203"},
-    {"name": "FBI IC3 PSA: Senior U.S. Officials Impersonated in Malicious Messaging Campaign (Dec 2025)", "url": "https://www.ic3.gov/PSA/2025/PSA251219"},
+    {"name": "FBI IC3 PSA: Criminals Use Generative AI for Financial Fraud (Dec 2024)", "url": "https://www.ic3.gov/PSA/2024/PSA241203"},
+    {"name": "FBI IC3 PSA: Senior U.S. Officials Impersonated (Dec 2025)", "url": "https://www.ic3.gov/PSA/2025/PSA251219"},
     {"name": "FTC Consumer Alert: Scammers use AI to enhance their family emergency schemes", "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes"},
-    {"name": "U.S. Senate Judiciary Committee: Written Statement of Jennifer DeStefano (June 2023)", "url": "https://www.judiciary.senate.gov/imo/media/doc/2023-06-13%20PM%20-%20Testimony%20-%20DeStefano.pdf"},
+    {"name": "U.S. Senate Judiciary: Jennifer DeStefano Testimony (June 2023)", "url": "https://www.judiciary.senate.gov/imo/media/doc/2023-06-13%20PM%20-%20Testimony%20-%20DeStefano.pdf"},
     {"name": "The Guardian: US mother gets call from 'kidnapped daughter' – AI scam", "url": "https://www.theguardian.com/us-news/2023/jun/14/ai-kidnapping-scam-senate-hearing-jennifer-destefano"},
     {"name": "Courthouse News / AFP: French woman scammed in fake Brad Pitt AI scheme", "url": "https://www.courthousenews.com/french-woman-faces-cyberbullying-after-falling-for-fake-brad-pitt/"},
-    {"name": "Team-BHP (citing Bloomberg): Ferrari CEO impersonated via deepfake in scam attempt", "url": "https://www.team-bhp.com/news/ferrari-ceo-impersonated-deepfake-scam-attempt"},
-    {"name": "KnowBe4 Blog: How a North Korean Fake IT Worker Tried to Infiltrate Us (July 2024)", "url": "https://blog.knowbe4.com/how-a-north-korean-fake-it-worker-tried-to-infiltrate-us"},
+    {"name": "Bloomberg / Team-BHP: Ferrari CEO impersonated via deepfake", "url": "https://www.team-bhp.com/news/ferrari-ceo-impersonated-deepfake-scam-attempt"},
+    {"name": "KnowBe4: North Korean Fake IT Worker Infiltration (July 2024)", "url": "https://blog.knowbe4.com/how-a-north-korean-fake-it-worker-tried-to-infiltrate-us"},
     {"name": "IDEMIA: Anatomy of the $25.6 Million Arup Deepfake Scam", "url": "https://www.idemia.com/insights/anatomy-256-million-arup-scam-everyone-recognized-faces-no-one-verified-them"}
   ],
   "chapters": [
@@ -485,7 +485,7 @@
             {
               "narration_text": "Executives are easy targets for voice cloning. Their speeches, earnings calls, and press interviews are all over the internet.",
               "hold_sec": 0.6,
-              "graphic": {"type": "flow", "kicker": "HOW CEO VOICE FRAUD WORKS", "title": "Cloning a public executive", "items": ["Scrape public talks", "Clone CEO's voice", "Message from new number", "Push secret transfer"], "item_icons": ["globe", "hacker", "phone", "lock"], "attacker_index": 1, "accent": "danger"}
+              "graphic": {"type": "flow", "kicker": "HOW CEO VOICE FRAUD WORKS", "title": "Cloning a public executive", "items": ["Scrape public talks", "Clone CEO's voice", "Text from new number", "Push secret transfer"], "item_icons": ["globe", "hacker", "phone", "lock"], "attacker_index": 1, "accent": "danger"}
             }
           ]
         },
@@ -711,7 +711,7 @@
             {
               "narration_text": "Mid-January 2024. Hong Kong. A finance worker at the global engineering firm Arup got an email claiming to be from the company's chief financial officer in the UK.",
               "hold_sec": 0.5,
-              "graphic": {"type": "headline", "kicker": "HONG KONG · JANUARY 2024", "title": "Finance worker tricked into paying $25.6 million after deepfake video call", "body": "Every single colleague on the multi-person conference call was an AI recreation.", "highlight": "$25.6 million", "stamp": "CONFIRMED BY POLICE", "source": "Recreation based on Hong Kong Police and Arup disclosures", "accent": "danger"}
+              "graphic": {"type": "headline", "kicker": "HONG KONG · JANUARY 2024", "title": "Finance worker tricked into paying $25.6 million after deepfake video call", "body": "Every single colleague on the multi-person conference call was an AI recreation.", "highlight": "$25.6 million", "stamp": "POLICE CONFIRMED", "source": "Recreation based on Hong Kong Police and Arup disclosures", "accent": "danger"}
             },
             {
               "narration_text": "The email asked for a series of confidential transactions. To his credit, the employee was suspicious. It looked like phishing.",
@@ -749,7 +749,7 @@
             {
               "narration_text": "They looked right. They sounded right. They gave him instructions, and he followed them. No firewall was breached. No password was cracked.",
               "hold_sec": 0.6,
-              "graphic": {"type": "flow", "kicker": "ANATOMY OF THE ARUP HEIST", "title": "How deepfakes beat corporate trust", "items": ["Scrape public videos", "Phishing email as CFO", "All-deepfake group call", "15 wire transfers"], "item_icons": ["globe", "hacker", "server", "lock"], "attacker_index": 2, "accent": "danger"}
+              "graphic": {"type": "flow", "kicker": "ANATOMY OF THE ARUP HEIST", "title": "How deepfakes beat corporate trust", "items": ["Scrape public videos", "Phishing email as CFO", "All-deepfake call", "15 wire transfers"], "item_icons": ["globe", "hacker", "server", "lock"], "attacker_index": 2, "accent": "danger"}
             },
             {
               "narration_text": "Over the next few days, he executed 15 separate transfers into five different bank accounts.",
@@ -880,9 +880,18 @@
               "screen_ui": {"type": "safe_verified_site", "header": "AI Scam Playbook", "body": "Safe word · Callback · Shared memory · Dual approval", "badge_text": "PLAYBOOK MODE"}
             },
             {
-              "narration_text": "First, set a secret family safe word tonight, in person. Second, if a loved one calls in panic, hang up and call their saved number yourself. Third, use the Ferrari test: ask a private shared-memory question. Fourth, never send money to anyone you've only met online, no matter what photos they send. And fifth, at work, never approve a wire transfer from a single email or video call.",
-              "hold_sec": 1.2,
+              "narration_text": "First, set a secret family safe word tonight, in person. Second, if a loved one calls in panic, hang up and call their saved number yourself. Third, use the Ferrari test: ask a private shared-memory question.",
+              "hold_sec": 1.0,
               "graphic": {"type": "checklist", "kicker": "YOUR AI DEFENSE PLAYBOOK", "title": "Do these tonight", "items": ["Agree on a secret family safe word offline", "Hang up on panic calls and dial the real saved number", "Ask a private shared-memory question on suspicious calls", "Never send money to someone you have only met online", "Verify big work transfers through a separate, official channel"], "accent": "safe"}
+            },
+            {
+              "narration_text": "Fourth, never send money to anyone you've only met online, no matter what photos they send. And fifth, at work, never approve a wire transfer from a single email or video call.",
+              "hold_sec": 0.8,
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "glasses"}],
+              "screen_ui": {"type": "safe_verified_site", "header": "Transfer Policy", "body": "No money to online-only contacts · Dual-channel approval at work", "badge_text": "VERIFY BEFORE YOU PAY"},
+              "props": ["lock_icon"]
             },
             {
               "narration_text": "AI can copy a face. It can copy a voice. It cannot copy a habit you set before the phone ever rings.",
