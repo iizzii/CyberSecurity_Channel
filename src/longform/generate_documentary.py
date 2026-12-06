@@ -397,7 +397,8 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
             block["mood"] = "investigate"
         block["pause_after_sec"] = max(0.0, min(2.5, float(block.get("pause_after_sec", 0.45))))
         for shot in block.get("shots") or []:
-            nar = str(shot.get("narration_text") or "").strip()
+            nar = str(shot.get("narration_text") or shot.pop("narration", None) or "").strip()
+            shot.pop("narration", None)
             nar = _LET_US_RE.sub(lambda m: f"{m.group(1)}et's", nar)
             nar = _URL_RE.sub("", nar).strip()
             shot["narration_text"] = nar[:360]
