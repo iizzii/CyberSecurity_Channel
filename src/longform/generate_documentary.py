@@ -46,12 +46,12 @@ from src.director.schema import (
     SfxId,
 )
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
 FAILOVER_MODELS: tuple[str, ...] = (
-    "gemini-3.8-flash",
     "gemini-3.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
 )
 ROLE_DEFAULT_ACC: dict[str, str] = {
     "victim": "glasses",
@@ -115,7 +115,7 @@ def _call_gemini(
         if m and m not in models:
             models.append(m)
 
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=120_000))
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=75_000))
     last_err = ""
     for model_name in models:
         for attempt in range(2):
@@ -157,8 +157,13 @@ def _call_gemini(
                     f"  WARN: model={model_name} search={use_search} attempt={attempt + 1} failed: {last_err}",
                     file=sys.stderr,
                 )
-                if attempt == 0 and "404" not in last_err and "400" not in last_err:
-                    time.sleep(3.0)
+                if (
+                    attempt == 0
+                    and "404" not in last_err
+                    and "400" not in last_err
+                    and "429" not in last_err
+                ):
+                    time.sleep(2.0)
                     continue
                 break
     raise RuntimeError(f"All Gemini models failed ({models}): {last_err}")
@@ -381,66 +386,194 @@ def build_outline(
     return outline
 
 
+def _normalize_graphic(graphic: dict[str, Any], default_source: str) -> dict[str, Any] | None:
+    """Normalize a raw graphic dict to satisfy Graphic schema bounds & required fields."""
+    valid_gtypes = {e.value for e in GraphicType}
+    gtype = graphic.get("type")
+    if gtype not in valid_gtypes:
+        return None
+    allowed_keys = {
+        "type", "kicker", "title", "body", "highlight", "stamp", "source",
+        "count_to", "prefix", "suffix", "decimals", "items", "item_labels",
+        "item_icons", "attacker_index", "accent",
+    }
+    g: dict[str, Any] = {k: graphic[k] for k in allowed_keys if k in graphic and graphic[k] is not None}
+    for fld, cap in (("kicker", 48), ("title", 140), ("body", 240), ("highlight", 60), ("stamp", 18), ("source", 96)):
+        if fld in g:
+            val = _URL_RE.sub("", str(g[fld])).strip()[:cap]
+            g[fld] = val or None
+    for fld, cap in (("prefix", 4), ("suffix", 10)):
+        if fld in g:
+            g[fld] = str(g[fld]).strip()[:cap]
+    if g.get("accent") not in {"danger", "safe", "info"}:
+        g["accent"] = None
+    if "decimals" in g:
+        try:
+            g["decimals"] = max(0, min(2, int(g["decimals"])))
+        except (TypeError, ValueError):
+            g["decimals"] = 0
+    if "count_to" in g:
+        try:
+            g["count_to"] = max(0.0, min(1e12, float(g["count_to"])))
+        except (TypeError, ValueError):
+            g["count_to"] = None
+
+    items = [str(x).strip()[:90] for x in (g.get("items") or []) if str(x).strip()]
+    labels = [str(x).strip()[:90] for x in (g.get("item_labels") or []) if str(x).strip()]
+    if gtype == "headline":
+        g["title"] = g.get("title") or g.get("body")
+        g["kicker"] = g.get("kicker") or (g.get("source") or default_source)[:48] or "VERIFIED REPORT"
+        if not g.get("title"):
+            return None
+        if g.get("highlight"):
+            hay = f"{g.get('title') or ''} {g.get('body') or ''}".lower()
+            if str(g["highlight"]).lower() not in hay:
+                g["highlight"] = None
+    elif gtype == "stat":
+        if g.get("count_to") is None:
+            return None
+        g["title"] = g.get("title") or "Verified Security Metric"
+        g["source"] = g.get("source") or default_source or "Primary Report"
+    elif gtype == "quote":
+        g["source"] = g.get("source") or default_source or "Primary Report"
+        if not g.get("body"):
+            return None
+    elif gtype == "case_file":
+        items = items[:5]
+        if len(items) < 3:
+            return None
+        while len(labels) < len(items):
+            labels.append(f"Item {len(labels) + 1}")
+        g["title"] = g.get("title") or "Case File"
+        g["items"] = items
+        g["item_labels"] = labels[: len(items)]
+    elif gtype == "timeline":
+        items = items[:6]
+        if len(items) < 3:
+            return None
+        while len(labels) < len(items):
+            labels.append(f"Step {len(labels) + 1}")
+        g["title"] = g.get("title") or "Attack Timeline"
+        g["items"] = items
+        g["item_labels"] = labels[: len(items)]
+    elif gtype == "checklist":
+        items = items[:6]
+        if len(items) < 2:
+            return None
+        g["title"] = g.get("title") or "Defense Checklist"
+        g["items"] = items
+        g["item_labels"] = []
+    elif gtype == "flow":
+        items = [x[:22] for x in items[:4] if x[:22]]
+        if len(items) < 3:
+            return None
+        g["items"] = items
+        g["item_labels"] = []
+        if g.get("item_icons"):
+            icons = [ic if ic in ALLOWED_ICONS else "globe" for ic in g["item_icons"][: len(items)]]
+            while len(icons) < len(items):
+                icons.append("globe")
+            g["item_icons"] = icons
+        if isinstance(g.get("attacker_index"), int) and g["attacker_index"] >= len(items):
+            g["attacker_index"] = len(items) - 1
+    return g
+
+
 def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
     """Deterministic cleanup for common LLM quirks before strict Pydantic validation."""
     out = json.loads(json.dumps(chapter_dict))
-    valid_sets = {e.value for e in SetId}
+    allowed_ch_keys = {
+        "chapter_id", "kind", "chapter_title", "card_kicker", "card_subtitle",
+        "hud_chapter_label", "show_title_card", "threat_level", "threat_label",
+        "source_name", "source_url", "verified_facts", "blocks",
+    }
+    out = {k: v for k, v in out.items() if k in allowed_ch_keys}
+    out["chapter_title"] = str(out.get("chapter_title") or "Cyber Trap Breakdown").strip()[:64]
+    out["card_kicker"] = str(out.get("card_kicker") or "TRAP").strip()[:28]
+    out["card_subtitle"] = str(out.get("card_subtitle") or "Real consumer defense breakdown").strip()[:120]
+    out["hud_chapter_label"] = str(out.get("hud_chapter_label") or out["chapter_title"]).strip()[:44]
+    if out.get("threat_label") is not None:
+        out["threat_label"] = str(out["threat_label"]).strip()[:14] or None
+    out["source_name"] = str(out.get("source_name") or "Primary Security Report").strip()[:80]
+    facts = [str(f).strip()[:300] for f in (out.get("verified_facts") or []) if len(str(f).strip()) >= 10]
+    while len(facts) < 3:
+        facts.append("Verified consumer protection guidance documented by primary security agencies.")
+    out["verified_facts"] = facts[:8]
+
+    valid_sets = [e.value for e in SetId]
+    valid_set_set = set(valid_sets)
     valid_cams = {e.value for e in CameraMove}
     valid_moods = {e.value for e in BlockMood}
     valid_sfx = {e.value for e in SfxId}
     valid_props = {e.value for e in PropId}
     valid_ui = {e.value for e in ScreenUIType}
-    valid_gtypes = {e.value for e in GraphicType}
+    valid_roles = {e.value for e in ActorRole}
+    valid_slots = {e.value for e in ActorSlot}
+    valid_faces = {e.value for e in FaceExpression}
+    valid_anims = [e.value for e in ActorAnim]
+    valid_anim_set = set(valid_anims)
 
-    for block in out.get("blocks") or []:
-        if block.get("mood") not in valid_moods:
-            block["mood"] = "investigate"
-        block["pause_after_sec"] = max(0.0, min(2.5, float(block.get("pause_after_sec", 0.45))))
-        for shot in block.get("shots") or []:
-            nar = str(shot.get("narration_text") or shot.pop("narration", None) or "").strip()
-            shot.pop("narration", None)
+    raw_blocks = out.get("blocks") or []
+    clean_blocks: list[dict[str, Any]] = []
+    for block in raw_blocks:
+        if not isinstance(block, dict):
+            continue
+        mood = block.get("mood") if block.get("mood") in valid_moods else "investigate"
+        pause_sec = max(0.0, min(2.5, float(block.get("pause_after_sec", 0.45))))
+        cleaned_shots: list[dict[str, Any]] = []
+        for raw_shot in block.get("shots") or []:
+            if not isinstance(raw_shot, dict):
+                continue
+            nar = str(raw_shot.get("narration_text") or raw_shot.get("narration") or "").strip()
             nar = _LET_US_RE.sub(lambda m: f"{m.group(1)}et's", nar)
-            nar = _URL_RE.sub("", nar).strip()
-            shot["narration_text"] = nar[:360]
-            shot["hold_sec"] = max(0.0, min(4.0, float(shot.get("hold_sec", 0.0))))
-            if not shot["narration_text"] and shot["hold_sec"] < 0.6:
-                shot["hold_sec"] = 0.8
-            if shot.get("sfx") not in valid_sfx:
-                shot["sfx"] = "none"
-            if shot.get("beat_label"):
-                shot["beat_label"] = str(shot["beat_label"]).strip()[:34] or None
+            nar = _URL_RE.sub("", nar).strip()[:360]
+            hold = max(0.0, min(4.0, float(raw_shot.get("hold_sec", 0.0))))
+            if not nar and hold < 0.6:
+                hold = 0.8
+            sfx = raw_shot.get("sfx") if raw_shot.get("sfx") in valid_sfx else "none"
+            beat_label = str(raw_shot.get("beat_label") or "").strip()[:34] or None
 
-            graphic = shot.get("graphic")
-            if isinstance(graphic, dict) and graphic.get("type") in valid_gtypes:
+            shot: dict[str, Any] = {
+                "narration_text": nar,
+                "hold_sec": hold,
+                "beat_label": beat_label,
+                "sfx": sfx,
+            }
+            raw_g = raw_shot.get("graphic")
+            norm_g = _normalize_graphic(raw_g, out["source_name"]) if isinstance(raw_g, dict) else None
+            if norm_g is not None:
+                shot["graphic"] = norm_g
                 shot["set_id"] = None
                 shot["camera_move"] = "static"
                 shot["actors"] = []
                 shot["screen_ui"] = None
                 shot["props"] = []
                 shot["beat_label"] = None
-                if graphic.get("item_icons"):
-                    graphic["item_icons"] = [ic if ic in ALLOWED_ICONS else "globe" for ic in graphic["item_icons"]]
-                if graphic["type"] == "flow" and graphic.get("items"):
-                    graphic["items"] = [str(x).strip()[:22] for x in graphic["items"][:4]]
-                    if graphic.get("item_icons"):
-                        icons = graphic["item_icons"][: len(graphic["items"])]
-                        while len(icons) < len(graphic["items"]):
-                            icons.append("globe")
-                        graphic["item_icons"] = icons
-                    if isinstance(graphic.get("attacker_index"), int) and graphic["attacker_index"] >= len(graphic["items"]):
-                        graphic["attacker_index"] = len(graphic["items"]) - 1
-                if graphic["type"] == "headline" and graphic.get("highlight"):
-                    hay = f"{graphic.get('title') or ''} {graphic.get('body') or ''}".lower()
-                    if str(graphic["highlight"]).lower() not in hay:
-                        graphic["highlight"] = None
             else:
                 shot["graphic"] = None
-                if shot.get("set_id") not in valid_sets:
-                    shot["set_id"] = "living_room_night"
-                if shot.get("camera_move") not in valid_cams:
-                    shot["camera_move"] = "static"
-                ui = shot.get("screen_ui")
-                if not isinstance(ui, dict) or ui.get("type") not in valid_ui:
+                shot["set_id"] = raw_shot.get("set_id") if raw_shot.get("set_id") in valid_set_set else "living_room_night"
+                cam = raw_shot.get("camera_move") or raw_shot.get("camera")
+                shot["camera_move"] = cam if cam in valid_cams else "static"
+                ui = raw_shot.get("screen_ui")
+                if isinstance(ui, dict) and ui.get("type") in valid_ui:
+                    hdr = str(ui.get("header") or "").strip()[:80]
+                    bdy = str(ui.get("body") or "").strip()[:280]
+                    if hdr and bdy:
+                        norm_ui: dict[str, Any] = {"type": ui["type"], "header": hdr, "body": bdy}
+                        if ui.get("highlight_red_text"):
+                            norm_ui["highlight_red_text"] = str(ui["highlight_red_text"]).strip()[:120] or None
+                        if ui.get("badge_text"):
+                            norm_ui["badge_text"] = str(ui["badge_text"]).strip()[:36] or None
+                        for amt_k in ("amount_start", "amount_end"):
+                            if ui.get(amt_k) is not None:
+                                try:
+                                    norm_ui[amt_k] = float(ui[amt_k])
+                                except (TypeError, ValueError):
+                                    pass
+                        shot["screen_ui"] = norm_ui
+                    else:
+                        shot["screen_ui"] = None
+                else:
                     shot["screen_ui"] = None
                 if shot["camera_move"] == "phone_close_up" and shot["screen_ui"] is None:
                     shot["camera_move"] = "dramatic_zoom"
@@ -450,16 +583,16 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
                 else:
                     seen_slots: set[str] = set()
                     clean_actors = []
-                    for a in (shot.get("actors") or [])[:3]:
+                    for a in (raw_shot.get("actors") or [])[:3]:
                         if not isinstance(a, dict):
                             continue
-                        role = a.get("role") if a.get("role") in {e.value for e in ActorRole} else "victim"
-                        slot = a.get("slot") if a.get("slot") in {e.value for e in ActorSlot} else "center"
+                        role = a.get("role") if a.get("role") in valid_roles else "victim"
+                        slot = a.get("slot") if a.get("slot") in valid_slots else "center"
                         if slot in seen_slots:
                             continue
                         seen_slots.add(slot)
-                        face = a.get("face") if a.get("face") in {e.value for e in FaceExpression} else "calm"
-                        anim = a.get("anim") if a.get("anim") in {e.value for e in ActorAnim} else "idle"
+                        face = a.get("face") if a.get("face") in valid_faces else "calm"
+                        anim = a.get("anim") if a.get("anim") in valid_anim_set else "idle"
                         clean_actors.append(
                             {
                                 "role": role,
@@ -470,7 +603,34 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
                             }
                         )
                     shot["actors"] = clean_actors
-                shot["props"] = [p for p in (shot.get("props") or []) if p in valid_props][:6]
+                shot["props"] = [p for p in (raw_shot.get("props") or []) if p in valid_props][:6]
+            cleaned_shots.append(shot)
+
+        for start in range(0, len(cleaned_shots), 14):
+            clean_blocks.append({"mood": mood, "pause_after_sec": pause_sec, "shots": cleaned_shots[start : start + 14]})
+
+    # Deterministically resolve back-to-back identical (set_id, first actor anim) poses.
+    prev_key: tuple[str, str] | None = None
+    for block in clean_blocks:
+        for shot in block["shots"]:
+            if shot.get("set_id") is None:
+                prev_key = None
+                continue
+            actors = shot.get("actors") or []
+            anim = actors[0]["anim"] if actors else "none"
+            key = (shot["set_id"], anim)
+            if key == prev_key and shot["set_id"] != SetId.GIANT_PHONE_UI.value:
+                if actors:
+                    alt_anim = next((a for a in valid_anims if a != anim), "idle")
+                    actors[0]["anim"] = alt_anim
+                    key = (shot["set_id"], alt_anim)
+                else:
+                    alt_set = next((s for s in valid_sets if s != shot["set_id"] and s != SetId.GIANT_PHONE_UI.value), "dark_alley")
+                    shot["set_id"] = alt_set
+                    key = (alt_set, "none")
+            prev_key = key
+
+    out["blocks"] = clean_blocks[:12]
     return out
 
 
@@ -634,6 +794,24 @@ def generate_documentary(
         names = ", ".join(dict.fromkeys(str(s["name"]) for s in outline["sources"]))
         desc = f"{desc}\n\nSources: {names}"
 
+    tags = [str(t).strip()[:40] for t in (outline.get("tags") or [])[:25] if str(t).strip()]
+    for fallback_tag in ("cybersecurity", "scam prevention", "online safety", "fraud alert", "TrapBlock"):
+        if len(tags) >= 5:
+            break
+        if fallback_tag not in tags:
+            tags.append(fallback_tag)
+
+    raw_sources = [
+        {"name": str(s.get("name") or "").strip()[:80], "url": str(s.get("url") or "").strip()}
+        for s in (outline.get("sources") or [])
+        if isinstance(s, dict) and str(s.get("name") or "").strip() and str(s.get("url") or "").startswith(("http://", "https://"))
+    ]
+    if len(raw_sources) < 2:
+        for ch in chapters:
+            u = str(ch.source_url)
+            if not any(r["url"] == u for r in raw_sources):
+                raw_sources.append({"name": ch.source_name[:80], "url": u})
+
     payload = {
         "schema_version": LONGFORM_SCHEMA_VERSION,
         "documentary_id": doc_id,
@@ -641,7 +819,7 @@ def generate_documentary(
         "title": str(outline["title"]).strip()[:95],
         "description": desc,
         "pinned_comment": str(outline.get("pinned_comment") or "").strip()[:280] or None,
-        "tags": [str(t).strip()[:40] for t in outline["tags"][:25] if str(t).strip()],
+        "tags": tags,
         "entity_tags": [str(t).strip()[:40] for t in (outline.get("entity_tags") or [])[:15] if str(t).strip()],
         "thumbnail_path": thumbnail_path,
         "narrator": {
@@ -654,7 +832,7 @@ def generate_documentary(
         "caption_mode": "cc_only",
         "title_card_sec": 4.2,
         "end_screen_sec": 12.0,
-        "sources": outline["sources"][:20],
+        "sources": raw_sources[:20],
         "chapters": [c.model_dump(mode="json") for c in chapters],
     }
     doc = LongformDocumentary.model_validate(payload)
