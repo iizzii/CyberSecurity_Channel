@@ -2,11 +2,13 @@ name: 1 - Scan Feeds & Draft Preview (TrapBlock)
 
 on:
   schedule:
-    # Off-peak staggered UTC crons (avoids congested :00/:30 drops):
-    # - 04:17 UTC (9:47 AM IST): morning story scan & preview draft
-    # - 09:23 UTC (2:53 PM IST): afternoon backup scan (almost 2h before 4:43 PM IST daily prerender)
-    - cron: "17 4 * * *"
+    # Off-peak staggered UTC crons supporting 2 Reels/day:
+    # - 03:47 UTC (9:17 AM IST): morning story scan before Slot 1 (11:30 AM IST)
+    # - 09:23 UTC (2:53 PM IST): afternoon scan before Slot 2 (6:30 PM IST)
+    # - 15:17 UTC (8:47 PM IST): evening buffer top-up
+    - cron: "47 3 * * *"
     - cron: "23 9 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
     inputs:
       topic_hint:
@@ -61,7 +63,7 @@ jobs:
               pub_ids = {str(e.get("episode_id") or "") for e in json.loads(hist_p.read_text(encoding="utf-8")).get("episodes", [])}
           ready = sorted(p.stem for p in Path("drafts").glob("*.json") if p.stem not in pub_ids) if Path("drafts").is_dir() else []
           should_scan = "true"
-          if event_name == "schedule" and len(ready) >= 2:
+          if event_name == "schedule" and len(ready) >= 3:
               should_scan = "false"
               print(f"SKIP: {len(ready)} unpublished draft(s) already buffered ({ready}).")
           else:

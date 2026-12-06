@@ -2,14 +2,21 @@ name: 2 - Render Master & Publish (TrapBlock)
 
 on:
   schedule:
-    # Off-peak staggered UTC crons targeting 1 Reel/Short EVERY DAY at 5:30 PM IST (12:00 UTC):
-    # - 11:13 UTC (4:43 PM IST): primary early prerender (~15m) -> holds ready until 5:29:15 PM IST (11:59:15 UTC)
-    # - 11:33 UTC (5:03 PM IST): backup prerender #1 if 4:43 PM IST was dropped by GitHub
-    # - 11:48 UTC (5:18 PM IST): backup prerender #2 if earlier triggers were dropped
-    # - 12:17 UTC (5:47 PM IST): catch-up #1 (publishes immediately if today IST is still unpublished)
-    # - 12:53 UTC (6:23 PM IST): final same-day rescue (publishes immediately if still unpublished)
-    # Subsequent triggers exit cleanly in ~3s once today's IST date is logged in data/published_history.json.
-    - cron: "13 11 * * *"
+    # Off-peak staggered UTC crons targeting 2 Reels/Shorts PER DAY (IST):
+    # Slot 1 (11:30 AM IST / 06:00 UTC):
+    # - 05:13 UTC (10:43 AM IST): primary early prerender -> holds ready until 11:29:15 AM IST (05:59:15 UTC)
+    # - 05:47 UTC (11:17 AM IST): backup #1
+    # - 06:19 UTC (11:49 AM IST): catch-up #1 (publishes immediately if Slot 1 unpublished)
+    - cron: "13 5 * * *"
+    - cron: "47 5 * * *"
+    - cron: "19 6 * * *"
+    # Slot 2 (6:30 PM IST / 13:00 UTC):
+    # - 12:13 UTC (5:43 PM IST): primary early prerender -> holds ready until 6:29:15 PM IST (12:59:15 UTC)
+    # - 12:47 UTC (6:17 PM IST): backup #1
+    # - 13:23 UTC (6:53 PM IST): catch-up #1 (publishes immediately if Slot 2 unpublished)
+    - cron: "13 12 * * *"
+    - cron: "47 12 * * *"
+    - cron: "23 13 * * *"
 
   workflow_dispatch:
     inputs:
@@ -54,7 +61,7 @@ on:
         type: boolean
 
 concurrency:
-  group: render-publish-${{ github.event_name == 'schedule' && 'daily-530pm-ist' || (inputs.episode_id || 'manual') }}
+  group: render-publish-${{ github.event_name == 'schedule' && (github.event.schedule == '13 5 * * *' || github.event.schedule == '47 5 * * *' || github.event.schedule == '19 6 * * *') && 'daily-slot1' || github.event_name == 'schedule' && 'daily-slot2' || (inputs.episode_id || 'manual') }}
   cancel-in-progress: false
 
 jobs:
@@ -113,10 +120,11 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Daily idempotency guard (skip scheduled run if already published today IST)
+      - name: Daily idempotency guard (max 2 Reels/day across Slot 1 & Slot 2 IST)
         id: guard
         env:
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin main >/dev/null 2>&1 || true
@@ -127,10 +135,22 @@ jobs:
           from datetime import UTC, datetime, timedelta, timezone
 
           IST = timezone(timedelta(hours=5, minutes=30))
-          today_ist = datetime.now(tz=IST).strftime("%Y-%m-%d")
+          now_ist = datetime.now(tz=IST)
+          today_ist = now_ist.strftime("%Y-%m-%d")
           event_name = os.environ.get("EVENT_NAME", "")
+          sched = os.environ.get("EVENT_SCHEDULE", "").strip()
+
+          slot1_crons = {"13 5 * * *", "47 5 * * *", "19 6 * * *"}
+          if sched in slot1_crons or (not sched and now_ist.hour < 15):
+              slot_name = "slot1"
+              target_utc_hour = 5
+          else:
+              slot_name = "slot2"
+              target_utc_hour = 12
+
           hist = json.loads(os.environ["HIST_JSON"])
           published_today = []
+          slot_published = []
           for ep in hist.get("episodes", []):
               target = str(ep.get("publish_target") or "").strip().lower()
               if target in ("", "artifact_only", "none"):
@@ -142,20 +162,27 @@ jobs:
                   dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
                   if dt.tzinfo is None:
                       dt = dt.replace(tzinfo=UTC)
-                  if dt.astimezone(IST).strftime("%Y-%m-%d") == today_ist:
-                      published_today.append(str(ep.get("episode_id") or "?"))
+                  dt_ist = dt.astimezone(IST)
+                  if dt_ist.strftime("%Y-%m-%d") == today_ist:
+                      ep_id = str(ep.get("episode_id") or "?")
+                      published_today.append(ep_id)
+                      ep_slot = "slot1" if dt_ist.hour < 15 else "slot2"
+                      if ep_slot == slot_name:
+                          slot_published.append(ep_id)
               except ValueError:
                   continue
 
           should_run = "true"
-          if event_name == "schedule" and published_today:
+          if event_name == "schedule" and (len(published_today) >= 2 or len(slot_published) >= 1):
               should_run = "false"
-              print(f"SKIP: Already published for {today_ist} IST -> {published_today}")
+              print(f"SKIP: {slot_name} already covered or 2/2 daily Reels published for {today_ist} IST (today={published_today}).")
           else:
-              print(f"PROCEED: event={event_name}, today_ist={today_ist}, published_today={published_today}")
+              print(f"PROCEED: event={event_name}, slot={slot_name}, today_ist={today_ist}, published_today={published_today}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"should_run={should_run}\n")
               fh.write(f"today_ist={today_ist}\n")
+              fh.write(f"slot_name={slot_name}\n")
+              fh.write(f"target_utc_hour={target_utc_hour}\n")
           PY
 
       - name: Set up Python 3.11
@@ -375,46 +402,51 @@ jobs:
             --whisper-model base.en \
             --notify-telegram-on-qa-fail
 
-      - name: Hold prerendered master until 5:30 PM IST (11:59:15 UTC) release gate
+      - name: Hold prerendered master until slot release gate
         id: release_gate
         if: steps.guard.outputs.should_run == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           TODAY_IST: ${{ steps.guard.outputs.today_ist }}
+          SLOT_NAME: ${{ steps.guard.outputs.slot_name }}
+          TARGET_UTC_HOUR: ${{ steps.guard.outputs.target_utc_hour }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
             python3 - <<'PY'
-          import time
+          import os, time
           from datetime import UTC, datetime
 
           now = datetime.now(tz=UTC)
-          target = now.replace(hour=11, minute=59, second=15, microsecond=0)
+          target_hr = int(os.environ.get("TARGET_UTC_HOUR", "12"))
+          target = now.replace(hour=target_hr, minute=59, second=15, microsecond=0)
           remaining = (target - now).total_seconds()
           if remaining > 3600:
               print(f"Release gate skipped: remaining={remaining:.0f}s > 3600s safety cap (now={now.isoformat()}).")
           elif remaining > 0:
-              print(f"Prerender finished early! Holding {remaining:.0f}s until 11:59:15 UTC (5:29:15 PM IST)...")
+              print(f"Prerender finished early! Holding {remaining:.0f}s until {target.strftime('%H:%M:%S')} UTC ({os.environ.get('SLOT_NAME')})...")
               while True:
                   left = (target - datetime.now(tz=UTC)).total_seconds()
                   if left <= 0:
                       break
                   time.sleep(min(180.0, left))
-              print(f"Release gate opened at {datetime.now(tz=UTC).isoformat()} (~5:30 PM IST).")
+              print(f"Release gate opened at {datetime.now(tz=UTC).isoformat()}.")
           else:
-              print(f"Past 11:59:15 UTC ({now.isoformat()}); releasing immediately.")
+              print(f"Past {target.strftime('%H:%M:%S')} UTC ({now.isoformat()}); releasing immediately.")
           PY
             # Post-wake remote double-publish re-check (prevents duplicates if a manual publish happened while waiting)
             git fetch --no-tags --depth=1 origin main >/dev/null 2>&1 || true
             HIST_JSON="$(git show FETCH_HEAD:data/published_history.json 2>/dev/null || cat data/published_history.json)"
-            STILL_NEEDED="$(HIST_JSON="$HIST_JSON" TODAY_IST="$TODAY_IST" python3 - <<'PY'
+            STILL_NEEDED="$(HIST_JSON="$HIST_JSON" TODAY_IST="$TODAY_IST" SLOT_NAME="$SLOT_NAME" python3 - <<'PY'
           import json
           import os
           from datetime import UTC, datetime, timedelta, timezone
 
           IST = timezone(timedelta(hours=5, minutes=30))
           today_ist = os.environ["TODAY_IST"]
+          slot_name = os.environ.get("SLOT_NAME", "slot2")
           hist = json.loads(os.environ["HIST_JSON"])
+          today_cnt = 0
           for ep in hist.get("episodes", []):
               if str(ep.get("publish_target") or "").strip().lower() in ("", "artifact_only", "none"):
                   continue
@@ -425,9 +457,13 @@ jobs:
                   dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
                   if dt.tzinfo is None:
                       dt = dt.replace(tzinfo=UTC)
-                  if dt.astimezone(IST).strftime("%Y-%m-%d") == today_ist:
-                      print("false")
-                      raise SystemExit(0)
+                  dt_ist = dt.astimezone(IST)
+                  if dt_ist.strftime("%Y-%m-%d") == today_ist:
+                      today_cnt += 1
+                      ep_slot = "slot1" if dt_ist.hour < 15 else "slot2"
+                      if ep_slot == slot_name or today_cnt >= 2:
+                          print("false")
+                          raise SystemExit(0)
               except ValueError:
                   continue
           print("true")
@@ -435,11 +471,11 @@ jobs:
             )"
             echo "still_needed=${STILL_NEEDED}" >> "$GITHUB_OUTPUT"
             if [ "$STILL_NEEDED" != "true" ]; then
-              echo "SKIP: Another run already published today (${TODAY_IST} IST) while holding at release gate."
+              echo "SKIP: Another run already published for ${SLOT_NAME} (${TODAY_IST} IST) while holding at release gate."
             fi
           else
             echo "still_needed=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch — releasing immediately without waiting for 5:30 PM IST."
+            echo "Manual dispatch — releasing immediately."
           fi
 
       - name: Dry-run metadata checks (artifact_only mode)

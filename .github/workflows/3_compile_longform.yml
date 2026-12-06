@@ -1,11 +1,6 @@
 name: 3 - Bi-Weekly 16:9 Long-Form Compilation (TrapBlock)
 
 on:
-  schedule:
-    # Day-before review (Monday & Thursday at 14:00 UTC / 19:30 IST): render + Telegram only
-    - cron: "0 14 * * 1,4"
-    # Publish days (Tuesday & Friday at 14:00 UTC / 19:30 IST): render + upload
-    - cron: "0 14 * * 2,5"
   workflow_dispatch:
     inputs:
       min_episodes:

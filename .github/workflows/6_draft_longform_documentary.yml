@@ -1,6 +1,11 @@
 name: 6 - Research & Draft 16:9 Long-Form Documentary (TrapBlock)
 
 on:
+  schedule:
+    # Daily check at 7:47 PM IST (14:17 UTC) + 8:13 PM IST backup:
+    # Alternate-day guard publishes 1 long-form documentary every ~48h (>= 42h since last published documentary).
+    - cron: "17 14 * * *"
+    - cron: "43 14 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -59,15 +64,58 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+      - name: Alternate-day long-form guard (skip if documentary published < 42h ago)
+        id: alt_guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          out = Path(os.environ["GITHUB_OUTPUT"])
+          if os.environ.get("EVENT_NAME") != "schedule":
+              out.open("a").write("should_run=true\n")
+              raise SystemExit(0)
+
+          hist_p = Path("data/compilations_history.json")
+          docs = json.loads(hist_p.read_text(encoding="utf-8")).get("documentaries", []) if hist_p.is_file() else []
+          now = datetime.now(tz=UTC)
+          latest_age_h = None
+          for d in docs:
+              raw = str(d.get("published_at_utc") or "").strip()
+              if not raw:
+                  continue
+              try:
+                  dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=UTC)
+                  age_h = (now - dt).total_seconds() / 3600.0
+                  if latest_age_h is None or age_h < latest_age_h:
+                      latest_age_h = age_h
+              except ValueError:
+                  continue
+
+          if latest_age_h is not None and latest_age_h < 42.0:
+              print(f"SKIP: Last documentary published {latest_age_h:.1f}h ago (< 42h alternate-day window).")
+              out.open("a").write("should_run=false\n")
+          else:
+              print(f"PROCEED: Alternate-day long-form due (last published: {latest_age_h if latest_age_h is not None else 'never'}h ago).")
+              out.open("a").write("should_run=true\n")
+          PY
       - uses: actions/setup-python@v5
+        if: steps.alt_guard.outputs.should_run == 'true'
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install Python dependencies
+        if: steps.alt_guard.outputs.should_run == 'true'
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Research topic (Google Search grounded + primary feeds) & generate screenplay
         id: draft
+        if: steps.alt_guard.outputs.should_run == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TOPIC_IN: ${{ inputs.topic }}
@@ -79,12 +127,14 @@ jobs:
             --drafts-dir longform_drafts \
             --github-output
       - name: Strictly validate generated documentary
+        if: steps.alt_guard.outputs.should_run == 'true'
         env:
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
         run: |
           python -m src.director.longform_schema --validate "$DOC_PATH"
           python -m scripts.render_longform_episode plan --input "$DOC_PATH" --out out/draft_plan.json
       - name: Commit validated documentary draft to longform_drafts/
+        if: steps.alt_guard.outputs.should_run == 'true'
         env:
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
           DOC_ID: ${{ steps.draft.outputs.documentary_id }}
@@ -98,6 +148,7 @@ jobs:
             git push origin main
           fi
       - name: Upload drafted screenplay artifact
+        if: steps.alt_guard.outputs.should_run == 'true'
         id: upload-draft
         uses: actions/upload-artifact@v4
         with:
@@ -107,13 +158,13 @@ jobs:
             out/draft_plan.json
           retention-days: 14
       - name: Notify Telegram with outline & sources
-        if: inputs.notify_telegram == true
+        if: steps.alt_guard.outputs.should_run == 'true' && (inputs.notify_telegram == true || github.event_name == 'schedule')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          AUTO_RENDER: ${{ inputs.auto_render }}
+          AUTO_RENDER: ${{ github.event_name == 'schedule' && 'true' || inputs.auto_render }}
         run: |
           MSG="$(python - <<'PY'
           import json
@@ -141,13 +192,13 @@ jobs:
           )"
           python -m src.publish.telegram_bot --message "$MSG" --skip-if-unconfigured
       - name: Trigger Workflow 5 to render this documentary
-        if: inputs.auto_render == true
+        if: steps.alt_guard.outputs.should_run == 'true' && (inputs.auto_render == true || github.event_name == 'schedule')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
-          PUBLISH_YT: ${{ inputs.publish_youtube }}
-          PRIVACY: ${{ inputs.youtube_privacy || 'unlisted' }}
-          NOTIFY_TG: ${{ inputs.notify_telegram }}
+          PUBLISH_YT: ${{ github.event_name == 'schedule' && 'true' || inputs.publish_youtube }}
+          PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_privacy || 'unlisted') }}
+          NOTIFY_TG: ${{ github.event_name == 'schedule' && 'true' || inputs.notify_telegram }}
         run: |
           gh workflow run 5_render_longform_episode.yml \
             --repo "${{ github.repository }}" \
