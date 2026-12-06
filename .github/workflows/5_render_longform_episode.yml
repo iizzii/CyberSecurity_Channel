@@ -133,6 +133,8 @@ jobs:
           FPS_VAL: ${{ inputs.fps || '24' }}
           ENGINE: ${{ inputs.narrator_engine || 'config' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
         run: |
           python -m scripts.render_longform_episode narrate \
             --input "$DOC_PATH" \
@@ -397,11 +399,41 @@ jobs:
       - name: Notify Telegram
         if: inputs.notify_telegram == true
         env:
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ARTIFACT_URL: ${{ steps.upload-master.outputs.artifact-url }}
         run: |
+          MASTER_MP4="out/${DOC_ID}_16x9_master.mp4"
+          TG_MP4="out/${DOC_ID}_telegram.mp4"
+          if [ -f "$MASTER_MP4" ]; then
+            DUR_SEC=$(python -c "import json; print(int(round(float(json.load(open('out/longform_metadata.json')).get('total_duration_sec', 600)))))")
+            TITLE=$(python -c "import json; print(json.load(open('out/longform_metadata.json')).get('title', 'TrapBlock Documentary'))")
+            MASTER_BYTES=$(stat -c%s "$MASTER_MP4" 2>/dev/null || wc -c < "$MASTER_MP4")
+            if [ "$MASTER_BYTES" -le 49000000 ]; then
+              cp "$MASTER_MP4" "$TG_MP4"
+            else
+              V_KBPS=$(python -c "d=max($DUR_SEC,60); print(max(220, min(1200, int((42*1024*1024*8/d)/1000) - 64)))")
+              ffmpeg -y -i "$MASTER_MP4" \
+                -vf "scale=640:360:flags=lanczos" \
+                -c:v libx264 -preset veryfast -b:v "${V_KBPS}k" -maxrate "${V_KBPS}k" -bufsize "$((V_KBPS * 2))k" -pix_fmt yuv420p \
+                -c:a aac -b:a 64k -ac 1 -movflags +faststart \
+                "$TG_MP4" </dev/null
+            fi
+            TG_BYTES=$(stat -c%s "$TG_MP4" 2>/dev/null || wc -c < "$TG_MP4")
+            if [ "$TG_BYTES" -le 50000000 ]; then
+              python -m src.publish.telegram_bot \
+                --video "$TG_MP4" \
+                --width 640 \
+                --height 360 \
+                --duration "$DUR_SEC" \
+                --caption "16:9 Documentary Preview: ${TITLE}" \
+                --skip-if-unconfigured || true
+            else
+              echo "WARN: Telegram preview MP4 is ${TG_BYTES} bytes (>50MB cap); skipping direct video upload."
+            fi
+          fi
           if [ -f out/contact_sheet.jpg ]; then
             python -m src.publish.telegram_bot \
               --photo out/contact_sheet.jpg \

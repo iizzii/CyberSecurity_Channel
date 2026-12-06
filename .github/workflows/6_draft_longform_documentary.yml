@@ -113,6 +113,8 @@ jobs:
         if: steps.alt_guard.outputs.should_run == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
           TOPIC_IN: ${{ inputs.topic }}
           TRAP_COUNT: ${{ inputs.trap_count || '5' }}
         run: |

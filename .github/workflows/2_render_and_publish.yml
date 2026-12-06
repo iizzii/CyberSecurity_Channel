@@ -189,6 +189,8 @@ jobs:
           RAW_EPISODE_ID: ${{ steps.config.outputs.requested_episode_id }}
           RENDER_MODE: ${{ steps.config.outputs.render_mode }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
         run: |
           set -euo pipefail
           EP_ID="$RAW_EPISODE_ID"

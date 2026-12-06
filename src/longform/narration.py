@@ -36,6 +36,7 @@ import requests
 
 from src.audio.pronunciation import PronunciationSanitizer, _CURRENCY_RE, _expand_currency
 from src.director.longform_schema import LongformChapter, LongformDocumentary, NarratorConfig
+from src.gemini_keys import get_gemini_api_keys, redact_secrets
 
 SR = 48_000
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
@@ -43,9 +44,6 @@ GEMINI_HOST = "generativelanguage.googleapis.com"
 GEMINI_MODEL_PREFERENCE: tuple[str, ...] = (
     "gemini-3.8-flash-tts",
     "gemini-3.1-flash-tts-preview",
-    "gemini-2.5-pro-preview-tts",
-    "gemini-2.5-flash-preview-tts",
-    "gemini-3.8-flash-lite-tts",
 )
 GEMINI_TEXT_FIXES: dict[str, str] = {
     "c_user": "C-user",
@@ -682,29 +680,32 @@ def narrate_documentary(
     """Narrate every chapter with ONE consistent voice (Gemini first, all-Kokoro fallback)."""
     cfg = doc.narrator
     requested = engine_override or cfg.engine
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    keys = get_gemini_api_keys()
     sanitizer = PronunciationSanitizer.from_file(pronunciation_path)
     report: dict[str, Any] = {"requested_engine": requested, "notes": []}
 
-    if requested in ("auto", "gemini") and api_key:
-        try:
-            model = resolve_gemini_model(api_key, cfg.gemini_model)
-            ctx = {"api_key": api_key, "model": model, "cache_dir": tts_cache_dir, "spacing_sec": 6.0}
-            results = [
-                narrate_chapter(doc, ch, engine="gemini", work_dir=work_dir, sanitizer=sanitizer, gemini_ctx=ctx)
-                for ch in doc.chapters
-            ]
-            report.update({"engine": "gemini", "model": model, "voice": cfg.gemini_voice})
-            return results, report
-        except Exception as exc:
-            msg = _redact(str(exc), api_key)
-            report["notes"].append(f"Gemini narration failed -> Kokoro fallback for ALL chapters: {msg}")
-            if requested == "gemini":
-                raise NarrationError(msg) from None
-    elif requested in ("auto", "gemini"):
-        report["notes"].append("GEMINI_API_KEY not configured -> Kokoro narration.")
+    if requested in ("auto", "gemini") and keys:
+        last_tts_err = ""
+        for key_idx, api_key in enumerate(keys, start=1):
+            try:
+                model = resolve_gemini_model(api_key, cfg.gemini_model)
+                ctx = {"api_key": api_key, "model": model, "cache_dir": tts_cache_dir, "spacing_sec": 6.0}
+                results = [
+                    narrate_chapter(doc, ch, engine="gemini", work_dir=work_dir, sanitizer=sanitizer, gemini_ctx=ctx)
+                    for ch in doc.chapters
+                ]
+                report.update({"engine": "gemini", "model": model, "voice": cfg.gemini_voice})
+                return results, report
+            except Exception as exc:
+                last_tts_err = redact_secrets(str(exc), keys)
+                report["notes"].append(f"Gemini key#{key_idx} narration failed: {last_tts_err}")
+        report["notes"].append(f"All {len(keys)} Gemini key(s) failed -> Kokoro fallback for ALL chapters: {last_tts_err}")
         if requested == "gemini":
-            raise NarrationError("GEMINI_API_KEY is required for engine='gemini'.")
+            raise NarrationError(last_tts_err) from None
+    elif requested in ("auto", "gemini"):
+        report["notes"].append("GEMINI_API_KEY / GEMINI_API_KEY1 / GEMINI_API_KEY2 not configured -> Kokoro narration.")
+        if requested == "gemini":
+            raise NarrationError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 is required for engine='gemini'.")
 
     kokoro = KokoroVoice(kokoro_models_dir, cfg.kokoro_voice, cfg.kokoro_speed)
     results = [

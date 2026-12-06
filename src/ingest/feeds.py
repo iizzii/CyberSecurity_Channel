@@ -42,12 +42,10 @@ MAX_ARTICLE_CHARS = 4500
 MAX_CANDIDATES_FOR_SCORING = 25
 JACCARD_DUP_THRESHOLD = 0.62
 
-DEFAULT_SCORING_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_SCORING_MODEL = "gemini-3.8-flash"
 SCORING_FAILOVER_MODELS: tuple[str, ...] = (
-    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
     "gemini-3.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
 )
 
 TRACKING_QUERY_PREFIXES: tuple[str, ...] = ("utm_", "fbclid", "gclid", "mc_", "yclid")
@@ -482,9 +480,11 @@ def score_candidates_with_gemini(
     api_key: str | None = None,
 ) -> tuple[list[FeedCandidate], str]:
     """Rank candidates 1–100 using ``gemini-3.5-flash-lite`` (no silent mock fallback)."""
-    key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY environment variable is required to score feed candidates.")
+    from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
+
+    keys = get_gemini_api_keys(api_key)
+    if not keys:
+        raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 environment variable is required to score feed candidates.")
 
     from google import genai
     from google.genai import types
@@ -530,44 +530,55 @@ def score_candidates_with_gemini(
         if m and m not in models_to_try:
             models_to_try.append(m)
 
-    client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=45_000))
     last_err: Exception | None = None
     parsed: dict[str, Any] | None = None
     used_model = primary_model
 
     for model_name in models_to_try:
-        for attempt in range(2):
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=0.2,
-                        response_mime_type="application/json",
-                    ),
-                )
-                parsed = _parse_json_object(resp.text or "")
-                if not isinstance(parsed.get("scores"), list):
-                    raise ValueError("Gemini scorer response missing 'scores' list.")
-                used_model = model_name
-                break
-            except Exception as exc:
-                last_err = exc
-                print(
-                    f"  WARN: scorer model={model_name} attempt={attempt + 1} failed: "
-                    f"{type(exc).__name__}: {str(exc)[:220]}",
-                    file=sys.stderr,
-                )
-                if _is_retryable_model_error(exc) and attempt == 0 and "404" not in str(exc):
-                    time.sleep(2.5)
-                    continue
+        all_quota_exhausted = True
+        for key_idx, key in enumerate(keys, start=1):
+            client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=45_000))
+            for attempt in range(2):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            temperature=0.2,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    parsed = _parse_json_object(resp.text or "")
+                    if not isinstance(parsed.get("scores"), list):
+                        raise ValueError("Gemini scorer response missing 'scores' list.")
+                    used_model = model_name
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    msg = redact_secrets(f"{type(exc).__name__}: {str(exc)[:220]}", keys)
+                    print(
+                        f"  WARN: scorer model={model_name} key#{key_idx} attempt={attempt + 1} failed: {msg}",
+                        file=sys.stderr,
+                    )
+                    if is_quota_exhausted_error(exc):
+                        break
+                    all_quota_exhausted = False
+                    if _is_retryable_model_error(exc) and attempt == 0 and "404" not in str(exc):
+                        time.sleep(2.5)
+                        continue
+                    break
+            if parsed is not None:
                 break
         if parsed is not None:
             break
+        if model_name == "gemini-3.8-flash" and all_quota_exhausted:
+            raise RuntimeError(
+                f"gemini-3.8-flash hit 429 RESOURCE_EXHAUSTED across all {len(keys)} API key(s); stopping to preserve quality."
+            )
 
     if parsed is None:
         raise RuntimeError(
-            f"All Gemini scorer models failed ({models_to_try}). Last error: {last_err}"
+            f"All Gemini scorer models failed ({models_to_try}) across {len(keys)} key(s). Last error: {last_err}"
         )
 
     score_map = {int(s["idx"]): s for s in parsed["scores"] if isinstance(s, dict) and "idx" in s}

@@ -46,12 +46,12 @@ from src.director.schema import (
     SfxId,
 )
 
+from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
+
 DEFAULT_MODEL = "gemini-3.8-flash"
 FAILOVER_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash",
     "gemini-3.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash",
 )
 ROLE_DEFAULT_ACC: dict[str, str] = {
     "victim": "glasses",
@@ -115,53 +115,66 @@ def _call_gemini(
         if m and m not in models:
             models.append(m)
 
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=120_000))
+    keys = get_gemini_api_keys(api_key)
+    if not keys:
+        raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 is required.")
+
     last_err = ""
     for model_name in models:
-        for attempt in range(2):
-            try:
-                cfg_kwargs: dict[str, Any] = {
-                    "temperature": temperature,
-                    "max_output_tokens": max_output_tokens,
-                }
-                if use_search:
-                    cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
-                elif json_mode:
-                    cfg_kwargs["response_mime_type"] = "application/json"
+        all_quota_exhausted = True
+        for key_idx, key in enumerate(keys, start=1):
+            client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=120_000))
+            for attempt in range(2):
+                try:
+                    cfg_kwargs: dict[str, Any] = {
+                        "temperature": temperature,
+                        "max_output_tokens": max_output_tokens,
+                    }
+                    if use_search:
+                        cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
+                    elif json_mode:
+                        cfg_kwargs["response_mime_type"] = "application/json"
 
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(**cfg_kwargs),
-                )
-                text = (resp.text or "").strip()
-                if not text:
-                    raise RuntimeError("Empty Gemini response.")
-                grounded: list[dict[str, str]] = []
-                cands = getattr(resp, "candidates", None) or []
-                if cands:
-                    gm = getattr(cands[0], "grounding_metadata", None)
-                    for chunk in (getattr(gm, "grounding_chunks", None) or []):
-                        web = getattr(chunk, "web", None)
-                        if web and getattr(web, "uri", None):
-                            grounded.append(
-                                {
-                                    "title": str(getattr(web, "title", "") or "").strip()[:80],
-                                    "url": str(web.uri).strip(),
-                                }
-                            )
-                return text, model_name, grounded
-            except Exception as exc:
-                last_err = _redact(f"{type(exc).__name__}: {str(exc)[:280]}", api_key)
-                print(
-                    f"  WARN: model={model_name} search={use_search} attempt={attempt + 1} failed: {last_err}",
-                    file=sys.stderr,
-                )
-                if attempt == 0 and "404" not in last_err and "400" not in last_err:
-                    time.sleep(3.0)
-                    continue
-                break
-    raise RuntimeError(f"All Gemini models failed ({models}): {last_err}")
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(**cfg_kwargs),
+                    )
+                    text = (resp.text or "").strip()
+                    if not text:
+                        raise RuntimeError("Empty Gemini response.")
+                    grounded: list[dict[str, str]] = []
+                    cands = getattr(resp, "candidates", None) or []
+                    if cands:
+                        gm = getattr(cands[0], "grounding_metadata", None)
+                        for chunk in (getattr(gm, "grounding_chunks", None) or []):
+                            web = getattr(chunk, "web", None)
+                            if web and getattr(web, "uri", None):
+                                grounded.append(
+                                    {
+                                        "title": str(getattr(web, "title", "") or "").strip()[:80],
+                                        "url": str(web.uri).strip(),
+                                    }
+                                )
+                    return text, model_name, grounded
+                except Exception as exc:
+                    last_err = redact_secrets(f"{type(exc).__name__}: {str(exc)[:280]}", keys)
+                    print(
+                        f"  WARN: model={model_name} key#{key_idx} search={use_search} attempt={attempt + 1} failed: {last_err}",
+                        file=sys.stderr,
+                    )
+                    if is_quota_exhausted_error(last_err):
+                        break
+                    all_quota_exhausted = False
+                    if attempt == 0 and "404" not in last_err and "400" not in last_err:
+                        time.sleep(3.0)
+                        continue
+                    break
+        if model_name == "gemini-3.8-flash" and all_quota_exhausted:
+            raise RuntimeError(
+                f"gemini-3.8-flash hit 429 RESOURCE_EXHAUSTED across all {len(keys)} API key(s); stopping to preserve quality."
+            )
+    raise RuntimeError(f"All Gemini models failed ({models}) across {len(keys)} key(s): {last_err}")
 
 
 def discover_topic_from_feeds(
@@ -353,7 +366,8 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any]) -> dict[str, Any]:
             block["mood"] = "investigate"
         block["pause_after_sec"] = max(0.0, min(2.5, float(block.get("pause_after_sec", 0.45))))
         for shot in block.get("shots") or []:
-            nar = str(shot.get("narration_text") or "").strip()
+            nar = str(shot.get("narration_text") or shot.pop("narration", None) or "").strip()
+            shot.pop("narration", None)
             nar = _LET_US_RE.sub(lambda m: f"{m.group(1)}et's", nar)
             nar = _URL_RE.sub("", nar).strip()
             shot["narration_text"] = nar[:360]
@@ -551,9 +565,10 @@ def generate_documentary(
     api_key: str | None = None,
 ) -> tuple[LongformDocumentary, Path]:
     """End-to-end autonomous research + validated schema-2.x documentary draft creation."""
-    key = (api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY is required for autonomous documentary generation.")
+    keys = get_gemini_api_keys(api_key)
+    if not keys:
+        raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 is required for autonomous documentary generation.")
+    key = keys[0]
     if trap_count not in THREAT_LADDER:
         raise ValueError(f"trap_count must be one of {sorted(THREAT_LADDER)}, got {trap_count}")
 

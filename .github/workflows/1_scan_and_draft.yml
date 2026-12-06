@@ -83,6 +83,8 @@ jobs:
         if: steps.queue.outputs.should_scan == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
         run: |
           python -m src.ingest.feeds \
             --out out/selected_story.json \
@@ -104,6 +106,8 @@ jobs:
         if: steps.ingest.outputs.found_story == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
         run: |
           python -m src.director.generate_director \
             --story out/selected_story.json \

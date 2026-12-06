@@ -37,14 +37,13 @@ from src.director.schema import (
     SetId,
     SfxId,
 )
+from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
 from src.ingest.feeds import strip_tracking_params
 
 DEFAULT_DIRECTOR_MODEL = "gemini-3.8-flash"
 DIRECTOR_FAILOVER_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash",
     "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
 )
 # Calibrated for Kokoro am_michael @ 1.16x with 0.02s continuation gaps (~120 raw words ≈ 44-46s)
 MIN_RAW_WORDS = 95
@@ -821,37 +820,49 @@ def _call_gemini_director(
         m for m in deduped if m in _DEGRADED_DIRECTOR_MODELS
     ]
 
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
-    last_err: Exception | None = None
+    keys = get_gemini_api_keys(api_key)
+    if not keys:
+        raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 is required.")
 
+    last_err: Exception | None = None
     for model_name in models_to_try:
-        for attempt in range(2):
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=0.55,
-                        response_mime_type="application/json",
-                    ),
-                )
-                return _strip_json_fences(resp.text or ""), model_name
-            except Exception as exc:
-                last_err = exc
-                print(
-                    f"  WARN: director model={model_name} attempt={attempt + 1} failed: "
-                    f"{type(exc).__name__}: {str(exc)[:240]}",
-                    file=sys.stderr,
-                )
-                if _is_retryable_api_error(exc):
-                    _DEGRADED_DIRECTOR_MODELS.add(model_name)
-                    if attempt == 0 and "404" not in str(exc) and "504" not in str(exc):
-                        time.sleep(2.0)
-                        continue
-                break
+        all_quota_exhausted = True
+        for key_idx, key in enumerate(keys, start=1):
+            client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=45_000))
+            for attempt in range(2):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            temperature=0.55,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    return _strip_json_fences(resp.text or ""), model_name
+                except Exception as exc:
+                    last_err = exc
+                    msg = redact_secrets(f"{type(exc).__name__}: {str(exc)[:240]}", keys)
+                    print(
+                        f"  WARN: director model={model_name} key#{key_idx} attempt={attempt + 1} failed: {msg}",
+                        file=sys.stderr,
+                    )
+                    if is_quota_exhausted_error(exc):
+                        break
+                    all_quota_exhausted = False
+                    if _is_retryable_api_error(exc):
+                        _DEGRADED_DIRECTOR_MODELS.add(model_name)
+                        if attempt == 0 and "404" not in str(exc) and "504" not in str(exc):
+                            time.sleep(2.0)
+                            continue
+                    break
+        if model_name == "gemini-3.8-flash" and all_quota_exhausted:
+            raise RuntimeError(
+                f"gemini-3.8-flash hit 429 RESOURCE_EXHAUSTED across all {len(keys)} API key(s); stopping to preserve quality."
+            )
 
     raise RuntimeError(
-        f"All Gemini director models failed ({models_to_try}). Last error: {last_err}"
+        f"All Gemini director models failed ({models_to_try}) across {len(keys)} key(s). Last error: {last_err}"
     )
 
 
@@ -873,9 +884,10 @@ def generate_director_episode(
     max_retries = max(1, int(llm_cfg.get("max_validation_retries", 3)))
 
     if llm_caller is None:
-        key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
-        if not key:
-            raise RuntimeError("GEMINI_API_KEY environment variable is required to generate Director JSON.")
+        keys = get_gemini_api_keys(api_key)
+        if not keys:
+            raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 environment variable is required to generate Director JSON.")
+        key = keys[0]
 
         def _default_caller(prompt_text: str) -> tuple[dict[str, Any], str]:
             return _call_gemini_director(prompt_text, primary_model=primary_model, api_key=key)
