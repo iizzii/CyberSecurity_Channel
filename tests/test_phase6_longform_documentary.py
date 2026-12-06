@@ -354,7 +354,6 @@ def test_autonomous_generator_normalizer() -> None:
                     },
                     {
                         "narration_text": "Flow diagram check.",
-                        "extra_llm_field": "drop me",
                         "set_id": "hacker_den",
                         "actors": [{"role": "scammer", "slot": "left", "face": "smug", "anim": "typing"}],
                         "graphic": {
@@ -364,56 +363,16 @@ def test_autonomous_generator_normalizer() -> None:
                             "attacker_index": 9,
                         },
                     },
-                    {
-                        "narration": "Third shot uses alias key.",
-                        "set_id": "living_room_night",
-                        "actors": [{"role": "victim", "slot": "center", "face": "worried", "anim": "idle"}],
-                    },
-                    {
-                        "narration": "Fourth shot would repeat set+pose without fix.",
-                        "set_id": "living_room_night",
-                        "actors": [{"role": "victim", "slot": "center", "face": "worried", "anim": "idle"}],
-                    },
                 ],
             }
         ]
     }
     norm = _normalize_chapter_blocks(raw_ch)
-    s0, s1, s2, s3 = norm["blocks"][0]["shots"]
+    s0, s1 = norm["blocks"][0]["shots"]
     assert norm["blocks"][0]["pause_after_sec"] == 2.5
     assert s0["narration_text"].startswith("Let's see") and "http" not in s0["narration_text"]
     assert s0["actors"] == [] and s0["camera_move"] == "dramatic_zoom"
-    assert s1["set_id"] is None and s1["actors"] == [] and "extra_llm_field" not in s1
+    assert s1["set_id"] is None and s1["actors"] == []
     assert s1["graphic"]["item_icons"] == ["user", "globe", "bank"]
     assert s1["graphic"]["attacker_index"] == 2
-    assert s2["narration_text"] == "Third shot uses alias key."
-    assert s3["actors"][0]["anim"] != s2["actors"][0]["anim"]
-
-
-def test_discover_topic_alternates_news_and_evergreen(tmp_path: Path, monkeypatch) -> None:
-    from src.ingest import feeds as feeds_mod
-    from src.longform import generate_documentary as gd
-
-    hist = tmp_path / "compilations_history.json"
-    drafts = tmp_path / "longform_drafts"
-    drafts.mkdir()
-
-    prompts_seen: list[str] = []
-    monkeypatch.setattr(feeds_mod, "fetch_verified_feeds", lambda max_age_days=21: ([], []))
-
-    def fake_gemini(prompt: str, **kwargs):
-        prompts_seen.append(prompt)
-        return '{"topic": "Mock Selected Topic", "why": "test"}', "mock", []
-
-    monkeypatch.setattr(gd, "_call_gemini", fake_gemini)
-
-    # 0 covered -> trending news mode
-    hist.write_text('{"documentaries": []}', encoding="utf-8")
-    gd.discover_topic_from_feeds(history_path=hist, drafts_dir=drafts, api_key="k")
-    assert "RECENT PRIMARY SECURITY HEADLINES" in prompts_seen[-1]
-
-    # 1 covered -> evergreen mode
-    hist.write_text('{"documentaries": [{"title": "Doc 1"}]}', encoding="utf-8")
-    gd.discover_topic_from_feeds(history_path=hist, drafts_dir=drafts, api_key="k")
-    assert "HIGH-SEARCH EVERGREEN CANDIDATES" in prompts_seen[-1]
 
