@@ -73,6 +73,29 @@
       "instagram_permalink": "https://www.instagram.com/reel/Dgm6_G1gCb5/",
       "facebook_video_id": "1710330200799280",
       "facebook_permalink": "https://www.facebook.com/reel/1710330200799280/"
+    },
+    {
+      "episode_id": "2026_12_04_woolworths_discloses_data_breach_affecting",
+      "title": "14M Woolworths Accounts Leaked in Supermarket Hack!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "bdad5dda0cb9bd40",
+      "entity_tags": [
+        "woolworths_breach",
+        "everyday_rewards",
+        "australia_cybersecurity",
+        "data_leak"
+      ],
+      "published_at_utc": "2026-12-07T06:06:53.674233+00:00",
+      "published_date_ist": "2026-12-07",
+      "publish_target": "all",
+      "youtube_id": "vw4lE7OFGTk",
+      "youtube_url": "https://www.youtube.com/shorts/vw4lE7OFGTk",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18135085864819300",
+      "instagram_permalink": "https://www.instagram.com/reel/DgovwDahEsY/",
+      "facebook_video_id": "4565494960372914",
+      "facebook_permalink": "https://www.facebook.com/reel/4565494960372914/"
     }
   ]
 }
