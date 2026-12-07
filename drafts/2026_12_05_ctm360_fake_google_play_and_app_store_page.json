@@ -1,0 +1,465 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_05_ctm360_fake_google_play_and_app_store_page",
+  "source_url": "https://www.bleepingcomputer.com/news/security/ctm360-fake-google-play-and-app-store-pages-push-casino-scams",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-05",
+  "verified_facts": [
+    "CTM360 discovered over 36,000 fake web pages copying Google Play and App Store listings to promote casino scams.",
+    "Scammers used AI images of celebrities like MrBeast to run social media ads promising fake $450 casino bonuses.",
+    "The fake store pages install Progressive Web Apps that send persistent push notifications to drain deposits into fake offshore casinos."
+  ],
+  "title": "36,000 Fake Google Play & App Store Sites Stealing Cash!",
+  "description": "Over 36,000 fake Google Play and App Store pages are stealing viewer money through sneaky web apps! How it worked:\n1. Fake celebrity ads push links to copycat app stores\n2. The fake site installs a browser web app on your home screen\n3. Endless push alerts lure you into depositing real money How to stay safe: Only download apps directly inside official store apps, and clear browser permissions if targeted. Sources: BleepingComputer",
+  "pinned_comment": "Should Google and Apple ban browser web app notifications by default? Yes or No",
+  "tags": [
+    "google play scam",
+    "app store fake apps",
+    "pwa casino scam",
+    "mrbeast fake ad",
+    "fake app store",
+    "famebait scam",
+    "ctm360 report",
+    "browser push notifications",
+    "mobile security",
+    "phishing warning",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "google_play",
+    "apple_app_store",
+    "ctm360",
+    "pwa_scam",
+    "celebrity_impersonation"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens on a giant phone display showing a fake Google Play store listing created by scammers, directly matching the opening hook about 36,000 fake app store pages.",
+  "loop_bridge_note": "Shot 17 ends mid-sentence with 'scammers are creating thousands of fake apps while', seamlessly cycling into Shot 1's opening line 'over 36,000 fake Google Play and App Store pages'.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Over 36,000 fake Google Play and App Store pages",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "app_store_listing",
+        "header": "Google Play Store",
+        "body": "MrBeast Casino Bonus",
+        "highlight_red_text": "FameBait Studio",
+        "badge_text": "SPONSORED AD",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "FAKE STORE DETECTED"
+    },
+    {
+      "shot_id": 2,
+      "beat": "hook",
+      "narration_text": "are popping up on your phone right now!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "It all starts with fake celebrity ads online",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "promising a free 450 dollar bonus.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "SCAM AD CAMPAIGN"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "When you tap Get, you don't visit Google!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Official App Store",
+        "body": "app-store-casino-download.com",
+        "highlight_red_text": "app-store-casino-download.com",
+        "badge_text": "FAKE STORE PAGE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Instead, you hit a fake website store page",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "that looks identical to the real App Store.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "36,000 COPYCAT SITES"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "It tricks you into tapping allow notifications",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Browser Prompt",
+        "body": "Install Web App & Allow Notifications",
+        "highlight_red_text": "ALLOW NOTIFICATIONS",
+        "badge_text": "PWA TRAP",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "which installs a web app onto your screen.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Then fake jackpot popups spam your phone",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "atm_street",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "cash_flying",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "SPAM ALERT ATTACK"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "draining your cash into unlicensed scam casinos!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Look closely at the website link.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "shocked",
+          "anim": "pointing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG IDENTIFIED"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Only download apps inside the actual Google Play app",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "Google Play",
+        "body": "play.google.com",
+        "highlight_red_text": "play.google.com",
+        "badge_text": "VERIFIED STORE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "or the official Apple App Store itself.",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "Apple App Store",
+        "body": "apps.apple.com",
+        "highlight_red_text": "apps.apple.com",
+        "badge_text": "VERIFIED STORE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Clear your browser notification settings immediately if targeted!",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "PROTECTION STEPS"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "Stay safe and keep your money protected, because",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "scammers are creating thousands of fake apps while",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Security Alert",
+        "body": "36,000+ Fake Stores Detected",
+        "highlight_red_text": "36,000 FAKE STORES",
+        "badge_text": "CTM360 WARNING",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    }
+  ]
+}
