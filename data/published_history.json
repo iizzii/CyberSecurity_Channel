@@ -120,6 +120,31 @@
       "instagram_permalink": "https://www.instagram.com/reel/Dgpe7EACo2f/",
       "facebook_video_id": "1552236856951989",
       "facebook_permalink": "https://www.facebook.com/reel/1552236856951989/"
+    },
+    {
+      "episode_id": "2026_12_07_grand_theft_access_how_gta_vi_became_a_lur",
+      "title": "36 Fake GTA 6 Downloads Drain Cards & Hijack PCs!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/grand-theft-access-how-gta-vi-became-a-lure-in-a-cybercrime-ecosystem",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "ab175654c34997a9",
+      "entity_tags": [
+        "gta_vi",
+        "rockstar_games",
+        "credit_card_theft",
+        "session_hijacking",
+        "goyexa",
+        "pc_installer_scam"
+      ],
+      "published_at_utc": "2026-12-08T06:17:29.163819+00:00",
+      "published_date_ist": "2026-12-08",
+      "publish_target": "all",
+      "youtube_id": "Fla8mfejt6s",
+      "youtube_url": "https://www.youtube.com/shorts/Fla8mfejt6s",
+      "youtube_privacy": "public",
+      "instagram_media_id": "17929945254202376",
+      "instagram_permalink": "https://www.instagram.com/reel/DgrVvgJxpOz/",
+      "facebook_video_id": "1518373903489153",
+      "facebook_permalink": "https://www.facebook.com/reel/1518373903489153/"
     }
   ]
 }

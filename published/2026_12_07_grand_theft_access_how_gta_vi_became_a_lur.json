@@ -1,0 +1,446 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_07_grand_theft_access_how_gta_vi_became_a_lur",
+  "source_url": "https://www.bleepingcomputer.com/news/security/grand-theft-access-how-gta-vi-became-a-lure-in-a-cybercrime-ecosystem",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-07",
+  "verified_facts": [
+    "Cybercriminals created 36 malicious GTA VI domains offering fake cloud gaming apps and PC installers within 12 days of launch.",
+    "The fake cloud app goyexa.com bypassed payment processors to steal raw credit card names, CVC numbers, and card numbers.",
+    "Fake installers drop infostealers that harvest saved browser passwords and Microsoft 365 session cookies to bypass MFA."
+  ],
+  "title": "36 Fake GTA 6 Downloads Drain Cards & Hijack PCs!",
+  "description": "Fake GTA 6 games are stealing real bank cards and work passwords! Scammers built 36 fake cloud sites and installers that hijack your device instantly. How it worked:\n1. Scammers set up fake GTA 6 cloud sites promising mobile gameplay.\n2. Victims type their credit card into custom forms without real payment processing.\n3. Fake installers drop spyware to steal browser session cookies and work logins. How to stay safe: Only download games directly from official launchers like Rockstar or Steam. Sources: BleepingComputer",
+  "pinned_comment": "Should gamers be refunded if a fake game ad steals their card? Yes or No",
+  "tags": [
+    "gta 6 scam",
+    "fake gta vi download",
+    "cloud gaming scam",
+    "goyexa scam",
+    "stealer malware",
+    "credit card thief",
+    "session cookie hijack",
+    "gaming security",
+    "malware alert",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "gta_vi",
+    "rockstar_games",
+    "credit_card_theft",
+    "session_hijacking",
+    "goyexa",
+    "pc_installer_scam"
+  ],
+  "threat_level": 9,
+  "hook_visual_match_check": "Shot 1 opens in a dark hacker den showing a scammer stealing cards from fake GTA 6 downloads, directly depicting the opening line about fake GTA 6 apps.",
+  "loop_bridge_note": "Ends mid-sentence on 'before downloading, because' which seamlessly loops into Shot 1's opening line '36 fake GTA 6 downloads just hit the internet'.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "36 fake GTA 6 downloads just hit the internet!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "36 FAKE SITES ACTIVE"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "You're desperate to play GTA 6 early",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "so you search online for a phone mod",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "and find a sleek fake cloud gaming site",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "goyexa.com",
+        "body": "Play GTA VI Cloud Gaming",
+        "highlight_red_text": null,
+        "badge_text": "FAKE CLOUD SITE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "promising full gameplay for just seven bucks",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "You type in your credit card details",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "bank_balance",
+        "header": "Checkout Form",
+        "body": "Enter Card Number & CVC",
+        "highlight_red_text": null,
+        "badge_text": "UNSECURED FORM",
+        "amount_start": 7.0,
+        "amount_end": 7.0
+      },
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "while their hidden code steals your numbers directly",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "CREDENTIALS HARVESTED"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "without ever touching a real bank processor",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "goyexa.com/appapi",
+        "body": "Card Data Transmitted",
+        "highlight_red_text": "NO STRIPE SDK",
+        "badge_text": "RAW CARD HARVEST",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "Then it pretends your card failed",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "dramatic_zoom",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "System Alert",
+        "body": "Card Unavailable",
+        "highlight_red_text": "CARD FAILED",
+        "badge_text": "CRYPTO FORCE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "to trick you into sending non-refundable crypto!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "cash_flying",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "CRYPTO DRAINED"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "The game live stream is just a video loop",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "while fake installers siphon your saved work passwords!",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "Stealer Payload",
+        "body": "Session Cookies Exfiltrated",
+        "highlight_red_text": "MFA BYPASSED",
+        "badge_text": "INFOLOCKER",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "WORK LOGINS STOLEN"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Look closely at the website link",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "SPOT THE RED FLAG"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Notice how it's goyexa and not Rockstar",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "goyexa.com",
+        "body": "Fake GTA Cloud App",
+        "highlight_red_text": "goyexa.com",
+        "badge_text": "FAKE DOMAIN",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Always verify official game releases on Steam",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "ONLY TRUST STEAM"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "and check real store launchers before downloading, because",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}
