@@ -1,0 +1,456 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_08_sim_swap_fraud_how_criminals_use_phone_num",
+  "source_url": "https://www.ncsc.gov.uk/blogs/sim-swap-fraud-how-criminals-use-phone-numbers-to-access-your-online-accounts",
+  "source_name": "NCSC Consumer Alerts",
+  "published_date": "2026-12-08",
+  "verified_facts": [
+    "SIM swap fraud abuses legitimate mobile carrier processes to transfer a target's phone number onto a scammer's SIM card.",
+    "Once swapped, criminals receive security codes, password reset texts, and bank verification notices intended for the victim.",
+    "The NCSC recommends switching from phone-based SMS codes to passkeys or authenticator apps to block SIM swapping attacks."
+  ],
+  "title": "SIM Swap Scams Drained Accounts Via 1 Secret Text Code!",
+  "description": "SIM swap scammers are hijacking phone numbers to bypass bank verification and take over accounts in seconds. How it worked: 1. Scammers impersonate victims to mobile carriers using leaked personal data. 2. They transfer the phone number to a new SIM card under their control. 3. Intercepted SMS security codes allow them to reset passwords and drain funds. How to stay safe: Replace SMS security codes with an authenticator app or passkeys immediately. Sources: NCSC Consumer Alerts",
+  "pinned_comment": "Should phone carriers pay full compensation if SIM swapping drains your bank? Yes or No",
+  "tags": [
+    "sim swap fraud",
+    "sim swapping scam",
+    "carrier identity theft",
+    "two factor bypass",
+    "sms security flaw",
+    "phone number takeover",
+    "account security",
+    "passkey protection",
+    "authenticator app",
+    "phone safety",
+    "hacking explained",
+    "cybersecurity",
+    "scam alert",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "sim_swap",
+    "phone_security",
+    "two_factor_auth",
+    "identity_theft",
+    "ncsc_alert"
+  ],
+  "threat_level": 9,
+  "hook_visual_match_check": "Shot 1 opens directly on a phone screen showing an unexpected carrier alert that the SIM card registration has been transferred.",
+  "loop_bridge_note": "Shot 16 ends with 'to safeguard your cash, all because' which flows naturally back into Shot 1 'Someone just stole your phone number and emptied your bank!'",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Someone just stole your phone number and emptied your bank!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "sms",
+        "header": "CARRIER ALERT",
+        "body": "SIM card registration transferred",
+        "highlight_red_text": "NO SERVICE",
+        "badge_text": "SIM SWAP DETECTED",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "CARRIER SIGNAL LOST"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "It starts when your cell signal suddenly vanishes",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "while a scammer calls your provider impersonating you",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "crypto_tunnel",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "evil_grin",
+          "anim": "staring_at_phone",
+          "accessory": "hoodie",
+          "color_hex": null
+        },
+        {
+          "role": "victim",
+          "slot": "right",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "ai_voice_box"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "using personal info stolen from old data breaches",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "They trick customer support into swapping your SIM",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "bystander",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "headset",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Now your phone goes completely dark and dead",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "while every security text routes to their device",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "staring_at_phone",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "including one-time passcodes and password reset alerts",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "otp_alert",
+        "header": "VERIFICATION CODE",
+        "body": "Your 2FA login passcode is",
+        "highlight_red_text": "482910",
+        "badge_text": "INTERCEPTED SMS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": "INTERCEPTED CODE"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "They breach your primary email in seconds",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "and drain linked bank accounts while you're offline",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "cash_flying",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "wiping your funds before you notice the trap!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "atm_street",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! SMS security codes aren't safe anymore!",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "pointing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "SECURITY WARNING"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "If signal drops unexpectedly, alert your provider fast",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "and stop using text messages for two-factor authentication",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Switch your login security to passkeys or authenticator apps",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "SECURITY SETTINGS",
+        "body": "Passkey & Authenticator Enabled",
+        "highlight_red_text": "SMS 2FA DISABLED",
+        "badge_text": "OFFICIAL SECURITY",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "PASSKEY PROTECTED"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "to safeguard your cash, all because",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}
