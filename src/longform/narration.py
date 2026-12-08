@@ -22,7 +22,6 @@ import hashlib
 import io
 import json
 import math
-import os
 import re
 import time
 import wave
@@ -34,7 +33,7 @@ from urllib.parse import urlparse
 import numpy as np
 import requests
 
-from src.audio.pronunciation import PronunciationSanitizer, _CURRENCY_RE, _expand_currency
+from src.audio.pronunciation import _CURRENCY_RE, PronunciationSanitizer, _expand_currency
 from src.director.longform_schema import LongformChapter, LongformDocumentary, NarratorConfig
 from src.gemini_keys import get_gemini_api_keys, redact_secrets
 

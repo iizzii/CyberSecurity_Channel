@@ -45,7 +45,6 @@ from src.director.schema import (
     SetId,
     SfxId,
 )
-
 from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
 
 DEFAULT_MODEL = "gemini-3.8-flash"
