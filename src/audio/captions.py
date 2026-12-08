@@ -25,7 +25,7 @@ MIN_EVENT_DUR_SEC = 0.05
 MAX_WORDS_PER_CHUNK = 3
 MAX_CHARS_PER_CHUNK = 18
 SENTENCE_END_CHARS = (".", "!", "?", "—", ":")
-CYAN_TRIGGER_WORDS = frozenset(
+DANGER_TRIGGER_WORDS = frozenset(
     {
         "scam",
         "scammer",
@@ -35,6 +35,7 @@ CYAN_TRIGGER_WORDS = frozenset(
         "hack",
         "hacked",
         "hacker",
+        "hackers",
         "drained",
         "drains",
         "drain",
@@ -51,7 +52,45 @@ CYAN_TRIGGER_WORDS = frozenset(
         "phishing",
         "cloned",
         "spoofed",
+        "hijack",
+        "hijacked",
+        "malware",
+        "breach",
+        "swap",
+        "swapped",
+        "danger",
+        "warning",
         "zero",
+        "empty",
+        "lost",
+        "victim",
+        "exposed",
+    }
+)
+SAFE_TRIGGER_WORDS = frozenset(
+    {
+        "safe",
+        "verify",
+        "verified",
+        "official",
+        "protect",
+        "protected",
+        "lock",
+        "locked",
+        "block",
+        "blocked",
+        "shield",
+        "secure",
+        "defense",
+        "enable",
+        "authenticator",
+        "passkey",
+        "legit",
+        "real",
+    }
+)
+CYAN_TRIGGER_WORDS = frozenset(
+    {
         "bank",
         "vault",
         "link",
@@ -59,6 +98,21 @@ CYAN_TRIGGER_WORDS = frozenset(
         "code",
         "otp",
         "2fa",
+        "sim",
+        "sms",
+        "pin",
+        "app",
+        "url",
+        "wifi",
+        "crypto",
+        "wallet",
+        "cookie",
+        "token",
+        "account",
+        "password",
+        "phone",
+        "number",
+        "carrier",
     }
 )
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
@@ -119,11 +173,24 @@ def _cs_to_ass(total_cs: int) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
 
 
-def _is_cyan_emphasis(word: str) -> bool:
+def _resolve_emphasis_color(
+    word: str,
+    *,
+    yellow_ass: str,
+    cyan_ass: str,
+    danger_ass: str,
+    safe_ass: str,
+) -> str:
     if any(ch in word for ch in ("$", "£", "€", "%")) or any(ch.isdigit() for ch in word):
-        return True
+        return cyan_ass
     cleaned = _norm_word(word)
-    return cleaned in CYAN_TRIGGER_WORDS or (len(cleaned) >= 2 and word.isupper())
+    if cleaned in DANGER_TRIGGER_WORDS:
+        return danger_ass
+    if cleaned in SAFE_TRIGGER_WORDS:
+        return safe_ass
+    if cleaned in CYAN_TRIGGER_WORDS or (len(cleaned) >= 2 and word.isupper()):
+        return cyan_ass
+    return yellow_ass
 
 
 def align_shot_words(
@@ -414,9 +481,11 @@ def render_ass_text(
     height: int = 1920,
     primary_accent_hex: str = "#FFE600",
     secondary_accent_hex: str = "#00E5FF",
+    danger_accent_hex: str = "#FF2E4C",
+    safe_accent_hex: str = "#00E676",
     font_name: str = "Montserrat",
 ) -> str:
-    """Build a complete ASS subtitle document with active-word kinetic pop bounce."""
+    """Build a complete ASS subtitle document with semantic active-word kinetic pop bounce."""
     is_landscape = width > height
     ref_w = 1920.0 if is_landscape else 1080.0
     ref_h = 1080.0 if is_landscape else 1920.0
@@ -427,16 +496,19 @@ def render_ass_text(
     white_ass = _hex_to_ass_bgr("#FFFFFF")
     yellow_ass = _hex_to_ass_bgr(primary_accent_hex)
     cyan_ass = _hex_to_ass_bgr(secondary_accent_hex)
+    danger_ass = _hex_to_ass_bgr(danger_accent_hex)
+    safe_ass = _hex_to_ass_bgr(safe_accent_hex)
     black_ass = _hex_to_ass_bgr("#000000")
-    shadow_ass = _hex_to_ass_bgr("#000000", alpha_hex="64")
+    shadow_ass = _hex_to_ass_bgr("#000000", alpha_hex="44")
 
     base_font = max(16, int(round((58 if is_landscape else 76) * scale)))
-    outline = round(max(2.0, (5.2 if is_landscape else 7.5) * scale), 2)
-    shadow = round(max(1.0, (2.6 if is_landscape else 3.5) * scale), 2)
+    outline = round(max(2.2, (5.8 if is_landscape else 8.5) * scale), 2)
+    shadow = round(max(1.2, (2.8 if is_landscape else 4.2) * scale), 2)
     margin_l = max(16, int(round((120 if is_landscape else 60) * scale_x)))
     margin_r = max(32, int(round((120 if is_landscape else 160) * scale_x)))
     margin_v = max(40, int(round((90 if is_landscape else 420) * scale_y)))
-    pop_peak = 106 if is_landscape else 112
+    pop_start = 95 if is_landscape else 94
+    pop_peak = 108 if is_landscape else 114
     pop_settle = 102 if is_landscape else 104
 
     header = [
@@ -491,16 +563,22 @@ def render_ass_text(
             for j, token_obj in enumerate(chunk.words):
                 word_txt = _escape_ass(token_obj.word.upper())
                 if j == active_idx:
-                    hi_color = cyan_ass if _is_cyan_emphasis(token_obj.word) else yellow_ass
+                    hi_color = _resolve_emphasis_color(
+                        token_obj.word,
+                        yellow_ass=yellow_ass,
+                        cyan_ass=cyan_ass,
+                        danger_ass=danger_ass,
+                        safe_ass=safe_ass,
+                    )
                     styled_parts.append(
-                        f"{{\\c{hi_color}\\fscx100\\fscy100"
-                        f"\\t(0,75,\\fscx{pop_peak}\\fscy{pop_peak})\\t(75,165,\\fscx{pop_settle}\\fscy{pop_settle})}}"
-                        f"{word_txt}{{\\rKinetic\\fs{fs}\\c{white_ass}}}"
+                        f"{{\\c{hi_color}\\fscx{pop_start}\\fscy{pop_start}"
+                        f"\\t(0,70,\\fscx{pop_peak}\\fscy{pop_peak})\\t(70,160,\\fscx{pop_settle}\\fscy{pop_settle})}}"
+                        f"{word_txt}{{\\rKinetic\\fs{fs}\\blur0.5\\c{white_ass}}}"
                     )
                 else:
                     styled_parts.append(f"{{\\c{white_ass}}}{word_txt}")
 
-            line_body = f"{{\\an5\\pos({px},{py})\\fs{fs}}}" + " ".join(styled_parts)
+            line_body = f"{{\\an5\\pos({px},{py})\\fs{fs}\\blur0.5}}" + " ".join(styled_parts)
             events.append(
                 f"Dialogue: 0,{_cs_to_ass(start_cs)},{_cs_to_ass(end_cs)},Kinetic,,0,0,0,,{line_body}"
             )
@@ -635,6 +713,8 @@ def generate_captions(
         height=height,
         primary_accent_hex=str(colors.get("caption_active_primary", "#FFE600")),
         secondary_accent_hex=str(colors.get("caption_active_secondary", "#00E5FF")),
+        danger_accent_hex=str(colors.get("danger_red", "#FF2E4C")),
+        safe_accent_hex=str(colors.get("safe_green", "#00E676")),
         font_name=font_name,
     )
     ass_path = out_dir / f"captions_{width}x{height}.ass"

@@ -82,14 +82,16 @@ function makeStandardLighting(opts) {
   const key = new THREE.DirectionalLight(keyColor, keyIntensity);
   key.position.set(...keyPos);
   key.castShadow = true;
-  key.shadow.mapSize.set(512, 512);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 20;
   key.shadow.camera.left = -5;
   key.shadow.camera.right = 5;
   key.shadow.camera.top = 6;
   key.shadow.camera.bottom = -2;
-  key.shadow.bias = -0.002;
+  key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.025;
+  key.shadow.radius = 2.0;
 
   const rim = new THREE.PointLight(rimColor, rimIntensity, 16, 0.8);
   rim.position.set(...rimPos);

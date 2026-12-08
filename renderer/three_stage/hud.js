@@ -419,6 +419,7 @@ export function renderHud(ctx, width, height, state) {
   const {
     brand,
     shot,
+    shotIndex = 0,
     localT,
     duration,
     isFrozen,
@@ -458,24 +459,138 @@ export function renderHud(ctx, width, height, state) {
 
   // 2D documentary graphics paint their own backdrop: never darken them with the vignette/flash.
   if (!isGraphicShot) {
-    // Subtle dark cinematic edge vignette
+    const moodStr = String(shot.mood || shot.music_mood || shot.beat || "").toLowerCase();
+    const isDangerMood =
+      isFrozen ||
+      shot.camera_move === "shake_impact" ||
+      /tension|tense|impact|freeze|danger|alarm|twist/.test(moodStr);
+    const isSafeMood =
+      !isDangerMood &&
+      (shot.screen_ui?.type === "safe_verified_site" || /defen|resolve|safe|protect/.test(moodStr));
+
+    // Mood-aware atmospheric vignette + subtle rim-light contrast grade
     const vig = ctx.createRadialGradient(
       width / 2,
-      height / 2,
-      Math.min(width, height) * 0.36,
+      height * (isPortrait ? 0.46 : 0.5),
+      Math.min(width, height) * 0.34,
       width / 2,
-      height / 2,
+      height * (isPortrait ? 0.46 : 0.5),
       Math.max(width, height) * 0.74
     );
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, isFrozen ? "rgba(180,10,38,0.32)" : "rgba(5,9,20,0.24)");
+    vig.addColorStop(
+      0.72,
+      isFrozen
+        ? "rgba(140,12,36,0.14)"
+        : isDangerMood
+          ? "rgba(70,8,24,0.09)"
+          : isSafeMood
+            ? "rgba(4,48,54,0.08)"
+            : "rgba(5,9,20,0.08)"
+    );
+    vig.addColorStop(
+      1,
+      isFrozen
+        ? "rgba(180,10,38,0.38)"
+        : isDangerMood
+          ? "rgba(92,10,28,0.30)"
+          : isSafeMood
+            ? "rgba(4,40,48,0.28)"
+            : "rgba(5,9,20,0.30)"
+    );
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    // Brief impact flash on freeze_frame or shake_impact entry
-    if ((shot.camera_move === "freeze_frame" || shot.camera_move === "shake_impact") && localT < 0.12) {
-      const alpha = (1 - localT / 0.12) * 0.28;
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+    // Subtle top/bottom contrast cushions so HUD pills & kinetic captions always pop crisply
+    if (isPortrait) {
+      const topGrad = ctx.createLinearGradient(0, 0, 0, height * 0.24);
+      topGrad.addColorStop(0, "rgba(4, 7, 16, 0.26)");
+      topGrad.addColorStop(1, "rgba(4, 7, 16, 0)");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, width, height * 0.24);
+
+      const botGrad = ctx.createLinearGradient(0, height * 0.66, 0, height);
+      botGrad.addColorStop(0, "rgba(4, 7, 16, 0)");
+      botGrad.addColorStop(0.45, "rgba(4, 7, 16, 0.16)");
+      botGrad.addColorStop(1, "rgba(4, 7, 16, 0.32)");
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, height * 0.66, width, height * 0.34);
+    }
+
+    // Snappy directional whip-pan motion streaks & luminance sweep on entry (localT < 0.16s)
+    if (shot.camera_move === "whip_pan" && localT < 0.16) {
+      const u = clamp(localT / 0.16, 0, 1);
+      const fade = (1 - easeOutCubic(u));
+      const dir = shotIndex % 2 === 0 ? -1 : 1;
+      ctx.save();
+      // Subtle directional edge sheen
+      const sweepGrad = ctx.createLinearGradient(dir < 0 ? 0 : width, 0, dir < 0 ? width : 0, 0);
+      sweepGrad.addColorStop(0, `rgba(0, 229, 255, ${(fade * 0.20).toFixed(3)})`);
+      sweepGrad.addColorStop(0.35, `rgba(255, 255, 255, ${(fade * 0.10).toFixed(3)})`);
+      sweepGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = sweepGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Crisp horizontal kinetic speed lines
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(fade * 0.36).toFixed(3)})`;
+      ctx.lineCap = "round";
+      const lineCount = 7;
+      for (let i = 0; i < lineCount; i++) {
+        const yFrac = 0.18 + (i / (lineCount - 1)) * 0.64;
+        const ly = height * yFrac;
+        const len = width * (0.28 + ((i * 37) % 10) * 0.035) * fade;
+        const startX = dir < 0 ? width * (0.04 + u * 0.45) : width * (0.96 - u * 0.45);
+        ctx.lineWidth = Math.max(1.5, (2.2 + (i % 3) * 1.1) * scale);
+        ctx.beginPath();
+        ctx.moveTo(startX, ly);
+        ctx.lineTo(startX - dir * len, ly);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Impact punch on shake_impact entry: white pop + crimson shock frame
+    if (shot.camera_move === "shake_impact" && localT < 0.22) {
+      if (localT < 0.09) {
+        const whiteA = (1 - localT / 0.09) * 0.26;
+        ctx.fillStyle = `rgba(255, 255, 255, ${whiteA.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+      const redFade = 1 - easeOutCubic(clamp(localT / 0.22, 0, 1));
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 46, 76, ${(redFade * 0.72).toFixed(3)})`;
+      ctx.lineWidth = Math.max(4, 14 * scale * redFade);
+      ctx.strokeRect(0, 0, width, height);
+      ctx.restore();
+    }
+
+    // Freeze-frame entry flash + active alert edge frame while frozen
+    if (shot.camera_move === "freeze_frame") {
+      if (localT < 0.12) {
+        const alpha = (1 - localT / 0.12) * 0.30;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (isFrozen) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 46, 76, ${(0.42 + 0.18 * pulse).toFixed(3)})`;
+        ctx.lineWidth = Math.max(3, 8 * scale);
+        ctx.strokeRect(4 * scale, 4 * scale, width - 8 * scale, height - 8 * scale);
+        ctx.restore();
+      }
+    }
+
+    // Subtle crisp beat-entry luminance settle on standard shot cuts (skip first shot & cards)
+    if (
+      shotIndex > 0 &&
+      !isTitleOrEndShot(shot) &&
+      shot.camera_move !== "whip_pan" &&
+      shot.camera_move !== "shake_impact" &&
+      shot.camera_move !== "freeze_frame" &&
+      localT < 0.08
+    ) {
+      const cutFade = (1 - localT / 0.08) * 0.10;
+      ctx.fillStyle = `rgba(10, 18, 36, ${cutFade.toFixed(3)})`;
       ctx.fillRect(0, 0, width, height);
     }
   }

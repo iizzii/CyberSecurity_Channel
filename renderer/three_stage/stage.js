@@ -302,7 +302,7 @@ async function initScene(storyboard, options = {}) {
   if (!state.renderer) {
     const renderer = new THREE.WebGLRenderer({
       canvas: webglCanvas,
-      antialias: width < 1000,
+      antialias: true,
       alpha: false,
       powerPreference: "default",
       preserveDrawingBuffer: false,
@@ -310,9 +310,9 @@ async function initScene(storyboard, options = {}) {
     renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.10;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.BasicShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     state.renderer = renderer;
   }
   state.renderer.setSize(width, height, false);
@@ -522,6 +522,7 @@ function renderFrame(timeSeconds) {
   renderHud(state.hudCtx, state.width, state.height, {
     brand: state.brand,
     shot,
+    shotIndex: idx,
     localT,
     duration: entry.duration,
     isFrozen,

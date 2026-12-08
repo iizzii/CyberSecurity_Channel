@@ -500,6 +500,61 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
 
   addAccessory(headGroup, torso, accessory, preset);
 
+  // Compact floating 3D comic reaction markers attached to headGroup (toggled by expression)
+  const shockMark = new THREE.Group();
+  const shockStem = makeOutlinedBox(0.11, 0.28, 0.08, 0xffe600, {
+    emissive: 0xff2e4c,
+    emissiveIntensity: 0.42,
+    outlineOpacity: 0.55,
+    castShadow: false,
+    receiveShadow: false,
+  });
+  shockStem.position.y = 0.14;
+  const shockDot = makeOutlinedBox(0.11, 0.10, 0.08, 0xff2e4c, {
+    emissive: 0xff2e4c,
+    emissiveIntensity: 0.5,
+    outlineOpacity: 0.55,
+    castShadow: false,
+    receiveShadow: false,
+  });
+  shockDot.position.y = -0.09;
+  shockMark.add(shockStem, shockDot);
+  shockMark.position.set(0.58, 0.42, 0.12);
+  shockMark.visible = false;
+  headGroup.add(shockMark);
+
+  const sweatDrop = new THREE.Group();
+  const dropBody = makeOutlinedBox(0.12, 0.18, 0.09, 0x38bdf8, {
+    emissive: 0x00e5ff,
+    emissiveIntensity: 0.35,
+    outlineOpacity: 0.45,
+    castShadow: false,
+    receiveShadow: false,
+  });
+  const dropTip = new THREE.Mesh(
+    new THREE.ConeGeometry(0.065, 0.12, 4),
+    makeGlowMaterial(0x7dd3fc, 0.95)
+  );
+  dropTip.position.y = 0.14;
+  sweatDrop.add(dropBody, dropTip);
+  sweatDrop.position.set(0.54, 0.34, 0.16);
+  sweatDrop.visible = false;
+  headGroup.add(sweatDrop);
+
+  const suspiciousMark = new THREE.Group();
+  for (let i = 0; i < 2; i++) {
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.055, 0.06),
+      makeGlowMaterial(0x00e5ff, 0.92)
+    );
+    bar.position.set(0, i * 0.11, 0);
+    bar.rotation.z = i === 0 ? 0.25 : -0.18;
+    suspiciousMark.add(bar);
+  }
+  suspiciousMark.position.set(0.56, 0.40, 0.12);
+  suspiciousMark.visible = false;
+  headGroup.add(suspiciousMark);
+
   // Arms (pivoted at shoulder)
   const leftArmPivot = new THREE.Group();
   leftArmPivot.position.set(-0.66, 0.94, 0);
@@ -687,6 +742,9 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
     heldPhone,
     frontPhone,
     heldLaptop,
+    shockMark,
+    sweatDrop,
+    suspiciousMark,
     faceCanvas,
     faceCtx,
     faceTex,
@@ -715,6 +773,7 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
   // Reset base transforms cleanly
   rig.hips.position.set(0, 0.92, 0);
   rig.hips.rotation.set(0, 0, 0);
+  rig.hips.scale.set(1, 1, 1);
   rig.headGroup.rotation.set(0, 0, 0);
   rig.leftArmPivot.rotation.set(0, 0, 0);
   rig.rightArmPivot.rotation.set(0, 0, 0);
@@ -726,6 +785,9 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
   rig.heldPhone.rotation.set(0, 0, 0);
   rig.frontPhone.visible = false;
   rig.heldLaptop.visible = false;
+  rig.shockMark.visible = false;
+  rig.sweatDrop.visible = false;
+  rig.suspiciousMark.visible = false;
 
   switch (anim) {
     case "typing": {
@@ -824,6 +886,47 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       rig.rightArmPivot.rotation.z = 0.08 + Math.sin(t * 3.2) * 0.04;
       break;
     }
+  }
+
+  // Elastic volume-preserving squash-and-stretch pop on shot entry & reactive emotion beats
+  const isIntenseEmotion = face === "shocked" || face === "panicked" || face === "evil_grin";
+  if (!isFrozen && localT < 0.24) {
+    const u = clamp(localT / 0.24, 0, 1);
+    const amp = isIntenseEmotion ? 0.085 : 0.045;
+    const wave = Math.sin(u * Math.PI * 1.5) * Math.exp(-u * 3.8) * amp;
+    const sy = 1 + wave;
+    const sxz = 1 / Math.sqrt(sy);
+    rig.hips.scale.set(sxz, sy, sxz);
+  }
+
+  // Secondary emotional accents & compact 3D comic reaction markers
+  if (face === "shocked") {
+    if (t < 0.28) {
+      const recoil = Math.sin(clamp(t / 0.28, 0, 1) * Math.PI);
+      rig.hips.rotation.x -= 0.09 * recoil;
+      rig.headGroup.rotation.x -= 0.08 * recoil;
+    }
+    rig.shockMark.visible = true;
+    const popScale = isFrozen ? 1.0 : 0.88 + 0.16 * Math.abs(Math.sin(t * 9.5));
+    rig.shockMark.scale.setScalar(popScale);
+    rig.shockMark.position.y = 0.42 + Math.sin(t * 8.0) * 0.045;
+    rig.shockMark.rotation.z = -0.14 + Math.sin(t * 11.0) * 0.06;
+  } else if (face === "panicked") {
+    if (!isFrozen) {
+      rig.hips.position.x += Math.sin(t * 42.0 + rig.slotIndex) * 0.018;
+      rig.headGroup.rotation.z += Math.cos(t * 36.0 + rig.slotIndex) * 0.045;
+    }
+    rig.sweatDrop.visible = true;
+    const dropCycle = (t * 2.2) % 1;
+    rig.sweatDrop.position.y = 0.38 - dropCycle * 0.14;
+    rig.sweatDrop.scale.setScalar(0.92 + 0.12 * Math.sin(t * 10.0));
+  } else if (face === "suspicious") {
+    rig.headGroup.rotation.z += 0.06;
+    rig.suspiciousMark.visible = true;
+    rig.suspiciousMark.position.y = 0.40 + Math.sin(t * 5.0) * 0.03;
+  } else if (face === "evil_grin") {
+    rig.headGroup.rotation.x += 0.05;
+    rig.headGroup.rotation.z += Math.sin(t * 3.4) * 0.04;
   }
 
   // Periodic deterministic blink (every ~3.1s for 0.14s, offset by slot)

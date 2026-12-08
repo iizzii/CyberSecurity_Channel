@@ -82,6 +82,14 @@ export function updateCamera(camera, opts) {
       dist = baseDist - progress * 0.18;
     }
 
+    // Subtle organic handheld float on non-frozen phone hero shots (keeps screen text razor-sharp)
+    if (move !== "freeze_frame" && move !== "shake_impact") {
+      const phase = shotIndex * 1.73;
+      posY += Math.sin(localT * 1.85 + phase) * 0.014;
+      yaw += Math.cos(localT * 1.35 + phase) * 0.006;
+      rollZ += Math.sin(localT * 1.55 + phase) * 0.0022;
+    }
+
     const posX = Math.sin(yaw) * dist;
     const posZ = phoneZ + Math.cos(yaw) * dist;
     camera.fov = fov;
@@ -227,6 +235,23 @@ export function updateCamera(camera, opts) {
       dist = Math.max(minActorDist, baseDist - progress * 0.35);
       break;
     }
+  }
+
+  // Organic handheld breathing sway on fluid camera moves (zeroed on freeze_frame & shake_impact)
+  if (move === "static" || move === "dramatic_zoom" || move === "orbit_reveal") {
+    const phase = shotIndex * 1.91 + setRepeatIndex * 0.7;
+    const swayY = Math.sin(localT * 1.95 + phase) * 0.024 + Math.cos(localT * 3.2 + phase) * 0.01;
+    const swayAz = Math.sin(localT * 1.45 + phase * 1.3) * 0.012;
+    const swayRoll = Math.cos(localT * 1.6 + phase) * 0.0045;
+    posY += swayY;
+    azimuth += swayAz;
+    rollZ += swayRoll;
+  }
+
+  // Subtle hook/twist entry micro-punch so key story beats grab attention immediately
+  if ((beat === "hook" || beat === "twist") && move !== "freeze_frame" && localT < 0.22) {
+    const punchIn = easeOutCubic(clamp(localT / 0.22, 0, 1));
+    dist = Math.max(minActorDist, dist + (1 - punchIn) * 0.32);
   }
 
   const camX = lookX + Math.sin(azimuth) * dist;

@@ -110,7 +110,13 @@ def test_caption_alignment_non_overlap_and_safe_zone() -> None:
     assert "PlayResY: 1920" in ass_text
     assert "&H0000E6FF" in ass_text  # Yellow #FFE600 in ASS BGR
     assert "&H00FFE500" in ass_text  # Cyan #00E5FF in ASS BGR
+    assert "&H004C2EFF" in ass_text  # Danger Red #FF2E4C in ASS BGR
     assert "Dialogue:" in ass_text
+
+    safe_words = [WordTiming(word="Verify", start=0.1, end=0.5, shot_id=1)]
+    safe_chunks = build_kinetic_chunks(safe_words, safe_zone, total_duration_sec=1.0)
+    safe_ass = render_ass_text(safe_chunks, width=1080, height=1920)
+    assert "&H0076E600" in safe_ass  # Safe Green #00E676 in ASS BGR
 
 
 def test_qa_validator_catches_overlap_banned_strings_and_unsafe_bbox(tmp_path: Path) -> None:
