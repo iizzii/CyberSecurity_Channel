@@ -145,6 +145,30 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgrVvgJxpOz/",
       "facebook_video_id": "1518373903489153",
       "facebook_permalink": "https://www.facebook.com/reel/1518373903489153/"
+    },
+    {
+      "episode_id": "2026_12_08_sim_swap_fraud_how_criminals_use_phone_num",
+      "title": "SIM Swap Scams Drained Accounts Via 1 Secret Text Code!",
+      "source_url": "https://www.ncsc.gov.uk/blogs/sim-swap-fraud-how-criminals-use-phone-numbers-to-access-your-online-accounts",
+      "source_name": "NCSC Consumer Alerts",
+      "topic_fingerprint": "2bd8ff8081cf58e7",
+      "entity_tags": [
+        "sim_swap",
+        "phone_security",
+        "two_factor_auth",
+        "identity_theft",
+        "ncsc_alert"
+      ],
+      "published_at_utc": "2026-12-08T13:00:21.554767+00:00",
+      "published_date_ist": "2026-12-08",
+      "publish_target": "all",
+      "youtube_id": "RGFSjbTeuic",
+      "youtube_url": "https://www.youtube.com/shorts/RGFSjbTeuic",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18105752915060732",
+      "instagram_permalink": "https://www.instagram.com/reel/DgsDz7SB4UD/",
+      "facebook_video_id": "1889052125449908",
+      "facebook_permalink": "https://www.facebook.com/reel/1889052125449908/"
     }
   ]
 }
