@@ -1,0 +1,450 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_08_texas_workforce_commission_down_for_days_a",
+  "source_url": "https://www.bleepingcomputer.com/news/security/texas-workforce-commission-down-for-days-amid-account-hijack-reports",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-08",
+  "verified_facts": [
+    "The Texas Workforce Commission (TWC) shut down its Unemployment Benefits Services and related portals for emergency maintenance after residents reported overnight account takeovers.",
+    "Attackers changed victims' email addresses, PINs, direct deposit bank details, and multi-factor authentication devices, affecting even former claimants who had not filed since 2021.",
+    "TWC directed affected claimants to use phone services like Tele-Serv at 800-558-8321 while online benefit management systems remained completely offline."
+  ],
+  "title": "Overnight Hack Locks Thousands Out of Texas Unemployment!",
+  "description": "Overnight account takeovers forced Texas to pull its unemployment benefits portal offline for emergency maintenance. How it worked: 1. Attackers used stolen credentials to log into claimant accounts overnight. 2. They swapped email addresses, PINs, and direct deposit details to hijack payouts. 3. Multi-factor authentication was rerouted to scammer authenticator apps. How to stay safe: Never reuse login PINs across state sites and call Tele-Serv directly if locked out. Sources: BleepingComputer",
+  "pinned_comment": "Should state benefit portals require mandatory passkeys to stop takeover hacks? Yes or No",
+  "tags": [
+    "texas workforce commission",
+    "twc hack",
+    "unemployment scam",
+    "account takeover",
+    "twc outage",
+    "identity theft",
+    "credential stuffing",
+    "cybersecurity alert",
+    "mfa bypass",
+    "texas benefits",
+    "scam alert",
+    "online safety",
+    "hacking explained",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "texas_workforce_commission",
+    "unemployment_benefits",
+    "account_takeover",
+    "credential_stuffing"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens in a darkened living room as a victim stares at glowing red panic alerts on their phone screen, visually translating the sudden overnight account hijack hook.",
+  "loop_bridge_note": "The final shot ends mid-clause with 'and protect your security settings before', seamlessly bridging back to Shot 1 'Thousands of unemployment accounts were hijacked overnight!'.",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Thousands of unemployment accounts were hijacked overnight!",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "ACCOUNT TAKEOVER ALERT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "Texans woke up to sudden portal lockouts",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "TWC SYSTEM STATUS",
+        "body": "Unemployment Portal Unavailable",
+        "highlight_red_text": "EMERGENCY MAINTENANCE",
+        "badge_text": "SYSTEM OFFLINE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "PORTAL LOCKOUT"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "and security alerts flooding their email inboxes.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "EMAIL ALERTS"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "Hackers quietly broke in while everyone slept",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "OVERNIGHT ATTACK"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "swapping out linked email addresses and passwords.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "ACCOUNT PROFILE UPDATED",
+        "body": "Email changed to hacker@mail.com",
+        "highlight_red_text": "CREDENTIALS CHANGED",
+        "badge_text": "UNAUTHORIZED ACCESS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "INFO SWAPPED"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "They even changed direct deposit bank details",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "cash_flying",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "PAYOUTS DRAINED"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "and attached their own authenticator security apps.",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "otp_alert",
+        "header": "2FA DEVICE REGISTERED",
+        "body": "New Authenticator App Linked",
+        "highlight_red_text": "948201",
+        "badge_text": "MFA HIJACKED",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": "MFA BYPASSED"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "Even workers who haven't claimed benefits since 2021",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "OLD CLAIMS HIT"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "found their accounts totally wiped and hijacked.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "CLAIMANT PORTAL ERROR",
+        "body": "User Profile Not Found",
+        "highlight_red_text": "ACCESS DENIED",
+        "badge_text": "INACTIVE ACCOUNTS HIT",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "TOTAL TAKEOVER"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "State officials yanked the entire portal offline",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "SERVERS DOWN"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "labeling the sudden crash emergency system maintenance",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "right",
+          "face": "calm",
+          "anim": "idle",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "EMERGENCY MAINTENANCE"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "forcing thousands to flood jammed agency phone lines.",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "crypto_tunnel",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        },
+        {
+          "role": "authority",
+          "slot": "right",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": "PHONE LINES JAMMED"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Credential stuffing drains reused account passwords!",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "SECURITY ALERT",
+        "body": "Password leaked from old leak database",
+        "highlight_red_text": "REUSED PASSWORD EXPOSED",
+        "badge_text": "CREDENTIAL STUFFING",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG DETECTED"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Never reuse your PIN or master password anywhere.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "UNIQUE PASSWORDS"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Call official state phone lines directly if locked out",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "OFFICIAL TELE-SERV LINE",
+        "body": "Call 800-558-8321 Directly",
+        "highlight_red_text": "OFFICIAL STATE NUMBER",
+        "badge_text": "VERIFIED CONTACT",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "VERIFIED HELP"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "and protect your security settings before",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "idle",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "STAY PROTECTED"
+    }
+  ]
+}
