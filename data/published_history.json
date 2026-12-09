@@ -169,6 +169,29 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgsDz7SB4UD/",
       "facebook_video_id": "1889052125449908",
       "facebook_permalink": "https://www.facebook.com/reel/1889052125449908/"
+    },
+    {
+      "episode_id": "2026_12_08_texas_workforce_commission_down_for_days_a",
+      "title": "Overnight Hack Locks Thousands Out of Texas Unemployment!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/texas-workforce-commission-down-for-days-amid-account-hijack-reports",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "ffd218808d859768",
+      "entity_tags": [
+        "texas_workforce_commission",
+        "unemployment_benefits",
+        "account_takeover",
+        "credential_stuffing"
+      ],
+      "published_at_utc": "2026-12-09T06:06:17.466471+00:00",
+      "published_date_ist": "2026-12-09",
+      "publish_target": "all",
+      "youtube_id": "UN32TME7s9w",
+      "youtube_url": "https://www.youtube.com/shorts/UN32TME7s9w",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18165960517497262",
+      "instagram_permalink": "https://www.instagram.com/reel/Dgt5RDnhR7Y/",
+      "facebook_video_id": "1709092857897968",
+      "facebook_permalink": "https://www.facebook.com/reel/1709092857897968/"
     }
   ]
 }
