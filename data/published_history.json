@@ -192,6 +192,31 @@
       "instagram_permalink": "https://www.instagram.com/reel/Dgt5RDnhR7Y/",
       "facebook_video_id": "1709092857897968",
       "facebook_permalink": "https://www.facebook.com/reel/1709092857897968/"
+    },
+    {
+      "episode_id": "2026_12_08_new_macos_malware_hides_remote_access_behi",
+      "title": "New Mac Malware Hides Fake Virtual Screen to Spy!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/new-macos-malware-hides-remote-access-behind-virtual-display",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "6fcc78af0051446a",
+      "entity_tags": [
+        "mac_malware",
+        "lawfulrat",
+        "gatekeeper",
+        "infostealer",
+        "apple_mac",
+        "tradingview"
+      ],
+      "published_at_utc": "2026-12-09T13:13:19.683991+00:00",
+      "published_date_ist": "2026-12-09",
+      "publish_target": "all",
+      "youtube_id": "W7FzTVieE1g",
+      "youtube_url": "https://www.youtube.com/shorts/W7FzTVieE1g",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18178453861458171",
+      "instagram_permalink": "https://www.instagram.com/reel/DguqIlLOO98/",
+      "facebook_video_id": "1593175645886642",
+      "facebook_permalink": "https://www.facebook.com/reel/1593175645886642/"
     }
   ]
 }
