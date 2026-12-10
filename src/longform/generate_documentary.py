@@ -216,9 +216,9 @@ def _call_gemini(
 
     last_err = ""
     for model_name in models:
-        all_quota_exhausted = True
         for key_idx, key in enumerate(keys, start=1):
             client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
+            cap_thinking = False
             for attempt in range(2):
                 try:
                     cfg_kwargs: dict[str, Any] = {
@@ -229,17 +229,40 @@ def _call_gemini(
                         cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
                     elif json_mode:
                         cfg_kwargs["response_mime_type"] = "application/json"
+                    if cap_thinking and hasattr(types, "ThinkingConfig"):
+                        cfg_kwargs["thinking_config"] = types.ThinkingConfig(
+                            thinking_budget=min(2048, max(512, max_output_tokens // 8))
+                        )
 
                     resp = client.models.generate_content(
                         model=model_name,
                         contents=prompt,
                         config=types.GenerateContentConfig(**cfg_kwargs),
                     )
-                    text = (resp.text or "").strip()
-                    if not text:
-                        raise RuntimeError("Empty Gemini response.")
-                    grounded: list[dict[str, str]] = []
+                    text = ""
+                    try:
+                        text = (resp.text or "").strip()
+                    except Exception:
+                        text = ""
                     cands = getattr(resp, "candidates", None) or []
+                    if not text and cands:
+                        content = getattr(cands[0], "content", None)
+                        parts = getattr(content, "parts", None) or []
+                        text = "".join(
+                            str(getattr(p, "text", "") or "")
+                            for p in parts
+                            if not getattr(p, "thought", False)
+                        ).strip()
+                    if not text:
+                        fin = getattr(cands[0], "finish_reason", None) if cands else None
+                        usage = getattr(resp, "usage_metadata", None)
+                        thoughts = getattr(usage, "thoughts_token_count", None)
+                        out_toks = getattr(usage, "candidates_token_count", None)
+                        cap_thinking = True
+                        raise RuntimeError(
+                            f"Empty Gemini response (finish_reason={fin}, thoughts={thoughts}, out={out_toks})."
+                        )
+                    grounded: list[dict[str, str]] = []
                     if cands:
                         gm = getattr(cands[0], "grounding_metadata", None)
                         for chunk in (getattr(gm, "grounding_chunks", None) or []):
@@ -260,15 +283,10 @@ def _call_gemini(
                     )
                     if is_quota_exhausted_error(last_err):
                         break
-                    all_quota_exhausted = False
                     if attempt == 0 and "404" not in last_err and "400" not in last_err:
                         time.sleep(5.0)
                         continue
                     break
-        if model_name == "gemini-3.8-flash" and all_quota_exhausted:
-            raise RuntimeError(
-                f"gemini-3.8-flash hit 429 RESOURCE_EXHAUSTED across all {len(keys)} API key(s); stopping to preserve quality."
-            )
     raise RuntimeError(f"All Gemini models failed ({models}) across {len(keys)} key(s): {last_err}")
 
 
@@ -410,7 +428,7 @@ def research_topic(
         f"1. COLD-OPEN MOMENT: the single most shocking, concrete real moment (who, what was lost, how fast) "
         f"that can open the video in the first 5 seconds.\n"
         f"2. INTRO HOOK STAT: 1-2 headline statistics (latest FBI IC3 / FTC annual losses or complaints) with exact year and agency.\n"
-        f"3. {trap_count} DISTINCT REAL-WORLD TRAPS ordered from most common (threat 5/10) to most dangerous/hardest to stop (threat 10/10).\n"
+        f"3. {trap_count} DISTINCT REAL-WORLD TRAPS ordered from most common (threat 4/10) to most dangerous/hardest to stop (threat 10/10).\n"
         f"   For EACH trap provide:\n"
         f"   - Mechanism in plain English, step by step (what the victim sees, what the attacker does behind the scenes)\n"
         f"   - ONE real, documented, public case (date, location/company, exact verified figures, outcome/sentence if any)\n"
@@ -429,7 +447,7 @@ def research_topic(
             use_search=True,
             json_mode=False,
             temperature=0.25,
-            max_output_tokens=8192,
+            max_output_tokens=24576,
         )
         print(f"OK: Grounded research complete via {model} ({len(dossier)} chars, {len(grounded)} search refs)")
         return dossier, grounded
@@ -442,7 +460,7 @@ def research_topic(
             use_search=False,
             json_mode=False,
             temperature=0.25,
-            max_output_tokens=8192,
+            max_output_tokens=24576,
         )
         print(f"OK: Ungrounded research complete via {model} ({len(dossier)} chars)")
         return dossier, []
@@ -1366,7 +1384,7 @@ def _collect_script_flags(doc: LongformDocumentary, *, api_key: str, primary_mod
     )
     try:
         review = _call_gemini_json(
-            prompt, api_key=api_key, primary_model=primary_model, temperature=0.1, max_output_tokens=4096, attempts=2,
+            prompt, api_key=api_key, primary_model=primary_model, temperature=0.1, max_output_tokens=8192, attempts=2,
             label="script review",
         )
         for item in (review.get("issues") or [])[:8]:
