@@ -293,3 +293,23 @@ def test_workflows_wire_the_new_gates() -> None:
     assert "verification_clip_storyboard.json" in wf7 and "verification_clip_storyboard.json" in ci
     render_py = (REPO_ROOT / "scripts/render_longform_episode.py").read_text(encoding="utf-8")
     assert "tts_qa_report" in render_py and "TTS QA gate failed" in render_py
+
+
+def test_recreated_dec10_text_scams_documentary_passes_strict_phase8_gates() -> None:
+    path = REPO_ROOT / "longform_drafts/2026_12_10_5_fake_text_scams_that_steal_your_credit_card_in.json"
+    doc = validate_longform_file(path)
+    assert script_qa_report(doc) == []
+    assert [c.threat_level for c in doc.chapters if c.kind == "trap"] == [4, 6, 7, 9, 10]
+    all_shots = [s for ch in doc.chapters for s in ch.all_shots()]
+    assert not any(s.set_id == SetId.GIANT_PHONE_UI for s in all_shots)
+    assert sum(1 for s in all_shots if s.set_id == SetId.HOST_STUDIO) >= 10
+    phone_graphics = [s.graphic for s in all_shots if s.graphic and s.graphic.type.value == "phone"]
+    assert {g.phone_template.value for g in phone_graphics if g.phone_template} == {
+        "sms",
+        "imessage",
+        "phishing_web",
+        "bank_alert",
+        "report_spam",
+    }
+    assert sum(1 for g in phone_graphics if g.flag) >= 5
+    assert doc.estimated_total_duration_sec() >= 485.0
