@@ -1,0 +1,435 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_09_clickfix_attacks_install_opencode_ai_agent",
+  "source_url": "https://www.bleepingcomputer.com/news/security/clickfix-attacks-install-opencode-ai-agent-to-steal-victims-data",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-09",
+  "verified_facts": [
+    "ClickFix attacks use fake web CAPTCHAs to fool victims into running malicious PowerShell commands via the Windows Run dialog.",
+    "The attack installs the legitimate OpenCode AI coding agent and uses natural-language prompts to steal system info, browser cookies, and passwords.",
+    "A persistence scheduled task named 'PDFViewerMaintenance' restores the malicious extension and OpenCode every hour if deleted."
+  ],
+  "title": "Fake CAPTCHA Installs AI Agent That Steals Your Passwords",
+  "description": "A fake CAPTCHA prompt on Windows crypto sites is installing rogue AI agents to siphon your passwords! How it worked:\n1. Fake CAPTCHAs trick users into running PowerShell code in the Windows Run box.\n2. The code silently installs the open-source OpenCode AI agent and a fake PDF Viewer extension.\n3. Attackers send plain English prompts to the AI to extract passwords, cookies, and crypto keys. How to stay safe:\nNever paste or run PowerShell commands from a web browser popup, and remove any 'PDFViewerMaintenance' scheduled task. Sources: BleepingComputer",
+  "pinned_comment": "Should Windows block web sites from copying commands to your clipboard? Yes or No",
+  "tags": [
+    "clickfix scam",
+    "opencode ai hack",
+    "fake captcha scam",
+    "powershell malware",
+    "pdf viewer extension scam",
+    "ai agent hacking",
+    "crypto captcha trap",
+    "cookie theft",
+    "scheduled task malware",
+    "windows run dialog scam",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "clickfix",
+    "opencode",
+    "powershell",
+    "windows",
+    "chrome",
+    "pdf_viewer"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens in a hacker den depicting active terminal scripting while Shot 2 reveals the fake CAPTCHA webpage demanding PowerShell code execution.",
+  "loop_bridge_note": "Shot 17 terminates mid-sentence on 'the loop, before' seamlessly continuing into Shot 1's opening line 'A fake CAPTCHA just tricked thousands...'",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "A fake CAPTCHA just tricked thousands into running",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse",
+      "hud_label": "ATTACK ACTIVE"
+    },
+    {
+      "shot_id": 2,
+      "beat": "hook",
+      "narration_text": "a rogue PowerShell command on their own PCs!",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Crypto Price Portal",
+        "body": "Verify human status to view chart",
+        "highlight_red_text": "Press Win+R then paste code",
+        "badge_text": "FAKE CAPTCHA",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "MALICIOUS PROMPT"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "You're browsing crypto prices when a popup asks",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "you to prove you're human by pasting code",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Verification Failed",
+        "body": "Run command in Windows Run box",
+        "highlight_red_text": "powershell -w hidden",
+        "badge_text": "CLIPBOARD TRAP",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "RUN DIALOG LURE"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "into your Windows Run box right away!",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "typing",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "The second you hit Enter, a quiet AI",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "smug_nod",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "AGENT DEPLOYED"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "agent named OpenCode installs silently in the background",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "orbit_reveal",
+      "actors": [],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable",
+        "data_packets"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "SILENT INSTALL"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "alongside a fake PDF Viewer browser extension!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "Chrome Web Store",
+        "body": "PDF Viewer 1.0.5 Installed",
+        "highlight_red_text": "Rogue Browser Extension",
+        "badge_text": "SPYWARE ACTIVE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "MALICIOUS EXTENSION"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "Hackers don't even write malware scripts anymore",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "crypto_tunnel",
+      "camera_move": "whip_pan",
+      "actors": [],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "they feed simple English prompts to the AI",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "ai_voice_box"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "AI INSTRUCTED"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "telling it to grab your passwords, wallet keys",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "OpenCode AI Task Runner",
+        "body": "Prompt: Extract Login Sessions",
+        "highlight_red_text": "Stealing Passwords & Cookies",
+        "badge_text": "DATA EXFILTRATION",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": "CREDENTIAL DRAIN"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "and browser cookies under the guise of backups!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "shake_impact",
+      "actors": [],
+      "screen_ui": null,
+      "props": [
+        "cash_stacks",
+        "warning_stamp"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "VAULT BREACHED"
+    },
+    {
+      "shot_id": 13,
+      "beat": "escalation",
+      "narration_text": "An hourly scheduled task PDFViewerMaintenance keeps",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "static",
+      "actors": [],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "PERSISTENCE TASK"
+    },
+    {
+      "shot_id": 14,
+      "beat": "escalation",
+      "narration_text": "reinstalling the spy even if you delete it!",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": "glasses",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "AUTO RECOVERY"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Real websites never ask you to run PowerShell",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "courtroom_jail",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": "badge",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "STOP THE TRAP"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "commands! Delete the scheduled task first to stop",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Windows Task Scheduler",
+        "body": "Select PDFViewerMaintenance Task",
+        "highlight_red_text": "Delete Scheduled Task First",
+        "badge_text": "CLEANUP STEP",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "SAFETY ACTION"
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "the loop, before",
+      "duration_sec": 1.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "idle",
+          "accessory": "hoodie",
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}

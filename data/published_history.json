@@ -217,6 +217,31 @@
       "instagram_permalink": "https://www.instagram.com/reel/DguqIlLOO98/",
       "facebook_video_id": "1593175645886642",
       "facebook_permalink": "https://www.facebook.com/reel/1593175645886642/"
+    },
+    {
+      "episode_id": "2026_12_09_clickfix_attacks_install_opencode_ai_agent",
+      "title": "Fake CAPTCHA Installs AI Agent That Steals Your Passwords",
+      "source_url": "https://www.bleepingcomputer.com/news/security/clickfix-attacks-install-opencode-ai-agent-to-steal-victims-data",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "3c124f0ca99ad651",
+      "entity_tags": [
+        "clickfix",
+        "opencode",
+        "powershell",
+        "windows",
+        "chrome",
+        "pdf_viewer"
+      ],
+      "published_at_utc": "2026-12-10T06:12:34.208100+00:00",
+      "published_date_ist": "2026-12-10",
+      "publish_target": "all",
+      "youtube_id": "3-_mvvk7hN0",
+      "youtube_url": "https://www.youtube.com/shorts/3-_mvvk7hN0",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18142836691652626",
+      "instagram_permalink": "https://www.instagram.com/reel/DgweyIqBP12/",
+      "facebook_video_id": "1686883459515966",
+      "facebook_permalink": "https://www.facebook.com/reel/1686883459515966/"
     }
   ]
 }
