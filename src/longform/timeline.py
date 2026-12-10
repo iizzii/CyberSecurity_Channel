@@ -638,7 +638,7 @@ def build_master_audio(
     master_path = out_dir / "master_audio.wav"
     write_stereo_wav(raw_path, mix)
     del mix
-    loud = _apply_two_pass_loudnorm(raw_path, master_path, target_lufs=-14.0, true_peak=-1.5)
+    loud = _apply_two_pass_loudnorm(raw_path, master_path, target_lufs=-14.0, true_peak=-3.0)
     raw_path.unlink(missing_ok=True)
     return {
         "master_audio": str(master_path),

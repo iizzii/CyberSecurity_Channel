@@ -45,6 +45,11 @@ on:
         required: false
         default: true
         type: boolean
+      reuse_run_id:
+        description: "Optional prior Workflow 5 run ID to reuse rendered narration + chapters and run assemble directly"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: longform-documentary
@@ -85,6 +90,7 @@ jobs:
   narrate:
     name: Narration, Timeline, Score & Master Audio
     needs: [plan]
+    if: inputs.reuse_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -166,6 +172,7 @@ jobs:
   render-chapter:
     name: Render 16:9 Chapter ${{ matrix.chapter_index }}
     needs: [plan, narrate]
+    if: inputs.reuse_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -249,10 +256,12 @@ jobs:
   assemble-and-publish:
     name: Assemble Master, QA Gate & Publish
     needs: [plan, narrate, render-chapter]
+    if: always() && needs.plan.result == 'success' && (inputs.reuse_run_id != '' || (needs.narrate.result == 'success' && needs.render-chapter.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -270,16 +279,34 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
           fi
       - name: Download narration artifact
+        if: inputs.reuse_run_id == ''
         uses: actions/download-artifact@v4
         with:
           name: longform-narration
           path: out/narration
       - name: Download chapter videos
+        if: inputs.reuse_run_id == ''
         uses: actions/download-artifact@v4
         with:
           pattern: longform-chapter-*
           path: out/chapters
           merge-multiple: true
+      - name: Download narration & chapter videos from prior run
+        if: inputs.reuse_run_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$REUSE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: Invalid reuse_run_id '$REUSE_RUN_ID' (must be digits)." >&2
+            exit 1
+          fi
+          mkdir -p out/narration out/chapters out/chapters_dl
+          gh run download "$REUSE_RUN_ID" --repo "${{ github.repository }}" --name longform-narration --dir out/narration
+          gh run download "$REUSE_RUN_ID" --repo "${{ github.repository }}" --pattern "longform-chapter-*" --dir out/chapters_dl
+          find out/chapters_dl -type f \( -name "chapter_*.mp4" -o -name "chapter_*.stats.json" \) -exec mv -t out/chapters {} +
+          ls -lh out/narration out/chapters
       - name: Assemble 16:9 master + Long-Form QA Gate
         env:
           DOC_PATH: ${{ inputs.documentary_path }}
