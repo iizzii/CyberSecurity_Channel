@@ -42,9 +42,24 @@ on:
         required: false
         default: true
         type: boolean
+      publish_artifact_run_id:
+        description: "Optional Workflow 2 run ID to publish an already-rendered master MP4 artifact without re-rendering"
+        required: false
+        default: ""
+        type: string
+      metadata_override_json:
+        description: "Optional JSON metadata overrides when publishing an older artifact without bundled storyboard JSON"
+        required: false
+        default: ""
+        type: string
+      force:
+        description: "Bypass daily cap and skip-date guard for an explicit manual publish"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
-  group: render-publish-${{ github.event_name == 'schedule' && (github.event.schedule == '13 5 * * *' || github.event.schedule == '47 5 * * *' || github.event.schedule == '19 6 * * *') && 'daily-slot1' || github.event_name == 'schedule' && 'daily-slot2' || (inputs.episode_id || 'manual') }}
+  group: render-publish-${{ github.event_name == 'schedule' && (github.event.schedule == '13 5 * * *' || github.event.schedule == '47 5 * * *' || github.event.schedule == '19 6 * * *') && 'daily-slot1' || github.event_name == 'schedule' && 'daily-slot2' || (inputs.episode_id || inputs.publish_artifact_run_id || 'manual') }}
   cancel-in-progress: false
 
 jobs:
@@ -54,6 +69,7 @@ jobs:
     timeout-minutes: 85
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Resolve run configuration (schedule vs manual dispatch)
         id: config
@@ -64,6 +80,8 @@ jobs:
           IN_PUBLISH_TARGET: ${{ inputs.publish_target }}
           IN_YT_PRIVACY: ${{ inputs.youtube_privacy }}
           IN_NOTIFY: ${{ inputs.notify_telegram }}
+          IN_ARTIFACT_RUN_ID: ${{ inputs.publish_artifact_run_id }}
+          IN_FORCE: ${{ inputs.force }}
           HAS_FB_PAGE: ${{ secrets.FACEBOOK_PAGE_ID != '' }}
         run: |
           set -euo pipefail
@@ -77,6 +95,9 @@ jobs:
             YT_PRIVACY="public"
             NOTIFY_TG="true"
             EP_ID=""
+            ARTIFACT_RUN_ID=""
+            FORCE_VAL="false"
+            IS_AUTO_PUBLISH="true"
           else
             RENDER_MODE="${IN_RENDER_MODE:-shorts}"
             PUBLISH_TARGET="${IN_PUBLISH_TARGET:-all}"
@@ -87,6 +108,21 @@ jobs:
             YT_PRIVACY="${IN_YT_PRIVACY:-public}"
             NOTIFY_TG="${IN_NOTIFY:-true}"
             EP_ID="$(printf '%s' "${IN_EPISODE_ID:-}" | tr -d '[:space:]')"
+            ARTIFACT_RUN_ID="$(printf '%s' "${IN_ARTIFACT_RUN_ID:-}" | tr -d '[:space:]')"
+            FORCE_VAL="${IN_FORCE:-false}"
+            if [ -n "$ARTIFACT_RUN_ID" ] && [[ ! "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]; then
+              echo "ERROR: Invalid publish_artifact_run_id '$ARTIFACT_RUN_ID' (must be digits)." >&2
+              exit 1
+            fi
+            if [ "$PUBLISH_TARGET" != "artifact_only" ] && [ -z "$EP_ID" ] && [ -z "$ARTIFACT_RUN_ID" ] && [ "$FORCE_VAL" != "true" ]; then
+              IS_AUTO_PUBLISH="true"
+            else
+              IS_AUTO_PUBLISH="false"
+            fi
+          fi
+          IS_ARTIFACT_PUBLISH="false"
+          if [ -n "$ARTIFACT_RUN_ID" ]; then
+            IS_ARTIFACT_PUBLISH="true"
           fi
           {
             echo "render_mode=${RENDER_MODE}"
@@ -94,8 +130,12 @@ jobs:
             echo "youtube_privacy=${YT_PRIVACY}"
             echo "notify_telegram=${NOTIFY_TG}"
             echo "requested_episode_id=${EP_ID}"
+            echo "publish_artifact_run_id=${ARTIFACT_RUN_ID}"
+            echo "is_artifact_publish=${IS_ARTIFACT_PUBLISH}"
+            echo "is_auto_publish=${IS_AUTO_PUBLISH}"
+            echo "force=${FORCE_VAL}"
           } >> "$GITHUB_OUTPUT"
-          echo "Config: event=${EVENT_NAME} mode=${RENDER_MODE} target=${PUBLISH_TARGET} fb_enabled=${HAS_FB_PAGE} yt_privacy=${YT_PRIVACY} notify=${NOTIFY_TG} ep='${EP_ID:-auto}'"
+          echo "Config: event=${EVENT_NAME} mode=${RENDER_MODE} target=${PUBLISH_TARGET} fb_enabled=${HAS_FB_PAGE} yt_privacy=${YT_PRIVACY} notify=${NOTIFY_TG} ep='${EP_ID:-auto}' artifact_run='${ARTIFACT_RUN_ID:-none}' auto_publish=${IS_AUTO_PUBLISH} force=${FORCE_VAL}"
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -103,16 +143,18 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Daily idempotency guard (max 2 Reels/day across Slot 1 & Slot 2 IST)
+      - name: Daily idempotency guard (max 2 Reels/day across Slot 1 & Slot 2 IST + skip-date guard)
         id: guard
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SCHEDULE: ${{ github.event.schedule }}
+          IS_AUTO_PUBLISH: ${{ steps.config.outputs.is_auto_publish }}
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin main >/dev/null 2>&1 || true
           HIST_JSON="$(git show FETCH_HEAD:data/published_history.json 2>/dev/null || cat data/published_history.json)"
-          HIST_JSON="$HIST_JSON" python3 - <<'PY'
+          BRAND_JSON="$(git show FETCH_HEAD:config/brand.json 2>/dev/null || cat config/brand.json)"
+          HIST_JSON="$HIST_JSON" BRAND_JSON="$BRAND_JSON" python3 - <<'PY'
           import json
           import os
           from datetime import UTC, datetime, timedelta, timezone
@@ -122,6 +164,7 @@ jobs:
           today_ist = now_ist.strftime("%Y-%m-%d")
           event_name = os.environ.get("EVENT_NAME", "")
           sched = os.environ.get("EVENT_SCHEDULE", "").strip()
+          is_auto_publish = os.environ.get("IS_AUTO_PUBLISH", "false").lower() == "true"
 
           slot1_crons = {"13 5 * * *", "47 5 * * *", "19 6 * * *"}
           if sched in slot1_crons or (not sched and now_ist.hour < 15):
@@ -130,6 +173,13 @@ jobs:
           else:
               slot_name = "slot2"
               target_utc_hour = 12
+
+          brand = json.loads(os.environ.get("BRAND_JSON") or "{}")
+          skip_dates = {
+              str(d).strip()
+              for d in (brand.get("schedule") or {}).get("skip_auto_publish_dates_ist", [])
+              if str(d).strip()
+          }
 
           hist = json.loads(os.environ["HIST_JSON"])
           published_today = []
@@ -156,11 +206,14 @@ jobs:
                   continue
 
           should_run = "true"
-          if event_name == "schedule" and (len(published_today) >= 2 or len(slot_published) >= 1):
+          if is_auto_publish and today_ist in skip_dates:
+              should_run = "false"
+              print(f"SKIP: auto-publish paused for {today_ist} IST via config/brand.json (schedule.skip_auto_publish_dates_ist).")
+          elif is_auto_publish and (len(published_today) >= 2 or len(slot_published) >= 1):
               should_run = "false"
               print(f"SKIP: {slot_name} already covered or 2/2 daily Reels published for {today_ist} IST (today={published_today}).")
           else:
-              print(f"PROCEED: event={event_name}, slot={slot_name}, today_ist={today_ist}, published_today={published_today}")
+              print(f"PROCEED: event={event_name}, auto_publish={is_auto_publish}, slot={slot_name}, today_ist={today_ist}, published_today={published_today}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"should_run={should_run}\n")
               fh.write(f"today_ist={today_ist}\n")
@@ -180,17 +233,32 @@ jobs:
         if: steps.guard.outputs.should_run == 'true'
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Locate storyboard JSON (or auto-draft fresh story if drafts/ is empty)
+      - name: Locate storyboard JSON (or download pre-rendered artifact / auto-draft fresh story)
         id: locate
         if: steps.guard.outputs.should_run == 'true'
         env:
           RAW_EPISODE_ID: ${{ steps.config.outputs.requested_episode_id }}
           RENDER_MODE: ${{ steps.config.outputs.render_mode }}
+          IS_ARTIFACT_PUBLISH: ${{ steps.config.outputs.is_artifact_publish }}
+          ARTIFACT_RUN_ID: ${{ steps.config.outputs.publish_artifact_run_id }}
+          META_OVERRIDE: ${{ inputs.metadata_override_json }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY1: ${{ secrets.GEMINI_API_KEY1 }}
           GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
         run: |
           set -euo pipefail
+          if [ "$IS_ARTIFACT_PUBLISH" = "true" ]; then
+            rm -rf out/downloaded_artifact
+            mkdir -p out/downloaded_artifact
+            gh run download "$ARTIFACT_RUN_ID" --repo "${{ github.repository }}" --dir out/downloaded_artifact
+            python -m scripts.prepare_artifact_publish \
+              --artifact-dir out/downloaded_artifact \
+              --out-dir out \
+              --override-json "$META_OVERRIDE" \
+              --github-output
+            exit 0
+          fi
           EP_ID="$RAW_EPISODE_ID"
           if [ -z "$EP_ID" ]; then
             EP_ID="$(python - <<'PY'
@@ -293,6 +361,7 @@ jobs:
             echo "episode_id=${EP_ID}"
             echo "json_path=${JSON_PATH}"
             echo "from_drafts=${FROM_DRAFTS}"
+            echo "is_full_storyboard=true"
             echo "width=${OUT_W}"
             echo "height=${OUT_H}"
             echo "tag=${TAG}"
@@ -303,7 +372,7 @@ jobs:
 
       - name: Cache procedural CC0 SFX & BGM bank
         id: cache-sfx
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -312,7 +381,7 @@ jobs:
           key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
 
       - name: Ensure procedural CC0 SFX/BGM bank
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         run: |
           if [ "${{ steps.cache-sfx.outputs.cache-hit }}" = "true" ]; then
             python -m src.audio.generate_sfx_bank --output-dir assets/audio --verify-only
@@ -322,20 +391,20 @@ jobs:
 
       - name: Cache renderer node_modules
         id: cache-node-modules
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         uses: actions/cache@v4
         with:
           path: renderer/node_modules
           key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
 
       - name: Install Node renderer dependencies
-        if: steps.guard.outputs.should_run == 'true' && steps.cache-node-modules.outputs.cache-hit != 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true' && steps.cache-node-modules.outputs.cache-hit != 'true'
         working-directory: renderer
         run: npm install --no-audit --no-fund
 
       - name: Cache Playwright Chromium browser
         id: cache-playwright
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -343,7 +412,7 @@ jobs:
 
       - name: Cache Kokoro ONNX int8 weights
         id: cache-kokoro
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         uses: actions/cache@v4
         with:
           path: models/kokoro
@@ -351,14 +420,14 @@ jobs:
 
       - name: Cache faster-whisper base.en model
         id: cache-whisper
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface/hub
           key: faster-whisper-base-en-v1-${{ runner.os }}
 
       - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         working-directory: renderer
         run: |
           if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
@@ -370,7 +439,7 @@ jobs:
           fi
 
       - name: Render episode + Kokoro TTS + Whisper captions + -14 LUFS mix + 6-check QA Gate
-        if: steps.guard.outputs.should_run == 'true'
+        if: steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true'
         env:
           EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
           JSON_PATH: ${{ steps.locate.outputs.json_path }}
@@ -585,12 +654,16 @@ jobs:
         env:
           EPISODE_ID: ${{ steps.locate.outputs.episode_id }}
           FROM_DRAFTS: ${{ steps.locate.outputs.from_drafts }}
+          JSON_PATH: ${{ steps.locate.outputs.json_path }}
+          IS_FULL_STORYBOARD: ${{ steps.locate.outputs.is_full_storyboard }}
           PUBLISH_TARGET: ${{ steps.outcome.outputs.actual_target }}
         run: |
           set -euo pipefail
           mkdir -p published
           if [ "$FROM_DRAFTS" = "true" ] && [ -f "drafts/${EPISODE_ID}.json" ]; then
             git mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json" 2>/dev/null || mv "drafts/${EPISODE_ID}.json" "published/${EPISODE_ID}.json"
+          elif [ "$IS_FULL_STORYBOARD" = "true" ] && [ -f "$JSON_PATH" ] && [ ! -f "published/${EPISODE_ID}.json" ]; then
+            cp "$JSON_PATH" "published/${EPISODE_ID}.json"
           fi
           python - <<'PY'
           import json
@@ -601,7 +674,9 @@ jobs:
 
           IST = timezone(timedelta(hours=5, minutes=30))
           ep_id = os.environ["EPISODE_ID"]
-          ep_data = json.loads(Path(f"published/{ep_id}.json").read_text(encoding="utf-8"))
+          pub_json = Path(f"published/{ep_id}.json")
+          meta_json = pub_json if pub_json.is_file() else Path(os.environ["JSON_PATH"])
+          ep_data = json.loads(meta_json.read_text(encoding="utf-8"))
           hist_path = Path("data/published_history.json")
           hist = json.loads(hist_path.read_text(encoding="utf-8"))
           episodes = hist.setdefault("episodes", [])
@@ -647,7 +722,10 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/published_history.json "published/${EPISODE_ID}.json" drafts/
+          git add -A data/published_history.json drafts/
+          if [ -f "published/${EPISODE_ID}.json" ]; then
+            git add "published/${EPISODE_ID}.json"
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(publish): record ${EPISODE_ID} (${PUBLISH_TARGET}) [skip ci]"
             git pull --rebase origin main
@@ -655,13 +733,15 @@ jobs:
           fi
 
       - name: Upload master video & QA artifact (30-day retention)
-        if: always() && steps.guard.outputs.should_run == 'true' && steps.locate.outputs.episode_id != ''
+        if: always() && steps.guard.outputs.should_run == 'true' && steps.config.outputs.is_artifact_publish != 'true' && steps.locate.outputs.episode_id != ''
         uses: actions/upload-artifact@v4
         with:
           name: master-${{ steps.locate.outputs.episode_id || 'failed' }}-${{ steps.config.outputs.render_mode }}
           path: |
             out/*.mp4
             out/*_result.json
+            drafts/${{ steps.locate.outputs.episode_id }}.json
+            published/${{ steps.locate.outputs.episode_id }}.json
             out/work_*/qa_report_*.json
             out/work_*/audio/mix_report.json
             out/work_*/audio/tts_manifest.json

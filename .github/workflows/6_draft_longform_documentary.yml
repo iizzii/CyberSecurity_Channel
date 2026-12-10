@@ -91,7 +91,7 @@ jobs:
           export LAST_DRAFT_AT
           python3 - <<'PY'
           import json, os
-          from datetime import UTC, datetime
+          from datetime import UTC, datetime, timedelta, timezone
           from pathlib import Path
 
           out = Path(os.environ["GITHUB_OUTPUT"])
@@ -116,6 +116,19 @@ jobs:
           if mode != "auto" or force:
               emit(True, f"mode={mode} force={force} (guard bypassed)")
               raise SystemExit(0)
+
+          IST = timezone(timedelta(hours=5, minutes=30))
+          today_ist = datetime.now(tz=IST).strftime("%Y-%m-%d")
+          brand_p = Path("config/brand.json")
+          if brand_p.is_file():
+              skip_dates = {
+                  str(d).strip()
+                  for d in (json.loads(brand_p.read_text(encoding="utf-8")).get("schedule") or {}).get("skip_auto_publish_dates_ist", [])
+                  if str(d).strip()
+              }
+              if today_ist in skip_dates:
+                  emit(False, f"auto-publish paused for {today_ist} IST via config/brand.json (schedule.skip_auto_publish_dates_ist).")
+                  raise SystemExit(0)
 
           hist_p = Path("data/compilations_history.json")
           docs = json.loads(hist_p.read_text(encoding="utf-8")).get("documentaries", []) if hist_p.is_file() else []
