@@ -345,6 +345,10 @@ def chapter_storyboard(
         "documentary_total_sec": round(total / SR, 6),
         "chapter_marks": list(chapter_marks) if chapter_marks else [0.0],
         "caption_mode": doc.caption_mode,
+        # Renderer casting hints: each chapter is a different real case, so it gets its own cast.
+        "victim_persona": chapter.victim_persona.value if chapter.victim_persona else None,
+        "scammer_persona": chapter.scammer_persona.value if chapter.scammer_persona else None,
+        "authority_persona": chapter.authority_persona.value if chapter.authority_persona else None,
         "shots": out,
     }
 

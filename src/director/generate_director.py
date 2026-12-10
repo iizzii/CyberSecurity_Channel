@@ -27,15 +27,18 @@ from src.director.schema import (
     ActorAnim,
     ActorRole,
     ActorSlot,
+    AuthorityPersona,
     BeatId,
     CameraMove,
     EpisodeDirector,
     FaceExpression,
     MusicMood,
     PropId,
+    ScammerPersona,
     ScreenUIType,
     SetId,
     SfxId,
+    VictimPersona,
 )
 from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
 from src.ingest.feeds import strip_tracking_params
@@ -50,6 +53,21 @@ MIN_RAW_WORDS = 95
 MAX_RAW_WORDS = 142
 MAX_SPOKEN_WORDS = 162
 MIN_DISTINCT_SETS = 5
+MAX_GIANT_PHONE_SHOTS = 6
+RECENT_EPISODES_WINDOW = 4
+
+# Rotating narrative formats so consecutive Shorts never feel like the same video.
+STORY_FORMATS: tuple[str, ...] = (
+    "POV THRILLER: second-person present tense ('You tap the link...'), the viewer IS the victim.",
+    "SCAMMER'S PLAYBOOK: the attacker's cold step-by-step plan narrated in second person about the victim "
+    "('First, they text you... then they wait...'), flipped at the twist into how YOU beat it.",
+    "COUNTDOWN: a ticking clock frames the story ('You have 60 seconds before your account is gone'), "
+    "each beat burns time, the twist stops the clock.",
+    "SPOT THE RED FLAG: challenge the viewer up front ('One detail gives this scam away - find it'), "
+    "show the trap, freeze on the red flag, reveal it.",
+    "CASE FILE: a fast investigator-style retelling of the real case with hard numbers, "
+    "cutting between the victim, the attacker and the people who caught on.",
+)
 
 WEAK_HOOK_PREFIXES: tuple[str, ...] = (
     "today we",
@@ -176,28 +194,59 @@ def load_recent_set_history(
     published_dir: Path,
 ) -> tuple[str | None, list[str]]:
     """Return opening set_id and top sets of the most recent episode to avoid visual repetition."""
+    recent = load_recent_visual_history(drafts_dir, published_dir, window=1)
+    return recent["opening_set"], recent["top_sets"]
+
+
+def load_recent_visual_history(
+    drafts_dir: Path,
+    published_dir: Path,
+    *,
+    window: int = RECENT_EPISODES_WINDOW,
+) -> dict[str, Any]:
+    """Summarize the last ``window`` episodes: opening set, overused sets and personas already cast."""
     files: list[Path] = []
     for folder in (drafts_dir, published_dir):
         if folder.is_dir():
             files.extend(folder.glob("*.json"))
-    if not files:
-        return None, []
-    latest = max(files, key=lambda p: p.name)
-    try:
-        data = json.loads(latest.read_text(encoding="utf-8"))
+    latest = sorted(files, key=lambda p: p.name, reverse=True)[: max(1, window)]
+    opening_set: str | None = None
+    counts: dict[str, int] = {}
+    latest_counts: dict[str, int] = {}
+    personas: dict[str, list[str]] = {"victim": [], "scammer": [], "authority": []}
+    for idx, path in enumerate(latest):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
         shots = data.get("shots") or []
-        if not shots:
-            return None, []
-        opening_set = str(shots[0].get("set_id") or "")
-        counts: dict[str, int] = {}
+        if idx == 0 and shots:
+            opening_set = str(shots[0].get("set_id") or "") or None
         for s in shots:
             sid = str(s.get("set_id") or "")
             if sid:
                 counts[sid] = counts.get(sid, 0) + 1
-        top_sets = [k for k, _ in sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:3]]
-        return opening_set or None, top_sets
-    except Exception:
-        return None, []
+                if idx == 0:
+                    latest_counts[sid] = latest_counts.get(sid, 0) + 1
+        for role in personas:
+            val = data.get(f"{role}_persona")
+            if isinstance(val, str) and val and val not in personas[role]:
+                personas[role].append(val)
+    top_sets = [k for k, _ in sorted(latest_counts.items(), key=lambda kv: kv[1], reverse=True)[:3]]
+    overused = [k for k, v in sorted(counts.items(), key=lambda kv: kv[1], reverse=True) if v >= 2 * len(latest)][:4]
+    fresh = [s.value for s in SetId if s.value not in counts and s.value != "giant_phone_ui"]
+    return {
+        "opening_set": opening_set,
+        "top_sets": top_sets,
+        "overused_sets": overused,
+        "fresh_sets": fresh,
+        "recent_personas": personas,
+    }
+
+
+def pick_story_format(episode_id: str) -> str:
+    """Deterministic per-episode narrative format (stable across processes, unlike hash())."""
+    return STORY_FORMATS[sum(episode_id.encode("utf-8")) % len(STORY_FORMATS)]
 
 
 def _build_director_prompt(
@@ -207,16 +256,20 @@ def _build_director_prompt(
     avoid_opening_set: str | None,
     recent_top_sets: list[str],
     feedback_errors: list[str] | None = None,
+    recent_history: dict[str, Any] | None = None,
 ) -> str:
     enum_block = (
-        f"- set_id (12 exact values): {[e.value for e in SetId]}\n"
+        f"- set_id ({len(SetId)} exact values): {[e.value for e in SetId]}\n"
         f"- camera_move (7 exact values): {[e.value for e in CameraMove]}\n"
         f"- beat (5 exact values): {[e.value for e in BeatId]}\n"
         f"- actor.role (4 exact values): {[e.value for e in ActorRole]}\n"
         f"- actor.slot (3 exact values, UNIQUE per shot): {[e.value for e in ActorSlot]}\n"
         f"- actor.face (6 exact values): {[e.value for e in FaceExpression]}\n"
         f"- actor.anim (10 exact values): {[e.value for e in ActorAnim]}\n"
-        '- actor.accessory (optional): ["none", "hoodie", "glasses", "cap", "badge", "headset"] or null\n'
+        '- actor.accessory (optional, usually omit): ["none", "hoodie", "glasses", "cap", "badge", "headset"] or null\n'
+        f"- victim_persona: {[e.value for e in VictimPersona]}\n"
+        f"- scammer_persona: {[e.value for e in ScammerPersona]}\n"
+        f"- authority_persona: {[e.value for e in AuthorityPersona]}\n"
         f"- screen_ui.type (11 exact values): {[e.value for e in ScreenUIType]}\n"
         f"- props (0-4 items from 8 exact values): {[e.value for e in PropId]}\n"
         f"- sfx (10 exact values): {[e.value for e in SfxId]}\n"
@@ -229,6 +282,21 @@ def _build_director_prompt(
             f"\nANTI-REPETITION RULE: The previous episode opened on set_id='{avoid_opening_set}' "
             f"(heavy sets: {recent_top_sets}). Choose a DIFFERENT opening set_id for Shot 1!\n"
         )
+    if recent_history:
+        overused = recent_history.get("overused_sets") or []
+        fresh = recent_history.get("fresh_sets") or []
+        personas = recent_history.get("recent_personas") or {}
+        if overused:
+            variety_note += (
+                f"- OVERUSED LATELY (viewers are bored of them): {overused}. Use each of these AT MOST 2 shots, "
+                "and only if the story truly happens there.\n"
+            )
+        if fresh:
+            variety_note += f"- FRESH SETS not seen recently (prefer them when they fit the story): {fresh}.\n"
+        if any(personas.values()):
+            variety_note += (
+                f"- RECENTLY CAST personas {personas}: if the facts allow, cast a DIFFERENT victim/scammer type this time.\n"
+            )
 
     retry_block = ""
     if feedback_errors:
@@ -287,9 +355,9 @@ def _build_director_prompt(
         "    BAD: 'verified vendor sites'                 -> GOOD: 'the real Meta website'\n"
         "    BAD: 'confidential account login details'    -> GOOD: 'your Facebook password'\n"
         "    BAD: 'automated store reviews'               -> GOOD: 'Apple's app review'\n"
-        "- Write in gripping SECOND-PERSON PRESENT TENSE ('19 fake Meta apps just snuck onto the App Store...', "
-        "'You tap Get...', 'Behind that screen...'). Check singular/plural grammar ('session cookies... send them', "
-        "NOT 'cookie... sends them').\n"
+        "- Write in gripping PRESENT TENSE, mostly second person, following the NARRATIVE FORMAT below. Check singular/plural grammar "
+        "('session cookies... send them', NOT 'cookie... sends them').\n"
+        f"- NARRATIVE FORMAT FOR THIS EPISODE (rotates every video so the channel never feels samey): {pick_story_format(episode_id)}\n"
         "- NO CODE TOKENS IN SPOKEN AUDIO: Never put raw snake_case variable names like 'c_user', 'datr', or 'xs' in "
         "narration_text (keep them visually on screen_ui only; speak plain English like 'hidden login tokens' or 'session cookies').\n"
         "- CONNECT CLAUSES ACROSS CUTS: Do NOT write 16 standalone choppy sentences! Chain 2–3 visual cuts into one smooth "
@@ -338,10 +406,23 @@ def _build_director_prompt(
         "- 'sms' / 'whatsapp' / 'caller_id': Text messages, chat lures, or spoofed incoming calls.\n"
         "- Always set screen_ui.badge_text (<= 28 chars) to a crisp story-accurate pill label when helpful.\n"
         "- Keep URLs concise in screen_ui (e.g. 'facebook.com/business/tools', NO 'https://').\n\n"
-        "=== 3D BLOCKING, STORY-ACCURATE SETS & CHARACTER CONTINUITY RULES ===\n"
-        "- ACCESSORY CONTINUITY LOCK: Pick ONE signature accessory per role and keep it IDENTICAL on every shot "
-        "(e.g. victim='glasses' in EVERY victim shot, scammer='hoodie', authority='badge'; 'headset' allowed on call shots). "
-        "NEVER drop glasses or flip an actor to 'none' mid-episode!\n"
+        "=== 3D BLOCKING, STORY-ACCURATE SETS & CASTING RULES ===\n"
+        "- CASTING (top-level keys): set victim_persona, scammer_persona and authority_persona to match WHO this story "
+        "really hits and HOW the attacker poses (e.g. senior for grandparent/voice-clone calls, gamer or teen for Roblox/"
+        "Steam/Discord/Fortnite, office_worker for work email/HR/payroll, shop_owner for merchant/POS fraud, parent for "
+        "school/kids lures, student for loans/jobs; fake_agent for bank/IRS/police impostors, call_center for tech-support, "
+        "fake_courier for parcel texts, catfish for romance/pig-butchering, fake_recruiter for job scams, cyber_gang for "
+        "ransomware/data-breach crews). Our renderer turns each persona into a distinct look (age, hair, outfit, colors).\n"
+        "- ACCESSORIES: usually OMIT actor.accessory (the renderer casts a unique outfit per episode). If you do set one "
+        "(e.g. 'headset' for a call-center scammer), keep it IDENTICAL for that role on every shot - never flip to 'none'.\n"
+        "- PICK SETS THAT MATCH THE STORY: gamer_bedroom (teen/gamer room, RGB PC & console), checkout_counter (store "
+        "checkout, gift-card rack, card reader), parking_lot_qr (street pay station with a QR sticker), cyber_ops_center "
+        "(investigators, bank fraud team or security analysts at a wall of screens), front_door_delivery (parcels), "
+        "split_screen_call (two people on a call), cafe_wifi (public Wi-Fi), atm_street (cards/ATMs), bank_vault (bank money), "
+        "crypto_tunnel (crypto), office_hr_desk (work email/HR), courtroom_jail (ONLY if the source reports charges/arrest).\n"
+        "- giant_phone_ui is powerful but overused: use it for AT MOST 4 shots; show other screens on in-set monitors/phones.\n"
+        "- ENDINGS: never default to a police arrest. Only show courtroom_jail/authority arrests if the source reports one; "
+        "otherwise end on the defense action (cyber_ops_center, safe_verified_site, the victim locking things down).\n"
         "- VILLAIN EXPRESSION LOCK: For actor.role='scammer', ONLY use face='evil_grin' or 'smug' (or 'shocked' when busted in jail). NEVER 'calm'!\n"
         "- NO UNRELATED CALL / WI-FI TEMPLATES: ONLY use set_id='split_screen_call' or anim='answering_call' if the story actually involves a PHONE CALL! "
         "ONLY use props=['wifi_waves'] if the story actually involves public Wi-Fi hacking!\n"
@@ -359,7 +440,7 @@ def _build_director_prompt(
         "title (<= 58 chars), description (with 'Sources: ...' and ZERO URLs), pinned_comment, "
         "tags (12-15 lowercase search queries, no '#Shorts'), entity_tags (3-8 snake_case tags), "
         "threat_level (integer 1-10), hook_visual_match_check (explains how Shot 1 visual depicts Line 1), "
-        "loop_bridge_note, shots[].\n"
+        "loop_bridge_note, victim_persona, scammer_persona, authority_persona, shots[].\n"
         "Each shot object keys (ONLY these keys allowed): shot_id, beat, narration_text, duration_sec, "
         "set_id, camera_move, actors (list of 0-3 objects with role, slot, face, anim, accessory), "
         "screen_ui (null or object with type, header, body, highlight_red_text, badge_text, amount_start, amount_end), "
@@ -416,9 +497,20 @@ def _normalize_candidate_payload(
         "threat_level",
         "hook_visual_match_check",
         "loop_bridge_note",
+        "victim_persona",
+        "scammer_persona",
+        "authority_persona",
         "shots",
     }
     data = {k: v for k, v in raw.items() if k in allowed_top}
+    for key, enum_cls in (
+        ("victim_persona", VictimPersona),
+        ("scammer_persona", ScammerPersona),
+        ("authority_persona", AuthorityPersona),
+    ):
+        val = data.get(key)
+        norm_val = str(val).strip().lower().replace(" ", "_").replace("-", "_") if isinstance(val, str) else None
+        data[key] = norm_val if norm_val in {e.value for e in enum_cls} else None
     data["schema_version"] = "1.0.0"
     data["episode_id"] = episode_id
     data["source_url"] = strip_tracking_params(source_url)
@@ -697,6 +789,13 @@ def check_editorial_quality(
             "Shot 1 opens on plain bright 'office_hr_desk' with screen_ui=null; open on 'giant_phone_ui' or a high-contrast dark set instead."
         )
 
+    phone_hero_shots = sum(1 for s in episode.shots if s.set_id == SetId.GIANT_PHONE_UI)
+    if phone_hero_shots > MAX_GIANT_PHONE_SHOTS:
+        errors.append(
+            f"Too many giant_phone_ui shots ({phone_hero_shots} > {MAX_GIANT_PHONE_SHOTS}); every episode looks the same. "
+            "Move some screen moments into story sets (actor staring_at_phone with screen_ui, or monitors in hacker_den/office_hr_desk/cyber_ops_center)."
+        )
+
     hook_lower = episode.shots[0].narration_text.strip().lower()
     for weak in WEAK_HOOK_PREFIXES:
         if hook_lower.startswith(weak):
@@ -905,6 +1004,7 @@ def generate_director_episode(
         suffix += 1
 
     avoid_open, recent_top = load_recent_set_history(drafts_dir, published_dir)
+    recent_history = load_recent_visual_history(drafts_dir, published_dir)
     sanitizer = PronunciationSanitizer.from_file(pronunciation_path)
     source_url = str(story["url"])
     source_name = str(story.get("source_name") or "Primary Security Alert")
@@ -924,6 +1024,7 @@ def generate_director_episode(
             avoid_opening_set=avoid_open,
             recent_top_sets=recent_top,
             feedback_errors=feedback or None,
+            recent_history=recent_history,
         )
         raw_obj, used_model = caller(prompt)
         normalized = _normalize_candidate_payload(

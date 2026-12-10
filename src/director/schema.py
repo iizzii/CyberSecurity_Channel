@@ -72,7 +72,7 @@ def find_banned_terms(text: str, *, check_shorts_tag: bool = False) -> list[str]
 
 
 class SetId(StrEnum):
-    """Twelve distinct reusable low-poly 3D mini-sets."""
+    """Sixteen distinct reusable low-poly 3D mini-sets."""
 
     LIVING_ROOM_NIGHT = "living_room_night"
     HACKER_DEN = "hacker_den"
@@ -86,6 +86,46 @@ class SetId(StrEnum):
     OFFICE_HR_DESK = "office_hr_desk"
     FRONT_DOOR_DELIVERY = "front_door_delivery"
     SPLIT_SCREEN_CALL = "split_screen_call"
+    GAMER_BEDROOM = "gamer_bedroom"
+    CHECKOUT_COUNTER = "checkout_counter"
+    PARKING_LOT_QR = "parking_lot_qr"
+    CYBER_OPS_CENTER = "cyber_ops_center"
+
+
+class VictimPersona(StrEnum):
+    """Story-matched victim look (renderer casting: age, outfit, hair, build)."""
+
+    TEEN = "teen"
+    STUDENT = "student"
+    YOUNG_ADULT = "young_adult"
+    PARENT = "parent"
+    OFFICE_WORKER = "office_worker"
+    SHOP_OWNER = "shop_owner"
+    SENIOR = "senior"
+    GAMER = "gamer"
+
+
+class ScammerPersona(StrEnum):
+    """Story-matched attacker look (renderer casting)."""
+
+    HOODIE_HACKER = "hoodie_hacker"
+    FAKE_AGENT = "fake_agent"
+    CALL_CENTER = "call_center"
+    FAKE_COURIER = "fake_courier"
+    CATFISH = "catfish"
+    FAKE_RECRUITER = "fake_recruiter"
+    CYBER_GANG = "cyber_gang"
+
+
+class AuthorityPersona(StrEnum):
+    """Story-matched authority / defender look (renderer casting)."""
+
+    POLICE = "police"
+    FEDERAL_AGENT = "federal_agent"
+    BANK_FRAUD_TEAM = "bank_fraud_team"
+    IT_SECURITY = "it_security"
+    JUDGE = "judge"
+    CONSUMER_ADVOCATE = "consumer_advocate"
 
 
 class CameraMove(StrEnum):
@@ -351,6 +391,9 @@ class _BaseStoryboard(BaseModel):
     threat_level: int | None = Field(default=None, ge=1, le=10)
     hook_visual_match_check: str = Field(..., min_length=10, max_length=300)
     loop_bridge_note: str | None = Field(default=None, max_length=200)
+    victim_persona: VictimPersona | None = None
+    scammer_persona: ScammerPersona | None = None
+    authority_persona: AuthorityPersona | None = None
 
     @field_validator("episode_id")
     @classmethod

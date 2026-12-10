@@ -369,7 +369,8 @@ def test_autonomous_generator_normalizer() -> None:
     }
     norm = _normalize_chapter_blocks(raw_ch)
     s0, s1 = norm["blocks"][0]["shots"]
-    assert norm["blocks"][0]["pause_after_sec"] == 2.5
+    # Fast pacing: non-freeze paragraph pauses are clamped to a short breath.
+    assert norm["blocks"][0]["pause_after_sec"] == 0.45
     assert s0["narration_text"].startswith("Let's see") and "http" not in s0["narration_text"]
     assert s0["actors"] == [] and s0["camera_move"] == "dramatic_zoom"
     assert s1["set_id"] is None and s1["actors"] == []

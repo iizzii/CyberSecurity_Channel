@@ -29,16 +29,19 @@ from src.director.schema import (
     EPISODE_ID_PATTERN,
     TITLE_COUNT_SPAM_PATTERN,
     Actor,
+    AuthorityPersona,
     CameraMove,
     PropId,
+    ScammerPersona,
     ScreenUI,
     SetId,
     SfxId,
+    VictimPersona,
     find_banned_terms,
 )
 
 LONGFORM_SCHEMA_VERSION = "2.0.0"
-WORDS_PER_SEC_ESTIMATE = 2.4  # natural documentary narration (~145 wpm)
+WORDS_PER_SEC_ESTIMATE = 2.4  # natural documentary narration at kokoro_speed=1.0 (~145 wpm)
 STIFF_PHRASE_RE = re.compile(r"\b(let us|do not|does not|did not|cannot|it is|you are|they are|we are|that is)\b", re.I)
 HARD_STIFF_RE = re.compile(r"\blet us\b", re.I)
 ALLOWED_ICONS = frozenset(
@@ -267,6 +270,9 @@ class LongformChapter(BaseModel):
     source_name: str = Field(..., min_length=2, max_length=80)
     source_url: HttpUrl
     verified_facts: list[str] = Field(..., min_length=3, max_length=8)
+    victim_persona: VictimPersona | None = None
+    scammer_persona: ScammerPersona | None = None
+    authority_persona: AuthorityPersona | None = None
     blocks: list[NarrationBlock] = Field(..., min_length=1, max_length=12)
 
     @field_validator("chapter_id")
@@ -381,6 +387,7 @@ class LongformDocumentary(BaseModel):
     tags: list[str] = Field(..., min_length=5, max_length=25)
     entity_tags: list[str] = Field(default_factory=list, max_length=15)
     thumbnail_path: str | None = Field(default=None, max_length=200)
+    thumbnail_text: str | None = Field(default=None, max_length=32)
     narrator: NarratorConfig = Field(default_factory=NarratorConfig)
     caption_mode: Literal["cc_only", "burned"] = "cc_only"
     title_card_sec: float = Field(default=4.2, ge=2.5, le=6.0)
@@ -411,6 +418,13 @@ class LongformDocumentary(BaseModel):
         if TITLE_COUNT_SPAM_PATTERN.search(value):
             raise ValueError("title must not contain aggregator count spam like '(+4)'.")
         return value
+
+    @field_validator("thumbnail_text")
+    @classmethod
+    def _thumb_text(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return _clean(value.strip(), "thumbnail_text")
 
     @field_validator("description")
     @classmethod
@@ -449,7 +463,9 @@ class LongformDocumentary(BaseModel):
         return sum(len(c.all_shots()) for c in self.chapters)
 
     def estimated_total_duration_sec(self) -> float:
-        speech = self.total_word_count() / WORDS_PER_SEC_ESTIMATE
+        # Faster narrator speeds (kokoro_speed > 1.0) proportionally shorten the spoken runtime.
+        wps = WORDS_PER_SEC_ESTIMATE * max(0.85, float(self.narrator.kokoro_speed))
+        speech = self.total_word_count() / wps
         holds = sum(s.hold_sec for c in self.chapters for s in c.all_shots())
         pauses = sum(b.pause_after_sec for c in self.chapters for b in c.blocks)
         cards = sum(self.title_card_sec for c in self.chapters if c.show_title_card)

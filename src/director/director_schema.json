@@ -97,6 +97,19 @@
       "title": "ActorSlot",
       "type": "string"
     },
+    "AuthorityPersona": {
+      "description": "Story-matched authority / defender look (renderer casting).",
+      "enum": [
+        "police",
+        "federal_agent",
+        "bank_fraud_team",
+        "it_security",
+        "judge",
+        "consumer_advocate"
+      ],
+      "title": "AuthorityPersona",
+      "type": "string"
+    },
     "BeatId": {
       "description": "Viral 5-beat pacing structure for 40\u201352 second Shorts.",
       "enum": [
@@ -160,6 +173,20 @@
         "data_packets"
       ],
       "title": "PropId",
+      "type": "string"
+    },
+    "ScammerPersona": {
+      "description": "Story-matched attacker look (renderer casting).",
+      "enum": [
+        "hoodie_hacker",
+        "fake_agent",
+        "call_center",
+        "fake_courier",
+        "catfish",
+        "fake_recruiter",
+        "cyber_gang"
+      ],
+      "title": "ScammerPersona",
       "type": "string"
     },
     "ScreenUI": {
@@ -260,7 +287,7 @@
       "type": "string"
     },
     "SetId": {
-      "description": "Twelve distinct reusable low-poly 3D mini-sets.",
+      "description": "Sixteen distinct reusable low-poly 3D mini-sets.",
       "enum": [
         "living_room_night",
         "hacker_den",
@@ -273,7 +300,11 @@
         "courtroom_jail",
         "office_hr_desk",
         "front_door_delivery",
-        "split_screen_call"
+        "split_screen_call",
+        "gamer_bedroom",
+        "checkout_counter",
+        "parking_lot_qr",
+        "cyber_ops_center"
       ],
       "title": "SetId",
       "type": "string"
@@ -407,6 +438,21 @@
       ],
       "title": "Shot",
       "type": "object"
+    },
+    "VictimPersona": {
+      "description": "Story-matched victim look (renderer casting: age, outfit, hair, build).",
+      "enum": [
+        "teen",
+        "student",
+        "young_adult",
+        "parent",
+        "office_worker",
+        "shop_owner",
+        "senior",
+        "gamer"
+      ],
+      "title": "VictimPersona",
+      "type": "string"
     }
   },
   "$id": "https://github.com/iizzii/CyberSecurity_Channel/blob/main/src/director/director_schema.json",
@@ -414,6 +460,17 @@
   "additionalProperties": false,
   "description": "Production Shorts episode storyboard (16\u201328 shots, >= 4 distinct 3D sets).",
   "properties": {
+    "authority_persona": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AuthorityPersona"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "description": {
       "maxLength": 1000,
       "minLength": 20,
@@ -479,6 +536,17 @@
       "default": null,
       "description": "Optional ISO-8601 source date (YYYY-MM-DD).",
       "title": "Published Date"
+    },
+    "scammer_persona": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScammerPersona"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "schema_version": {
       "default": "1.0.0",
@@ -546,6 +614,17 @@
       "minItems": 3,
       "title": "Verified Facts",
       "type": "array"
+    },
+    "victim_persona": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VictimPersona"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [
