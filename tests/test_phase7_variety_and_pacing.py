@@ -9,6 +9,7 @@ formats/visual history, and renderer casting / new set coverage.
 from __future__ import annotations
 
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,11 @@ from pydantic import ValidationError
 
 from scripts import make_longform_thumbnail as thumb
 from src.director import generate_director as gd
-from src.director.longform_schema import LongformChapter, LongformDocumentary, validate_longform_file
+from src.director.longform_schema import (
+    LongformChapter,
+    LongformDocumentary,
+    validate_longform_file,
+)
 from src.director.schema import (
     AuthorityPersona,
     EpisodeDirector,
@@ -139,7 +144,7 @@ def test_normalizer_splits_oversized_blocks_and_varies_repeated_pose() -> None:
     assert [len(b["shots"]) for b in norm["blocks"]] == [14, 2]
     flat = [s for b in norm["blocks"] for s in b["shots"]]
     keys = [(s["set_id"], s["actors"][0]["anim"]) for s in flat]
-    assert all(a != b for a, b in zip(keys, keys[1:], strict=False))
+    assert all(a != b for a, b in pairwise(keys))
 
 
 def _valid_chapter_dict(words_per_shot: int = 6, shots: int = 24) -> dict:
