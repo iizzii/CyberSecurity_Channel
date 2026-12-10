@@ -28,6 +28,20 @@
       "privacy_status": "public",
       "thumbnail_uploaded": false,
       "caption_uploaded": true
+    },
+    {
+      "documentary_id": "2026_12_10_5_fake_text_scams_that_steal_your_credit_card_in",
+      "title": "5 Fake Text Scams That Steal Your Credit Card in Minutes",
+      "published_at_utc": "2026-12-10T14:45:39.506726+00:00",
+      "chapter_count": 7,
+      "total_duration_sec": 764.54,
+      "measured_lufs": -14.37,
+      "narration_engine": "kokoro",
+      "youtube_id": "Ax4gL0rtfjs",
+      "youtube_url": "https://www.youtube.com/watch?v=Ax4gL0rtfjs",
+      "privacy_status": "public",
+      "thumbnail_uploaded": false,
+      "caption_uploaded": true
     }
   ]
 }
