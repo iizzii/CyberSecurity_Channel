@@ -8,6 +8,7 @@ stream-concatenated and muxed against ONE continuous master audio track with zer
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import textwrap
@@ -247,7 +248,18 @@ def build_timeline(
     return segments, voice
 
 
-END_SCREEN_SUBTITLE = "Real scams, exposed. New breakdowns every day."
+DEFAULT_END_SCREEN_SUBTITLE = "Real scams, exposed. New breakdowns every week."
+END_SCREEN_SUBTITLE = DEFAULT_END_SCREEN_SUBTITLE  # backwards-compatible alias
+
+
+def end_screen_subtitle(brand_path: Path = Path("config/brand.json")) -> str:
+    """Outro copy from config/brand.json (video.longform.end_screen_subtitle) so cadence claims stay accurate."""
+    try:
+        data = json.loads(brand_path.read_text(encoding="utf-8"))
+        value = str(((data.get("video") or {}).get("longform") or {}).get("end_screen_subtitle") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        value = ""
+    return value[:120] or DEFAULT_END_SCREEN_SUBTITLE
 
 
 def chapter_storyboard(
@@ -304,7 +316,7 @@ def chapter_storyboard(
                 "type": "end_screen",
                 "kicker": "TRAPBLOCK",
                 "title": doc.title,
-                "subtitle": END_SCREEN_SUBTITLE,
+                "subtitle": end_screen_subtitle(),
             }
         else:
             src = src_shots[int(s.shot_index or 0)].model_dump(mode="json")

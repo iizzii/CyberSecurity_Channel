@@ -13,7 +13,7 @@
 
 import * as THREE from "/vendor/three/three.module.js";
 import { updateCamera } from "./camera.js";
-import { applyGradeToSet, buildEpisodeCast, pickEpisodeGrade, resolveAccessory } from "./cast.js";
+import { applyGradeToSet, buildEpisodeCast, ensureSplitScreenCast, pickEpisodeGrade, resolveAccessory } from "./cast.js";
 import { createBlockyCharacter, updateBlockyCharacter } from "./characters.js";
 import {
   getOverflowReport,
@@ -148,7 +148,9 @@ function mountShot(shotIdx) {
   state.activeGraphic = null;
 
   // Determine if split_screen_call represents an actual phone call so audio wave bars don't appear on non-call stories
-  const actors = Array.isArray(shot.actors) ? shot.actors : [];
+  const rawActors = Array.isArray(shot.actors) ? shot.actors : [];
+  // Never render an empty half: split screens always bind a victim (left) AND an attacker (right).
+  const actors = shot.set_id === "split_screen_call" ? ensureSplitScreenCast(rawActors) : rawActors;
   const isCallShot =
     (shot.screen_ui && shot.screen_ui.type === "caller_id") ||
     actors.some((a) => a.anim === "answering_call");
@@ -177,7 +179,7 @@ function mountShot(shotIdx) {
       ...actorSpec,
       look,
       accessory: resolveAccessory(role, locked ? locked.accessory : actorSpec.accessory, look),
-      color_hex: locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
+      color_hex: role === "host" ? null : locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
     };
     // If single center actor stands right in front of an active embedded screen, shift right for clean sightline
     if (hasSingleCenter && shot.screen_ui && miniSet.hasEmbeddedScreen && shot.set_id !== "giant_phone_ui") {
@@ -198,6 +200,12 @@ function mountShot(shotIdx) {
         rig.baseRotY = -0.22;
         rig.root.rotation.y = -0.22;
       }
+    } else if (shot.set_id === "host_studio") {
+      // Locked anchor framing: the host always faces camera squarely behind the desk.
+      rig.baseRotY = 0;
+      rig.root.rotation.y = 0;
+      rig.baseX = 0;
+      rig.root.position.x = 0;
     } else if (effectiveSpec.slot === "center") {
       // Counter-turn slightly AGAINST camera azimuth so the 3/4 blocky profile truly reads (instead of cancelling out!)
       const sign = (shotIdx + repeatIdx) % 2 === 0 ? -1 : 1;
@@ -526,6 +534,7 @@ function renderFrame(timeSeconds) {
     beat: shot.beat || null,
     setRepeatIndex,
     isSplitScreen: shot.set_id === "split_screen_call",
+    isHostStudio: shot.set_id === "host_studio",
   });
 
   state.renderer.render(state.scene, state.camera);

@@ -1,0 +1,96 @@
+{
+  "storyboard_schema": "longform-2",
+  "episode_id": "verification_clip",
+  "title": "TrapBlock Polish Verification",
+  "longform": true,
+  "chapter_index": 1,
+  "chapter_count": 7,
+  "chapter_kind": "trap",
+  "chapter_label": "TRAP 01 / 05 - VERIFICATION CLIP",
+  "source_name": "TrapBlock QA",
+  "threat_level": 4,
+  "threat_from": 0,
+  "threat_label": "ELEVATED",
+  "fps": 24,
+  "total_frames": 720,
+  "global_offset_sec": 0.0,
+  "documentary_total_sec": 30.0,
+  "chapter_marks": [0.0],
+  "caption_mode": "cc_only",
+  "victim_persona": "homeowner",
+  "scammer_persona": "hoodie_hacker",
+  "authority_persona": "it_security",
+  "shots": [
+    {
+      "shot_id": 1, "kind": "shot", "actual_duration_sec": 4.5, "duration_sec": 4.5,
+      "set_id": "host_studio", "camera_move": "dramatic_zoom",
+      "actors": [{"role": "host", "slot": "center", "face": "calm", "anim": "pointing", "accessory": "glasses", "color_hex": "#22C55E"}],
+      "screen_ui": null, "props": [], "sfx": "none", "hud_label": null, "beat_label": null, "beat": null,
+      "mood": "cold_open", "music_mood": "tension",
+      "narration_text": "Five real text traps, each worse than the last.", "graphic": null
+    },
+    {
+      "shot_id": 2, "kind": "shot", "actual_duration_sec": 3.0, "duration_sec": 3.0,
+      "set_id": "host_studio", "camera_move": "whip_pan",
+      "actors": [{"role": "host", "slot": "center", "face": "suspicious", "anim": "idle"}],
+      "screen_ui": null, "props": [], "sfx": "none", "hud_label": null, "beat_label": null, "beat": null,
+      "mood": "tension", "music_mood": "tension",
+      "narration_text": "Let's start with the one in your pocket.", "graphic": null
+    },
+    {
+      "shot_id": 3, "kind": "shot", "actual_duration_sec": 5.0, "duration_sec": 5.0,
+      "set_id": "split_screen_call", "camera_move": "static",
+      "actors": [{"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "answering_call"}],
+      "screen_ui": null, "props": [], "sfx": "phone_buzz", "hud_label": null, "beat_label": "SPOOFED CALL", "beat": null,
+      "mood": "tension", "music_mood": "tension",
+      "narration_text": "The attacker calls while the fake text sits on your screen.", "graphic": null
+    },
+    {
+      "shot_id": 4, "kind": "shot", "actual_duration_sec": 7.0, "duration_sec": 7.0,
+      "set_id": null, "camera_move": "static", "actors": [], "screen_ui": null, "props": [], "sfx": "none",
+      "hud_label": null, "beat_label": null, "beat": null, "mood": "freeze", "music_mood": "freeze",
+      "narration_text": "Pause. Can you spot the red flag? Look at the sender: a random ten-digit number.",
+      "graphic": {
+        "type": "phone", "phone_template": "sms",
+        "sender": "+1 (415) 555-0193",
+        "body": "USPS: Your package is on hold due to an incomplete address. Update within 12 hours to avoid return:",
+        "url": "usps-redelivery-help.top/track",
+        "stamp": "Today 9:41 AM",
+        "kicker": "RED FLAG: RANDOM 10-DIGIT SENDER",
+        "title": "Real USPS texts come from short codes like 28777.",
+        "flag": "sender"
+      }
+    },
+    {
+      "shot_id": 5, "kind": "shot", "actual_duration_sec": 6.0, "duration_sec": 6.0,
+      "set_id": null, "camera_move": "static", "actors": [], "screen_ui": null, "props": [], "sfx": "alarm_ping",
+      "hud_label": null, "beat_label": null, "beat": null, "mood": "freeze", "music_mood": "freeze",
+      "narration_text": "This code adds your card to someone else's Apple Pay. Never share it.",
+      "graphic": {
+        "type": "phone", "phone_template": "bank_alert",
+        "sender": "Chase",
+        "body": "Chase: Code 492817 to add card ending in 4821 to Apple Pay. Never share this code. Didn't request it? Call the number on your card.",
+        "highlight": "add card ending in 4821 to Apple Pay",
+        "stamp": "Today 9:44 AM",
+        "kicker": "RED FLAG: A WALLET YOU DIDN'T ADD",
+        "flag": "body"
+      }
+    },
+    {
+      "shot_id": 6, "kind": "shot", "actual_duration_sec": 4.5, "duration_sec": 4.5,
+      "set_id": null, "camera_move": "static", "actors": [], "screen_ui": null, "props": [], "sfx": "none",
+      "hud_label": null, "beat_label": null, "beat": null, "mood": "impact", "music_mood": "tension",
+      "narration_text": "And that web address? A dot-top domain, not the real toll agency.",
+      "graphic": {
+        "type": "phone", "phone_template": "phishing_web",
+        "url": "toll-pay-express-us.top",
+        "sender": "E-ZPass Toll Services",
+        "body": "Unpaid toll balance on your account. Pay now to avoid a $50 late fee.",
+        "amount": "$11.69",
+        "items": ["Card number", "MM / YY", "CVV"],
+        "kicker": "RED FLAG: .TOP LOOKALIKE DOMAIN",
+        "flag": "url"
+      }
+    }
+  ]
+}

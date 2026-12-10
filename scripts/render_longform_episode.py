@@ -188,7 +188,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 
 def cmd_narrate(args: argparse.Namespace) -> int:
-    from src.longform.narration import narrate_documentary, write_mono_wav
+    from src.longform.narration import narrate_documentary, tts_qa_report, write_mono_wav
     from src.longform.timeline import (
         SR,
         build_master_audio,
@@ -211,6 +211,23 @@ def cmd_narrate(args: argparse.Namespace) -> int:
         kokoro_models_dir=args.kokoro_models,
         tts_cache_dir=args.tts_cache,
     )
+    # Pre-assembly TTS sanity gate: hallucinated / dropped speech never reaches the master.
+    tts_issues = tts_qa_report(doc, narrations)
+    if tts_issues and report.get("engine") != "kokoro":
+        print(f"  TTS QA: {len(tts_issues)} issue(s) with {report.get('engine')} -> re-narrating with Kokoro: {tts_issues[:3]}")
+        narrations, report = narrate_documentary(
+            doc,
+            work_dir=out_dir / "takes_kokoro",
+            engine_override="kokoro",
+            pronunciation_path=args.pronunciation,
+            kokoro_models_dir=args.kokoro_models,
+            tts_cache_dir=args.tts_cache,
+        )
+        report.setdefault("notes", []).append(f"TTS QA forced Kokoro: {tts_issues[:3]}")
+        tts_issues = tts_qa_report(doc, narrations)
+    if tts_issues:
+        raise RuntimeError(f"TTS QA gate failed: {tts_issues}")
+    report["tts_qa"] = "PASS"
     segments, voice = build_timeline(doc, narrations, args.fps)
     write_mono_wav(out_dir / "voice_track.wav", voice)
 

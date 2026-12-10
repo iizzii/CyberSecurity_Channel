@@ -170,9 +170,9 @@ def test_legacy_archive_and_disabled_workflows() -> None:
 
 
 def test_enum_counts_match_spec() -> None:
-    assert len(SetId) == 16
+    assert len(SetId) == 17
     assert len(CameraMove) == 7
-    assert len(ActorRole) == 4
+    assert len(ActorRole) == 5
     assert len(FaceExpression) == 6
     assert len(ActorAnim) == 10
     assert len(ScreenUIType) == 11

@@ -39,11 +39,24 @@ export function updateCamera(camera, opts) {
     beat = null,
     setRepeatIndex = 0,
     isSplitScreen = false,
+    isHostStudio = false,
   } = opts;
 
   const isPortrait = aspect < 1.0;
   const baseFov = isPortrait ? BASE_FOV_PORTRAIT : BASE_FOV_LANDSCAPE;
   const progress = clamp(localT / Math.max(duration, 0.01), 0, 1);
+
+  if (isHostStudio) {
+    // Locked broadcast framing for the channel host: same angle, height and lens in every appearance,
+    // with only a slow, subtle push-in so the shot is never frozen.
+    const dist = (isPortrait ? 6.3 : 4.95) - easeInOutQuad(progress) * 0.22;
+    camera.fov = baseFov;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    camera.position.set(0.42, isPortrait ? 2.0 : 2.08, -0.15 + dist);
+    camera.lookAt(0.06, isPortrait ? 1.72 : 1.86, -0.15);
+    return;
+  }
 
   if (isPhoneHero) {
     // Strictly framed band so hero phone (y=2.38, h=2.86) never touches top pill or bottom captions

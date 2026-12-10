@@ -77,7 +77,10 @@ jobs:
         id: plan
         env:
           DOC_PATH: ${{ inputs.documentary_path }}
-        run: python -m scripts.render_longform_episode plan --input "$DOC_PATH" --out out/longform_plan.json --github-output
+        run: |
+          # Pre-render script QA gate (filler lines, out-of-order teasers, unreadable phone screens, split-screens, host).
+          python -m src.director.longform_schema --validate "$DOC_PATH" --strict
+          python -m scripts.render_longform_episode plan --input "$DOC_PATH" --out out/longform_plan.json --github-output
 
   narrate:
     name: Narration, Timeline, Score & Master Audio

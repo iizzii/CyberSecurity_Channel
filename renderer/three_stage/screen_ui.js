@@ -899,14 +899,23 @@ export function updateScreenSurface(surface, screenUI, localT, duration) {
 
   ctx.clearRect(0, 0, w, h);
   if (!screenUI) {
-    ctx.fillStyle = "#0F172A";
+    // Realistic idle lock screen (never meaningless placeholder bars on a phone the viewer can see).
+    const wall = ctx.createLinearGradient(0, 0, w, h);
+    wall.addColorStop(0, "#1E1B4B");
+    wall.addColorStop(0.55, "#0F172A");
+    wall.addColorStop(1, "#134E4A");
+    ctx.fillStyle = wall;
     ctx.fillRect(0, 0, w, h);
-    for (let y = 76; y < h - 76; y += 64) {
-      const len = 140 + ((y * 37) % Math.max(w - 220, 60));
-      ctx.fillStyle = y % 128 === 0 ? "rgba(0,229,255,0.42)" : "rgba(56,189,248,0.22)";
-      drawRoundedRect(ctx, 40, y, len, 22, 8);
-      ctx.fill();
-    }
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${Math.round(w * 0.05)}px Montserrat, sans-serif`;
+    ctx.fillText("Wednesday, December 10", w / 2, h * 0.17);
+    ctx.font = `800 ${Math.round(w * 0.24)}px Montserrat, sans-serif`;
+    ctx.fillText("9:41", w / 2, h * 0.29);
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    drawRoundedRect(ctx, w * 0.36, h - 34, w * 0.28, 8, 4);
+    ctx.fill();
     texture.needsUpdate = true;
     return;
   }

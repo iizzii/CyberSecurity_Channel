@@ -82,7 +82,8 @@
         "victim",
         "scammer",
         "authority",
-        "bystander"
+        "bystander",
+        "host"
       ],
       "title": "ActorRole",
       "type": "string"
@@ -184,7 +185,8 @@
         "fake_courier",
         "catfish",
         "fake_recruiter",
-        "cyber_gang"
+        "cyber_gang",
+        "syndicate_operator"
       ],
       "title": "ScammerPersona",
       "type": "string"
@@ -287,7 +289,7 @@
       "type": "string"
     },
     "SetId": {
-      "description": "Sixteen distinct reusable low-poly 3D mini-sets.",
+      "description": "Seventeen distinct reusable low-poly 3D mini-sets.",
       "enum": [
         "living_room_night",
         "hacker_den",
@@ -304,7 +306,8 @@
         "gamer_bedroom",
         "checkout_counter",
         "parking_lot_qr",
-        "cyber_ops_center"
+        "cyber_ops_center",
+        "host_studio"
       ],
       "title": "SetId",
       "type": "string"
@@ -449,7 +452,9 @@
         "office_worker",
         "shop_owner",
         "senior",
-        "gamer"
+        "gamer",
+        "homeowner",
+        "commuter"
       ],
       "title": "VictimPersona",
       "type": "string"
