@@ -8,6 +8,11 @@
     "repository": "iizzii/CyberSecurity_Channel",
     "category": "consumer_security_storytelling"
   },
+  "schedule": {
+    "skip_auto_publish_dates_ist": [
+      "2026-12-10"
+    ]
+  },
   "colors": {
     "background_dark": "#0B0F1A",
     "surface_panel": "#141B2D",
