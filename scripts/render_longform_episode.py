@@ -352,6 +352,7 @@ def _contact_sheet(video: Path, out_jpg: Path, duration: float) -> None:
 
 
 def cmd_assemble(args: argparse.Namespace) -> int:
+    from src.audio.mixer import _apply_two_pass_loudnorm
     from src.qa.validator import run_longform_qa_gate
 
     doc = validate_longform_file(args.input)
@@ -384,10 +385,17 @@ def cmd_assemble(args: argparse.Namespace) -> int:
     if total_frames != int(timeline["total_frames"]):
         raise RuntimeError(f"Concatenated video has {total_frames} frames, expected {timeline['total_frames']}.")
 
+    # Guarantee >= 2.5 dB true-peak headroom before lossy AAC encoding so inter-sample
+    # overshoot on sharp SFX transients never trips the -0.5 dBTP broadcast QA ceiling.
+    limited_audio = work / "master_audio_aac_safe.wav"
+    loud = _apply_two_pass_loudnorm(master_audio, limited_audio, target_lufs=-14.0, true_peak=-3.0)
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_only), "-i", str(master_audio),
-         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_only), "-i", str(limited_audio),
+         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+         "-af", "alimiter=level=disabled:limit=0.708:attack=2:release=40",
+         "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
          "-ac", "2", "-movflags", "+faststart", str(args.output)],
         check=True,
     )
@@ -397,7 +405,7 @@ def cmd_assemble(args: argparse.Namespace) -> int:
         doc,
         list(timeline["chapter_starts_sec"]),
         total_duration_sec=duration,
-        measured_lufs=float(timeline.get("mix", {}).get("measured_lufs", -14.0)),
+        measured_lufs=float(loud.get("input_i", timeline.get("mix", {}).get("measured_lufs", -14.0))),
     )
     meta["narration_engine"] = timeline.get("narration", {}).get("engine")
     meta["narration_voice"] = timeline.get("narration", {}).get("voice")
