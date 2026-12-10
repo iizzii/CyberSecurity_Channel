@@ -242,6 +242,30 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgweyIqBP12/",
       "facebook_video_id": "1686883459515966",
       "facebook_permalink": "https://www.facebook.com/reel/1686883459515966/"
+    },
+    {
+      "episode_id": "2026_12_09_what_social_engineering_attacks_in_2026_ta",
+      "title": "100 US Companies Hired Deepfake IT Workers Stole $5M!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/what-social-engineering-attacks-in-2026-taught-us-about-identity-security",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "5d724e593fd67c10",
+      "entity_tags": [
+        "deepfake",
+        "social_engineering",
+        "identity_security",
+        "remote_workers",
+        "bleepingcomputer"
+      ],
+      "published_at_utc": "2026-12-10T12:16:56.199404+00:00",
+      "published_date_ist": "2026-12-10",
+      "publish_target": "all",
+      "youtube_id": "EhizL9dSA08",
+      "youtube_url": "https://www.youtube.com/shorts/EhizL9dSA08",
+      "youtube_privacy": "public",
+      "instagram_media_id": "17916150027666155",
+      "instagram_permalink": "https://www.instagram.com/reel/DgxIbzShSX8/",
+      "facebook_video_id": "1426256566018175",
+      "facebook_permalink": "https://www.facebook.com/reel/1426256566018175/"
     }
   ]
 }
