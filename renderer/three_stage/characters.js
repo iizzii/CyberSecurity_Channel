@@ -65,6 +65,16 @@ const ROLE_PRESETS = {
     shoeColor: 0xf8fafc,
     defaultAccessory: "cap",
   },
+  // Locked channel host / narrator anchor (cast.js HOST_CHARACTER supplies the full suit look).
+  host: {
+    headHex: "#E8B48A",
+    headColor: 0xe8b48a,
+    torsoColor: 0x1f2937,
+    stripeColor: 0xe11d48,
+    legColor: 0x111827,
+    shoeColor: 0x020617,
+    defaultAccessory: "none",
+  },
 };
 
 function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "victim") {
@@ -350,12 +360,19 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
   }
 }
 
-function addAccessory(headGroup, torso, accessory, preset) {
+function addAccessory(headGroup, torso, accessory, preset, colors = {}) {
   if (!accessory || accessory === "none") return;
 
   if (accessory === "hoodie") {
-    const hoodMat = makeToonMaterial(0x111827);
-    const rimMat = makeGlowMaterial(0xff2e4c, 0.9);
+    // Villains get the black hood with a neon rim; everyone else a friendly hood matching their top.
+    const villain = colors.role === "scammer" || colors.role === undefined;
+    const hoodHex = villain
+      ? 0x111827
+      : new THREE.Color(colors.torsoColor ?? 0x334155).multiplyScalar(0.78).getHex();
+    const hoodMat = makeToonMaterial(hoodHex);
+    const rimMat = villain
+      ? makeGlowMaterial(colors.stripeColor ?? 0xff2e4c, 0.9)
+      : makeToonMaterial(colors.stripeColor ?? 0xe2e8f0);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.72), hoodMat);
     back.position.set(0, 0.04, -0.14);
     back.castShadow = true;
@@ -665,7 +682,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   facePlane.position.z = 0.386;
   headGroup.add(facePlane);
 
-  addAccessory(headGroup, torso, accessory, preset);
+  addAccessory(headGroup, torso, accessory, preset, { role, torsoColor, stripeColor });
   addHair(headGroup, look, accessory);
   addOutfitExtras(headGroup, torso, look, torsoColor, accessory);
 

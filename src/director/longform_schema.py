@@ -87,6 +87,20 @@ class GraphicType(StrEnum):
     FLOW = "flow"
     TIMELINE = "timeline"
     CHECKLIST = "checklist"
+    PHONE = "phone"
+
+
+class PhoneTemplate(StrEnum):
+    """Readable 2D smartphone screens (renderer: graphics.js `phone` template)."""
+
+    SMS = "sms"  # green-bubble SMS thread from a number / short code
+    IMESSAGE = "imessage"  # blue-bubble iMessage from an iCloud email address
+    PHISHING_WEB = "phishing_web"  # spoofed web page: address bar, fake agency header, fee + card fields
+    BANK_ALERT = "bank_alert"  # bank OTP / wallet-provisioning alert SMS
+    REPORT_SPAM = "report_spam"  # defense action: forward the scam text to 7726 (SPAM)
+
+
+PHONE_FLAGS = ("sender", "url", "amount", "body")
 
 
 class Graphic(BaseModel):
@@ -110,8 +124,14 @@ class Graphic(BaseModel):
     item_icons: list[str] = Field(default_factory=list, max_length=6)
     attacker_index: int | None = Field(default=None, ge=0, le=5)
     accent: Literal["danger", "safe", "info"] | None = None
+    # --- phone screen fields (type == "phone") ---
+    phone_template: PhoneTemplate | None = None
+    sender: str | None = Field(default=None, max_length=48)
+    url: str | None = Field(default=None, max_length=60)
+    amount: str | None = Field(default=None, max_length=20)
+    flag: Literal["sender", "url", "amount", "body"] | None = None
 
-    @field_validator("kicker", "title", "body", "highlight", "stamp", "source")
+    @field_validator("kicker", "title", "body", "highlight", "stamp", "source", "sender", "url", "amount")
     @classmethod
     def _no_banned(cls, value: str | None) -> str | None:
         return _clean(value, "graphic text")
@@ -167,7 +187,41 @@ class Graphic(BaseModel):
                 raise ValueError("timeline requires title and 3-6 items with matching item_labels.")
         elif t == GraphicType.CHECKLIST and (not self.title or not (2 <= len(self.items) <= 6)):
             raise ValueError("checklist requires title and 2-6 items.")
+        elif t == GraphicType.PHONE:
+            self._phone_requirements()
         return self
+
+    def _phone_requirements(self) -> None:
+        tpl = self.phone_template
+        if tpl is None:
+            raise ValueError("phone graphic requires phone_template.")
+        if tpl in (PhoneTemplate.SMS, PhoneTemplate.IMESSAGE, PhoneTemplate.BANK_ALERT) and not (self.sender and self.body):
+            raise ValueError(f"phone '{tpl.value}' requires sender (number / email / short code) and body (message text).")
+        if tpl == PhoneTemplate.IMESSAGE and self.sender and "@" not in self.sender:
+            raise ValueError("phone 'imessage' sender must be the attacker's email address (e.g. parcel.alert882@icloud.com).")
+        if tpl == PhoneTemplate.PHISHING_WEB and not (self.url and (self.sender or self.title)):
+            raise ValueError("phone 'phishing_web' requires url (domain in the address bar) and sender/title (fake agency header).")
+        if tpl == PhoneTemplate.REPORT_SPAM and not self.body:
+            raise ValueError("phone 'report_spam' requires body (the scam text being forwarded).")
+        if self.body and len(self.body) > 220:
+            raise ValueError("phone body must be <= 220 characters so it stays readable on screen.")
+        if len(self.items) > 4 or any(len(i) > 40 for i in self.items):
+            raise ValueError("phone items (form fields / extra bubbles) must be <= 4 entries of <= 40 characters.")
+        if self.flag:
+            if tpl == PhoneTemplate.REPORT_SPAM:
+                raise ValueError("report_spam is a defense screen; it cannot carry a red flag.")
+            present = {
+                "sender": bool(self.sender),
+                "url": bool(self.url),
+                "amount": bool(self.amount),
+                "body": bool(self.highlight and self.body and self.highlight.lower() in self.body.lower()),
+            }
+            if not present[self.flag]:
+                raise ValueError(
+                    f"phone flag '{self.flag}' must point at visible content (set {self.flag}"
+                    + (" and a highlight phrase that appears verbatim in body" if self.flag == "body" else "")
+                    + ")."
+                )
 
 
 class LongformShot(BaseModel):
@@ -213,6 +267,13 @@ class LongformShot(BaseModel):
             slots = [a.slot for a in self.actors]
             if len(slots) != len(set(slots)):
                 raise ValueError("Duplicate actor slots in one shot.")
+            if self.set_id == SetId.SPLIT_SCREEN_CALL and not {"left", "right"} <= {s.value for s in slots}:
+                raise ValueError("split_screen_call needs a character on BOTH halves (slot 'left' AND slot 'right').")
+            roles = {a.role.value for a in self.actors}
+            if self.set_id == SetId.HOST_STUDIO and (roles != {"host"} or len(self.actors) != 1):
+                raise ValueError("host_studio shots show exactly one actor: the locked channel host (role 'host').")
+            if "host" in roles and self.set_id != SetId.HOST_STUDIO:
+                raise ValueError("The channel host (role 'host') only appears in set 'host_studio'.")
         elif self.actors or self.screen_ui or self.props:
             raise ValueError("Graphic shots must not define actors, screen_ui, or props.")
         return self
@@ -449,8 +510,8 @@ class LongformDocumentary(BaseModel):
         if len(set(ids)) != len(ids):
             raise ValueError("Duplicate chapter_id in documentary.")
         trap_levels = [c.threat_level for c in self.chapters if c.kind == "trap"]
-        if any(b < a for a, b in pairwise(trap_levels)):  # type: ignore[operator]
-            raise ValueError(f"Trap threat levels must escalate (non-decreasing); got {trap_levels}.")
+        if any(b <= a for a, b in pairwise(trap_levels)):  # type: ignore[operator]
+            raise ValueError(f"Trap threat levels must strictly escalate (each trap worse than the last); got {trap_levels}.")
         words = self.total_word_count()
         if not (700 <= words <= 2800):
             raise ValueError(f"Documentary narration must be 700-2800 words (got {words}).")
@@ -477,6 +538,135 @@ def validate_longform_file(path: Path) -> LongformDocumentary:
     return LongformDocumentary.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
 
+# ---------------------------------------------------------------------------
+# Pre-render script QA (continuity, teasers, filler, on-screen references)
+# ---------------------------------------------------------------------------
+
+_KW_STOP = frozenset(
+    """
+    about after again against also always another because before being between both cannot could
+    does doing down during each even every from further have having here into just like more most
+    much must never next only other over same should since some such than that their them then
+    there these they this those through under until very what when where which while will with
+    without would your yours you're it's that's here's there's we're they're don't
+    scam scams scammer scammers trap traps text texts fake real hacker hackers attack attacks
+    criminal criminals victim victims step steps chapter final first second third watch look
+    see let's lets know need want make takes take time minutes seconds today right going
+    the and for you are its but not how why who all one two now new our out get got can any way
+    has had was were his her him she one's yet off own too did does via per
+    """.split()
+)
+_DEFENSE_HINTS = frozenset(
+    {"defense", "defend", "playbook", "protect", "protected", "shield", "stop", "block", "safe", "checklist", "neutralize", "lock", "beat"}
+)
+FILLER_RE = re.compile(
+    r"(there's this thing|difference between an expert and a novice|as an ai\b|in this video\b|"
+    r"lorem ipsum|\bum+\b|\buh+\b|you know what i mean|blah blah|insert (?:line|text)|\[.*?\])",
+    re.I,
+)
+SCREEN_REF_RE = re.compile(
+    r"\b(look(?: closely)? at|notice|spot|see|read)\s+(?:the|that|this|those)\s+(?:[\w'-]+\s+){0,2}"
+    r"(sender|web ?address|url|link|domain|number|amount|email|address bar|code|charge)\b",
+    re.I,
+)
+
+
+def _stem(word: str) -> str:
+    w = re.sub(r"[^a-z0-9]", "", word.lower())
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+
+def keywords(text: str) -> set[str]:
+    """Salient lowercase stems (>= 3 chars, no stop words) used for teaser / topic matching."""
+    out: set[str] = set()
+    for raw in re.findall(r"[A-Za-z0-9']+", text or ""):
+        if raw.lower() in _KW_STOP:
+            continue
+        stem = _stem(raw)
+        if len(stem) >= 3 and stem not in _KW_STOP and not stem.isdigit():
+            out.add(stem)
+    return out
+
+
+def chapter_vocabulary(chapter: LongformChapter) -> set[str]:
+    return keywords(f"{chapter.chapter_title} {chapter.card_subtitle} {chapter.hud_chapter_label}")
+
+
+def tease_issue(
+    chapters: list[LongformChapter], index: int, tail_text: str | None = None
+) -> str | None:
+    """Return a problem if chapter[index]'s outro does not tease chapter[index + 1] (or teases a later one)."""
+    if index + 1 >= len(chapters):
+        return None
+    ch, nxt = chapters[index], chapters[index + 1]
+    if tail_text is None:
+        narrated = [s.narration_text for s in ch.all_shots() if s.narration_text.strip()]
+        tail_text = " ".join(narrated[-2:])
+    tail = keywords(tail_text)
+    next_kw = chapter_vocabulary(nxt) | (_DEFENSE_HINTS if nxt.kind == "defense" else set())
+    later: set[str] = set()
+    for c in chapters[index + 2 :]:
+        later |= chapter_vocabulary(c)
+    later -= next_kw | chapter_vocabulary(ch)
+    if tail & later:
+        return (
+            f"'{ch.chapter_id}' outro teases a LATER chapter ({sorted(tail & later)}) instead of the next one "
+            f"('{nxt.chapter_title}')."
+        )
+    if not tail & next_kw:
+        return f"'{ch.chapter_id}' outro does not tease the next chapter '{nxt.chapter_title}' (needs one of {sorted(next_kw)[:8]})."
+    return None
+
+
+def chapter_tease_report(doc: LongformDocumentary) -> list[str]:
+    """Every chapter's final lines must bridge into chapters[i + 1] - never an out-of-order teaser."""
+    chapters = list(doc.chapters)
+    return [msg for i in range(len(chapters) - 1) if (msg := tease_issue(chapters, i))]
+
+
+def chapter_script_issues(chapter: LongformChapter) -> list[str]:
+    """Deterministic per-chapter script QA: filler/non-sequitur phrases and unreadable screen references."""
+    issues: list[str] = []
+    shots = chapter.all_shots()
+    for i, shot in enumerate(shots):
+        text = shot.narration_text
+        if text and FILLER_RE.search(text):
+            issues.append(f"'{chapter.chapter_id}' filler / non-sequitur line: {text[:90]!r}")
+        if shot.set_id == SetId.GIANT_PHONE_UI and shot.screen_ui is None:
+            issues.append(f"'{chapter.chapter_id}' giant_phone_ui shot has no screen content (use a 'phone' graphic).")
+        if text and SCREEN_REF_RE.search(text):
+            window = shots[max(0, i - 1) : i + 2]
+            if not any(
+                (s.graphic is not None and s.graphic.type in (GraphicType.PHONE, GraphicType.HEADLINE))
+                or s.screen_ui is not None
+                for s in window
+            ):
+                issues.append(
+                    f"'{chapter.chapter_id}' narration points at an on-screen detail but no readable phone screen is shown: {text[:90]!r}"
+                )
+    return issues
+
+
+def script_qa_report(doc: LongformDocumentary) -> list[str]:
+    """Pre-render gate: filler lines, duplicated sentences, unreadable screen references, broken teasers."""
+    issues: list[str] = []
+    seen: set[str] = set()
+    for chapter in doc.chapters:
+        issues.extend(chapter_script_issues(chapter))
+        for shot in chapter.all_shots():
+            key = re.sub(r"\W+", " ", shot.narration_text.lower()).strip()
+            if len(key.split()) >= 6:
+                if key in seen:
+                    issues.append(f"'{chapter.chapter_id}' repeats an earlier line verbatim: {shot.narration_text[:80]!r}")
+                seen.add(key)
+    issues.extend(chapter_tease_report(doc))
+    return issues
+
+
 def stiff_phrase_report(doc: LongformDocumentary) -> list[str]:
     """Advisory list of uncontracted phrases (soft warnings; 'Let us' is a hard error)."""
     hits: list[str] = []
@@ -490,6 +680,9 @@ def stiff_phrase_report(doc: LongformDocumentary) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a TrapBlock long-form documentary (schema 2.x).")
     parser.add_argument("--validate", type=Path, required=True)
+    parser.add_argument(
+        "--strict", action="store_true", help="Fail on script QA issues (filler lines, broken teasers, unreadable screens)."
+    )
     args = parser.parse_args(argv)
     doc = validate_longform_file(args.validate)
     est = doc.estimated_total_duration_sec()
@@ -499,6 +692,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     for warn in stiff_phrase_report(doc):
         print(f"  STYLE WARN: {warn}")
+    qa = script_qa_report(doc)
+    for issue in qa:
+        print(f"  SCRIPT QA {'FAIL' if args.strict else 'WARN'}: {issue}")
+    if args.strict and qa:
+        print(f"ERROR: {len(qa)} script QA issue(s); refusing to render.", file=sys.stderr)
+        return 1
     return 0
 
 

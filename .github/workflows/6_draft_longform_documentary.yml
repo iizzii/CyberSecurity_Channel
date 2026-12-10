@@ -197,7 +197,7 @@ jobs:
         env:
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
         run: |
-          python -m src.director.longform_schema --validate "$DOC_PATH"
+          python -m src.director.longform_schema --validate "$DOC_PATH" --strict
           python -m scripts.render_longform_episode plan --input "$DOC_PATH" --out out/draft_plan.json
       - name: Commit validated documentary draft to longform_drafts/
         if: steps.alt_guard.outputs.should_run == 'true'

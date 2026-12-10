@@ -34,7 +34,26 @@ const LEGACY_DEFAULT_ACCESSORY = {
   scammer: "hoodie",
   authority: "badge",
   bystander: "cap",
+  host: "none",
 };
+
+/**
+ * The ONE immutable channel host / narrator anchor. Never seeded, never persona-swapped:
+ * tailored charcoal suit, crisp white shirt, red tie, neat dark hair, no sunglasses.
+ */
+export const HOST_CHARACTER = Object.freeze({
+  persona: "host",
+  skinHex: "#E8B48A",
+  hair: "short",
+  hairHex: "#1F2937",
+  torsoHex: "#1F2937",
+  stripeHex: "#E11D48",
+  legHex: "#111827",
+  shoeHex: "#020617",
+  accessory: "none",
+  extras: Object.freeze(["jacket", "tie"]),
+  build: Object.freeze([1.03, 1.05]),
+});
 
 /** Persona wardrobe definitions. Arrays are picked from with the seeded RNG. */
 const PERSONAS = {
@@ -62,12 +81,32 @@ const PERSONAS = {
     student: {
       build: [0.98, 0.95],
       hair: ["short", "long", "bun", "afro", "fringe"],
-      torso: ["#0EA5E9", "#F59E0B", "#10B981", "#8B5CF6", "#F43F5E"],
+      torso: ["#0EA5E9", "#F59E0B", "#10B981", "#8B5CF6", "#F43F5E", "#64748B"],
       stripe: ["#FFFFFF", "#FDE047"],
       legs: ["#1D4ED8", "#334155", "#3F3F46"],
       shoes: ["#F8FAFC", "#F59E0B"],
-      accessory: ["glasses", "none", "cap", "none"],
+      accessory: ["hoodie", "hoodie", "glasses"],
       extras: [["backpack"], ["backpack"], []],
+    },
+    homeowner: {
+      build: [1.03, 1.0],
+      hair: ["short", "long", "bun", "fringe", "buzz"],
+      torso: ["#9A3412", "#166534", "#1E40AF", "#6B21A8", "#B45309", "#BE185D"],
+      stripe: ["#FDE68A", "#F5F5F4"],
+      legs: ["#1E3A8A", "#1D4ED8", "#334155"],
+      shoes: ["#E2E8F0", "#78350F"],
+      accessory: ["none", "glasses", "none"],
+      extras: [[]],
+    },
+    commuter: {
+      build: [1.0, 1.02],
+      hair: ["short", "bun", "fringe", "buzz", "long"],
+      torso: ["#E0F2FE", "#F1F5F9", "#DBEAFE", "#FEF9C3", "#E2E8F0"],
+      stripe: ["#1E3A8A", "#0F766E"],
+      legs: ["#A16207", "#78716C", "#1E293B"],
+      shoes: ["#3F1D0B", "#0F172A"],
+      accessory: ["none", "glasses", "headset"],
+      extras: [["lanyard"], ["jacket"], ["backpack"]],
     },
     young_adult: {
       build: [1.0, 1.0],
@@ -125,11 +164,21 @@ const PERSONAS = {
       build: [1.0, 1.0],
       hair: ["short", "buzz"],
       torso: ["#18181B", "#1E1B4B", "#3F3F46", "#14532D", "#450A0A"],
-      stripe: ["#FF2E4C", "#A855F7", "#22D3EE", "#84CC16"],
+      stripe: ["#FF2E4C", "#F59E0B", "#FF2E4C"],
       legs: ["#0F172A", "#18181B"],
       shoes: ["#991B1B", "#0F172A", "#4C1D95"],
       accessory: ["hoodie"],
-      extras: [[], ["mask"]],
+      extras: [["mask"]],
+    },
+    syndicate_operator: {
+      build: [1.04, 1.03],
+      hair: ["short", "buzz", "bald", "fringe"],
+      torso: ["#111827", "#1C1917", "#1E1B4B"],
+      stripe: ["#F59E0B", "#FF2E4C"],
+      legs: ["#0F172A", "#111827"],
+      shoes: ["#020617"],
+      accessory: ["headset"],
+      extras: [["jacket"], ["jacket", "lanyard"]],
     },
     fake_agent: {
       build: [1.04, 1.04],
@@ -263,8 +312,8 @@ PERSONAS.bystander = {
 
 // Weighted fallback pools when the Director JSON doesn't name a persona.
 const DEFAULT_POOLS = {
-  victim: ["young_adult", "parent", "office_worker", "student", "senior", "teen", "young_adult", "shop_owner"],
-  scammer: ["hoodie_hacker", "hoodie_hacker", "fake_agent", "call_center", "cyber_gang", "catfish"],
+  victim: ["homeowner", "commuter", "student", "shop_owner", "senior", "parent", "office_worker", "young_adult"],
+  scammer: ["hoodie_hacker", "hoodie_hacker", "syndicate_operator", "fake_agent", "call_center", "cyber_gang"],
   authority: ["police", "federal_agent", "it_security", "bank_fraud_team"],
   bystander: ["neighbor", "worker", "kid"],
 };
@@ -339,6 +388,8 @@ export function buildEpisodeCast(storyboard) {
     scammer: buildLook("scammer", sb.scammer_persona, rng, usedSkins),
     authority: buildLook("authority", sb.authority_persona, rng, usedSkins),
     bystander: buildLook("bystander", null, rng, usedSkins),
+    // Locked brand anchor: identical in every episode, chapter and studio shot.
+    host: { ...HOST_CHARACTER, extras: [...HOST_CHARACTER.extras], build: [...HOST_CHARACTER.build] },
   };
 }
 
@@ -348,10 +399,34 @@ export function buildEpisodeCast(storyboard) {
  * values defer to the episode cast so episodes stop looking identical.
  */
 export function resolveAccessory(role, requested, look) {
+  if (role === "host") return "none";
   const req = requested && requested !== "none" ? requested : null;
   if (req && req !== LEGACY_DEFAULT_ACCESSORY[role]) return req;
   if (look && look.accessory) return look.accessory;
   return req || LEGACY_DEFAULT_ACCESSORY[role] || "none";
+}
+
+/**
+ * Split-screen safety net: a `split_screen_call` must show BOTH halves (victim left, attacker right).
+ * Missing sides get a stand-in so no render ever shows an empty half-screen.
+ */
+export function ensureSplitScreenCast(actors) {
+  const list = Array.isArray(actors) ? actors.map((a) => ({ ...a })) : [];
+  const bySlot = new Map(list.map((a) => [a.slot, a]));
+  const center = bySlot.get("center");
+  bySlot.delete("center");
+  if (center) {
+    let want = center.role === "scammer" ? "right" : "left";
+    if (bySlot.has(want)) want = want === "left" ? "right" : "left";
+    if (!bySlot.has(want)) bySlot.set(want, { ...center, slot: want });
+  }
+  if (!bySlot.has("left")) {
+    bySlot.set("left", { role: "victim", slot: "left", face: "suspicious", anim: "answering_call", accessory: null });
+  }
+  if (!bySlot.has("right")) {
+    bySlot.set("right", { role: "scammer", slot: "right", face: "evil_grin", anim: "answering_call", accessory: null });
+  }
+  return [bySlot.get("left"), bySlot.get("right")];
 }
 
 export function pickEpisodeGrade(storyboard) {
@@ -365,6 +440,8 @@ export function pickEpisodeGrade(storyboard) {
  * Lights/fog are created per mount, so mutating them never leaks into cached materials.
  */
 export function applyGradeToSet(miniSet, grade, setId = "") {
+  // The host studio keeps one fixed, consistent broadcast look in every episode.
+  if (setId === "host_studio") return miniSet;
   if (!miniSet || !grade || !grade.tint || !(grade.amount > 0)) return miniSet;
   const tint = new THREE.Color(grade.tint);
   // Keep the phone-hero set subtle so UI screens stay crisp and on-brand.

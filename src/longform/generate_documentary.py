@@ -30,16 +30,23 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from src.director.longform_schema import (
     ALLOWED_ICONS,
     LONGFORM_SCHEMA_VERSION,
+    PHONE_FLAGS,
     BlockMood,
     GraphicType,
     LongformChapter,
     LongformDocumentary,
+    PhoneTemplate,
+    chapter_script_issues,
+    keywords,
+    script_qa_report,
     stiff_phrase_report,
+    tease_issue,
 )
 from src.director.schema import (
     ActorAnim,
@@ -65,11 +72,14 @@ FAILOVER_MODELS: tuple[str, ...] = (
 # google-genai forwards this as the server-side deadline; long JSON chapters need > 120s.
 GEMINI_TIMEOUT_MS = 300_000
 
+# Strictly escalating threat meter: every trap is worse than the one before (validator enforces it).
 THREAT_LADDER: dict[int, list[tuple[int, str]]] = {
     3: [(5, "ELEVATED"), (8, "CRITICAL"), (10, "MAXIMUM")],
-    4: [(5, "ELEVATED"), (7, "SEVERE"), (8, "CRITICAL"), (10, "MAXIMUM")],
-    5: [(5, "ELEVATED"), (6, "HIGH"), (7, "SEVERE"), (8, "CRITICAL"), (10, "MAXIMUM")],
+    4: [(4, "ELEVATED"), (7, "SEVERE"), (9, "CRITICAL"), (10, "MAXIMUM")],
+    5: [(4, "ELEVATED"), (6, "HIGH"), (7, "SEVERE"), (9, "CRITICAL"), (10, "MAXIMUM")],
 }
+# Victim archetype per trap position (story-matched, never the same person twice in one video).
+TRAP_VICTIM_ORDER: tuple[str, ...] = ("homeowner", "commuter", "student", "shop_owner", "senior")
 
 # --- Fast-paced long-form targets -------------------------------------------------------------
 NARRATOR_SPEED = 1.1  # ~160-165 wpm: brisk YouTube documentary delivery
@@ -107,6 +117,23 @@ _SLUG_RE = re.compile(r"[^a-z0-9]+")
 _LET_US_RE = re.compile(r"\b([Ll])et\s+us\b(?!\s+know\b)")
 _URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_DOMAIN_RE = re.compile(
+    r"\b(?:[a-z0-9-]+\.)+(?:top|com|net|org|xyz|info|us|co|io|app|link|site|online|shop|live|click|vip|cc|me|biz|gov)\b(?:/[^\s]*)?",
+    re.IGNORECASE,
+)
+_PHONE_TEMPLATE_ALIASES = {
+    "sms": "sms", "text": "sms", "green": "sms", "whatsapp": "sms",
+    "imessage": "imessage", "i_message": "imessage", "blue": "imessage",
+    "phishing_web": "phishing_web", "web": "phishing_web", "phishing": "phishing_web",
+    "phishing_page": "phishing_web", "website": "phishing_web", "browser": "phishing_web",
+    "bank_alert": "bank_alert", "bank": "bank_alert", "otp": "bank_alert", "wallet": "bank_alert",
+    "report_spam": "report_spam", "report": "report_spam", "spam": "report_spam", "7726": "report_spam",
+}
+_SCREEN_TO_PHONE = {
+    "sms": "sms", "whatsapp": "sms", "caller_id": "sms",
+    "phishing_url": "phishing_web",
+    "otp_alert": "bank_alert", "bank_balance": "bank_alert", "crypto_drain": "bank_alert",
+}
 
 _BLOCK_KEYS = {"mood", "pause_after_sec", "shots"}
 _SHOT_KEYS = {
@@ -116,6 +143,7 @@ _SHOT_KEYS = {
 _GRAPHIC_KEYS = {
     "type", "kicker", "title", "body", "highlight", "stamp", "source", "count_to", "prefix",
     "suffix", "decimals", "items", "item_labels", "item_icons", "attacker_index", "accent",
+    "phone_template", "sender", "url", "amount", "flag",
 }
 _GRAPHIC_LIMITS = {"kicker": 48, "title": 140, "body": 240, "highlight": 60, "stamp": 18, "source": 96}
 _SCREEN_KEYS = {"type", "header", "body", "highlight_red_text", "badge_text", "amount_start", "amount_end"}
@@ -503,6 +531,20 @@ def _normalize_outline(outline: dict[str, Any], *, trap_count: int, topic: str) 
 
     thumb = re.sub(r"\s+", " ", str(outline.get("thumbnail_text") or "")).strip().upper()
     outline["thumbnail_text"] = thumb[:32] or None
+
+    # Distinct, story-matched cast per trap: never the same victim archetype twice in one video.
+    used: set[str] = set()
+    pool = (*TRAP_VICTIM_ORDER, *sorted(vp))
+    for pos, ch in enumerate(c for c in chapters if c["kind"] == "trap"):
+        persona = ch.get("victim_persona")
+        if not persona or persona in used:
+            default = TRAP_VICTIM_ORDER[pos] if pos < len(TRAP_VICTIM_ORDER) else None
+            persona = default if default and default not in used else next((p for p in pool if p not in used), None)
+            ch["victim_persona"] = persona
+        if persona:
+            used.add(persona)
+        if not ch.get("scammer_persona"):
+            ch["scammer_persona"] = "hoodie_hacker" if pos % 2 == 0 else "syndicate_operator"
     return outline
 
 
@@ -565,8 +607,12 @@ def build_outline(
         "  ]\n"
         "}\n"
         "RULES: Never invent URLs; use real agency/outlet HTTPS URLs from the dossier. "
-        "Every trap must use a DIFFERENT real case and, where the facts allow, a different type of victim "
-        "(e.g. senior, teen gamer, office worker, parent, shop owner) so the video never feels repetitive. "
+        "Every trap must use a DIFFERENT real case AND a different victim archetype so each story feels distinct. "
+        "Default victim casting by trap order (override only if the facts clearly say otherwise): "
+        "Trap 1 = homeowner (online shopper at home), Trap 2 = commuter (business casual, on the go), "
+        "Trap 3 = student (college hoodie, dorm), Trap 4 = shop_owner (small business, apron), "
+        "Trap 5 = senior (everyday resident). Attackers: hoodie_hacker (hooded, masked, terminal glow) for active "
+        "phishing / proxy attacks, syndicate_operator (dark blazer + headset, SIM-box server room) for organized rings. "
         "The intro MUST NOT spoil all traps: its story_angle opens on the cold-open moment and teases ONLY the final trap."
     )
     outline = _call_gemini_json(
@@ -677,9 +723,95 @@ def _normalize_graphic(graphic: dict[str, Any], *, source_name: str) -> dict[str
             g["title"] = "Do this now"
         if len(g["items"]) < 2:
             return None
+    elif t == "phone":
+        return _normalize_phone(g, graphic)
     else:
         return None
     return g
+
+
+def _clean_domain(value: Any) -> str | None:
+    if not value:
+        return None
+    text = re.sub(r"^\s*(?:https?://)?(?:www\.)?", "", str(value).strip(), flags=re.I)
+    text = re.sub(r"\s+", "", text).rstrip("/.")
+    return text[:60] or None
+
+
+def _normalize_phone(g: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any] | None:
+    """Repair a readable smartphone screen graphic (sms / imessage / phishing_web / bank_alert / report_spam)."""
+    tpl = str(raw.get("phone_template") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    tpl = _PHONE_TEMPLATE_ALIASES.get(tpl, "")
+    g["sender"] = _clean_text(raw.get("sender"), 48)
+    g["url"] = _clean_domain(raw.get("url"))
+    g["amount"] = _clean_text(raw.get("amount"), 20)
+    body = _clean_text(raw.get("body"), 400)
+    if body:
+        body = re.sub(r"\s{2,}", " ", body).strip()
+    if body and len(body) > 220:
+        body = body[:220].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    g["body"] = body
+    if not g["url"]:
+        m = _DOMAIN_RE.search(str(raw.get("body") or ""))
+        g["url"] = _clean_domain(m.group(0)) if m else None
+    g["items"] = [str(i)[:40].strip() for i in g.get("items", [])[:4] if str(i).strip()]
+    g["item_labels"] = []
+    g["item_icons"] = []
+    if not tpl:
+        if g["url"] and not body:
+            tpl = "phishing_web"
+        elif g["sender"] and "@" in g["sender"]:
+            tpl = "imessage"
+        else:
+            tpl = "sms"
+    if tpl == "imessage" and not (g["sender"] and "@" in g["sender"]):
+        tpl = "sms"
+    if tpl == "report_spam":
+        g["sender"] = g["sender"] or "7726"
+        g["flag"] = None
+    g["phone_template"] = tpl
+    if tpl in ("sms", "imessage", "bank_alert") and not (g["sender"] and body):
+        return None
+    if tpl == "phishing_web" and not (g["url"] and (g["sender"] or g.get("title"))):
+        return None
+    if tpl == "report_spam" and not body:
+        return None
+    flag = str(raw.get("flag") or "").strip().lower() if tpl != "report_spam" else ""
+    if flag not in PHONE_FLAGS:
+        flag = ""
+    hl = g.get("highlight")
+    if hl and not (body and str(hl).lower() in body.lower()):
+        g["highlight"] = None
+    if flag == "body" and not g.get("highlight"):
+        flag = "amount" if g["amount"] else ""
+    if flag and not (g.get(flag) if flag != "body" else g.get("highlight")):
+        flag = ""
+    g["flag"] = flag or None
+    g["count_to"] = None
+    g["type"] = "phone"
+    return g
+
+
+def _screen_ui_to_phone(ui: dict[str, Any]) -> dict[str, Any] | None:
+    """Upgrade a giant_phone_ui screen_ui card into a crisp, readable 2D phone graphic."""
+    tpl = _SCREEN_TO_PHONE.get(str(ui.get("type") or ""))
+    if not tpl:
+        return None
+    header = _clean_text(ui.get("header"), 48)
+    body = _clean_text(ui.get("body"), 220)
+    hl = _clean_text(ui.get("highlight_red_text"), 60)
+    blob = " ".join(x for x in (hl, header, body) if x)
+    m = _DOMAIN_RE.search(blob)
+    url = _clean_domain(m.group(0)) if m else None
+    raw: dict[str, Any] = {"type": "phone", "phone_template": tpl, "sender": header, "body": body, "url": url}
+    if tpl == "phishing_web":
+        if not url:
+            raw["phone_template"] = "sms"
+        else:
+            raw["sender"] = header if header and header.lower() != url.lower() else "Payment required"
+    if hl and body and hl.lower() in body.lower():
+        raw["highlight"] = hl
+    return _normalize_graphic(raw, source_name=header or "Alert")
 
 
 def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str = "Official advisory") -> dict[str, Any]:
@@ -730,6 +862,10 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str 
             fixed_graphic = None
             if isinstance(graphic, dict) and graphic.get("type") in valid_gtypes:
                 fixed_graphic = _normalize_graphic(graphic, source_name=source_name)
+            raw_ui = shot.get("screen_ui")
+            if fixed_graphic is None and shot.get("set_id") == "giant_phone_ui" and isinstance(raw_ui, dict):
+                # Hero phone close-ups become crisp, readable 2D phone screens instead of 3D textures.
+                fixed_graphic = _screen_ui_to_phone(raw_ui)
             if fixed_graphic is not None:
                 shot.update(
                     {
@@ -764,6 +900,10 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str 
                     shot["screen_ui"] = None
                 if shot["camera_move"] == "phone_close_up" and shot["screen_ui"] is None:
                     shot["camera_move"] = "dramatic_zoom"
+                if shot["set_id"] == "giant_phone_ui" and shot["screen_ui"] is None:
+                    # Never show a blank placeholder phone: fall back to a reaction shot of the victim.
+                    shot["set_id"] = "living_room_night"
+                    shot["actors"] = [{"role": "victim", "slot": "center", "face": "suspicious", "anim": "staring_at_phone"}]
                 if shot["set_id"] == "giant_phone_ui":
                     shot["actors"] = []
                     shot["beat_label"] = None
@@ -790,7 +930,7 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str 
                                 "accessory": None,
                             }
                         )
-                    shot["actors"] = clean_actors
+                    shot["actors"] = _repair_cast_layout(shot["set_id"], clean_actors)
                 shot["props"] = [p for p in (shot.get("props") or []) if p in valid_props][:6]
                 hold = max(0.0, min(0.6, hold))
 
@@ -798,7 +938,9 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str 
                 anim = shot["actors"][0]["anim"] if shot["actors"] else "none"
                 key = (shot["set_id"], anim)
                 if key == prev_key and shot["set_id"] != "giant_phone_ui":
-                    if shot["actors"]:
+                    if shot["set_id"] == "host_studio" and shot["actors"]:
+                        shot["actors"][0]["anim"] = "idle" if anim == "pointing" else "pointing"
+                    elif shot["actors"]:
                         shot["actors"][0]["anim"] = next(a for a in _ALT_ANIMS if a != anim)
                     elif shot["screen_ui"] is not None:
                         shot["set_id"] = "giant_phone_ui"
@@ -822,6 +964,31 @@ def _normalize_chapter_blocks(chapter_dict: dict[str, Any], *, source_name: str 
     return out
 
 
+def _repair_cast_layout(set_id: str, actors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Enforce host + split-screen layout rules so no shot renders an empty half or a stray host."""
+    if set_id == "host_studio":
+        src = next((a for a in actors if a["role"] == "host"), actors[0] if actors else {})
+        face = src.get("face") if src.get("face") in ("calm", "suspicious", "smug", "shocked") else "calm"
+        anim = src.get("anim") if src.get("anim") in ("idle", "pointing", "smug_nod") else "pointing"
+        return [{"role": "host", "slot": "center", "face": face, "anim": anim, "accessory": None}]
+    out = [{**a, "role": "authority"} if a["role"] == "host" else dict(a) for a in actors]
+    if set_id == "split_screen_call":
+        by_slot = {a["slot"]: a for a in out}
+        center = by_slot.pop("center", None)
+        if center is not None:
+            want = "right" if center["role"] == "scammer" else "left"
+            if want in by_slot:
+                want = "left" if want == "right" else "right"
+            if want not in by_slot:
+                by_slot[want] = {**center, "slot": want}
+        if "left" not in by_slot:
+            by_slot["left"] = {"role": "victim", "slot": "left", "face": "suspicious", "anim": "answering_call", "accessory": None}
+        if "right" not in by_slot:
+            by_slot["right"] = {"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "answering_call", "accessory": None}
+        out = [by_slot["left"], by_slot["right"]]
+    return out
+
+
 def _editorial_check_chapter(
     ch: LongformChapter, target_min: int, target_max: int
 ) -> tuple[list[str], list[str]]:
@@ -841,6 +1008,10 @@ def _editorial_check_chapter(
         )
     if narrated and wc / len(narrated) > 11.5:
         soft.append(f"Average {wc / len(narrated):.1f} words per shot is too slow; aim for 6-10 words per shot (more, shorter shots).")
+    # Script QA gate: filler / non-sequitur lines, blank phone screens, narration pointing at unreadable details.
+    hard.extend(chapter_script_issues(ch))
+    if ch.kind in ("intro", "defense") and not any(s.set_id == SetId.HOST_STUDIO for s in shots):
+        soft.append("Include at least one host_studio shot with the channel host (role 'host') presenting.")
     if ch.kind == "intro":
         if not any(s.graphic and s.graphic.type == GraphicType.STAT for s in shots):
             soft.append("Intro should include a verified 'stat' graphic for the opening hook number.")
@@ -856,6 +1027,17 @@ def _editorial_check_chapter(
             hard.append("Trap chapter needs both a 'freeze' pivot block (spot-the-red-flag beat) and a 'defense' block.")
         if len(shots) < 20:
             soft.append(f"Only {len(shots)} shots; fast pacing needs 26-34 shots in a trap chapter.")
+        freeze_phone = any(
+            s.graphic is not None and s.graphic.type == GraphicType.PHONE and s.graphic.flag
+            for b in ch.blocks
+            if b.mood == BlockMood.FREEZE
+            for s in b.shots
+        )
+        if not freeze_phone:
+            hard.append(
+                "The freeze block ('Pause. Can you spot the red flag?') must show a readable 'phone' graphic with "
+                "phone_template + real sender/url/amount/body AND flag pointing at the exact red flag the narration names."
+            )
     elif ch.kind == "defense":
         if not any(s.graphic and s.graphic.type == GraphicType.CHECKLIST for s in shots):
             hard.append("Defense chapter must include a 'checklist' graphic.")
@@ -873,23 +1055,26 @@ def _chapter_spec(kind: str, trap_count: int, extra_words: int = 0) -> tuple[int
         hint = (
             "9-13 shots across 2 blocks (~25-30 seconds total): "
             "cold_open = FIRST LINE (<= 12 words) drops us into the most shocking real moment with a number, name or $ amount; "
-            "then a stat graphic, then rapid-fire stakes. tension = promise the escalation ('five traps, each worse than the last'), "
-            "tease ONLY the final trap with an open question, then slam straight into Trap 1."
+            "then a stat graphic, then rapid-fire stakes. tension = the channel host (role 'host' in set 'host_studio') "
+            "promises the escalation ('five traps, each worse than the last'), tease ONLY the final trap with an open question, "
+            "and the LAST line launches Trap 1 by name."
         )
     elif kind == "defense":
         hint = (
-            "18-26 shots across 3-4 blocks: defense = 'the 60-second playbook' with evidence quote/stat + checklist graphic "
-            "(each step concrete: what to tap, what to say, who to call); finish with a 'resolve' block that recaps in one "
-            "punchy line, asks viewers which trap almost got them (comment prompt) and ends with one confident sign-off line."
+            "18-26 shots across 3-4 blocks, anchored by the channel host in host_studio: defense = 'the 60-second playbook' "
+            "with evidence quote/stat + checklist graphic + a 'report_spam' phone graphic showing the scam text forwarded to "
+            "7726 (when relevant); each step concrete (what to tap, what to say, who to call); finish with a 'resolve' block that "
+            "recaps in one punchy line, asks viewers which trap almost got them (comment prompt) and ends with a sign-off line."
         )
     else:
         hint = (
             "26-34 shots across 5-6 blocks (a new visual every 2-4 seconds): "
             "investigate (HOOK line on the moment of loss, then the real case anchor with headline/case_file/timeline graphic) -> "
-            "tension (3D recreation of the attack step by step + phone screen_ui + flow graphic of how the money/data moves) -> "
+            "tension (3D recreation step by step + readable 'phone' graphics of the exact text/page the victim saw + flow graphic) -> "
             "impact (the breach/loss with exact verified numbers) -> "
-            "freeze (interactive pivot: 'Pause. Can you spot the red flag?' then reveal it in one short line) -> "
-            "defense (2-3 concrete agency-backed steps) ending with a one-line CLIFFHANGER bridge into the next chapter."
+            "freeze (FIRST shot = ONE 'phone' graphic WITH flag set; its narration holds both the question and the reveal, "
+            "e.g. 'Pause. Can you spot the red flag? Look at the sender: a random ten-digit number.') -> "
+            "defense (2-3 concrete agency-backed steps) whose FINAL line teases the NEXT chapter by name."
         )
     return hard_min, hard_max, p_min, p_max, hint
 
@@ -907,10 +1092,13 @@ def generate_chapter(
     trap_count: int = 5,
     extra_words: int = 0,
     final_title: str | None = None,
+    all_blueprints: list[dict[str, Any]] | None = None,
+    initial_feedback: str = "",
 ) -> LongformChapter:
     """Generate and strictly validate one schema-2.x chapter with retry feedback."""
     kind = blueprint["kind"]
     hard_min, hard_max, p_min, p_max, shot_hint = _chapter_spec(kind, trap_count, extra_words)
+    stubs = _chapter_stubs(all_blueprints) if all_blueprints else None
 
     base_meta = {k: blueprint.get(k) for k in (
         "chapter_id", "kind", "chapter_title", "card_kicker", "card_subtitle", "hud_chapter_label",
@@ -928,13 +1116,19 @@ def generate_chapter(
     )
     is_mid_trap = kind == "trap" and int(blueprint.get("threat_level") or 0) in (7, 8) and final_title
     rehook = (
-        f"- MID-VIDEO RE-HOOK: somewhere in this chapter add ONE short line teasing the final trap ('{final_title}') "
-        "so viewers stay to the end.\n"
+        f"- MID-VIDEO RE-HOOK: in the investigate or tension block ONLY (never in the last block) add ONE short line "
+        f"teasing the final trap ('{final_title}') so viewers stay to the end.\n"
         if is_mid_trap
         else ""
     )
+    outro_rule = (
+        f"- OUTRO: the chapter's FINAL narrated line must tease the NEXT chapter by name ('{next_title}') and must NOT "
+        "mention any later chapter.\n"
+        if next_title
+        else ""
+    )
 
-    feedback = ""
+    feedback = initial_feedback
     best: tuple[LongformChapter, list[str]] | None = None
     for attempt in range(1, max_retries + 1):
         fb_block = f"FIX THESE ISSUES FROM PREVIOUS ATTEMPT:\n{feedback}\n\n" if feedback else ""
@@ -954,6 +1148,7 @@ def generate_chapter(
             "- ALWAYS use contractions (it's, don't, you're, let's, they've). NEVER write 'Let us'. No URLs, no emojis, no ALL-CAPS words.\n"
             "- Name real brands, places and dollar amounts from the dossier - specifics are what make it feel real.\n"
             f"{rehook}"
+            f"{outro_rule}"
             "VISUAL CONTRACT:\n"
             "- Each shot has EITHER graphic (set_id=null, actors=[], screen_ui=null, props=[], camera_move='static') "
             "OR set_id (graphic=null). hold_sec: 0 for narrated 3D shots, 0.2-0.5 for graphics, 0.8 for a silent beat.\n"
@@ -961,14 +1156,27 @@ def generate_chapter(
             "- Graphic rules: headline needs kicker+title (highlight must appear verbatim in title/body); stat needs count_to+title+source; "
             "quote needs body+source; case_file needs title+3-5 items+matching item_labels; flow needs 3-4 items (<=22 chars each)+item_icons+attacker_index; "
             "timeline needs title+3-6 items+matching item_labels; checklist needs title+2-6 items.\n"
-            "- Alternate visuals constantly: 3D scene -> phone screen_ui close-up -> evidence graphic -> 3D reaction. "
+            "- PHONE SCREENS: whenever the narration talks about what is ON a phone (a text, sender, link, web page, code, "
+            "charge), show a 'phone' graphic - never giant_phone_ui. Fields: phone_template one of "
+            f"{[e.value for e in PhoneTemplate]}; sender (exact number like '+1 (202) 555-0147', short code like '28777', "
+            "iCloud email for imessage, bank name for bank_alert, fake agency name for phishing_web); body (the exact message, "
+            "<= 200 chars); url (bare domain like 'toll-pay-express-us.top', no https://); amount (e.g. '$11.69'); stamp "
+            "(e.g. 'Today 9:41 AM'); items (phishing_web form fields like ['Card number','MM/YY','CVV'], <= 4); kicker "
+            "(red-flag callout, e.g. 'RED FLAG: RANDOM 10-DIGIT SENDER'); flag one of "
+            f"{list(PHONE_FLAGS)} naming the exact element the narration points at (flag='body' needs highlight = a phrase "
+            "copied verbatim from body, e.g. 'Apple Pay'). Use realistic illustrative details consistent with the dossier.\n"
+            "- CHANNEL HOST: the narrator's on-camera anchor is role 'host' and ONLY appears alone (slot 'center') in set "
+            "'host_studio' (anims idle/pointing). Never put the host in any other set or other actors in host_studio.\n"
+            "- SPLIT SCREEN: split_screen_call ALWAYS shows the victim in slot 'left' AND the attacker in slot 'right' - never one side empty.\n"
+            "- Alternate visuals constantly: 3D scene -> phone graphic -> evidence graphic -> 3D reaction. "
             "Never two graphics of the same type back-to-back. Use >= 4 distinct set_ids in trap chapters and pick sets that "
-            "match the story (gamer_bedroom for gaming/teen scams, checkout_counter for gift cards, parking_lot_qr for QR codes, "
-            "cyber_ops_center for investigators/defense, front_door_delivery for parcels, split_screen_call for phone calls).\n"
-            "- Vary camera_move every shot (whip_pan, dramatic_zoom, orbit_reveal, phone_close_up with screen_ui, shake_impact on losses, "
-            "freeze_frame on the red flag). Use sfx on key beats (pop_msg, phone_buzz, cash_drain, glitch_zap, bass_drop, whoosh).\n"
-            "- Never repeat the same (set_id, first actor anim) back-to-back. giant_phone_ui has actors=[]. phone_close_up requires screen_ui.\n"
-            "- Actors: do NOT set accessory (the renderer casts outfits). Scammer faces: evil_grin/smug (shocked when caught).\n\n"
+            "match the story (front_door_delivery for parcels, gamer_bedroom/dorm-style for students, checkout_counter for "
+            "shops/gift cards, parking_lot_qr for QR codes, server_rack_room for SIM-box rings, hacker_den for hooded attackers, "
+            "cyber_ops_center for investigators, split_screen_call for calls).\n"
+            "- Vary camera_move every shot (whip_pan, dramatic_zoom, orbit_reveal, shake_impact on losses, freeze_frame on "
+            "reactions). Use sfx on key beats (pop_msg, phone_buzz, cash_drain, glitch_zap, bass_drop, whoosh).\n"
+            "- Never repeat the same (set_id, first actor anim) back-to-back. phone_close_up requires screen_ui.\n"
+            "- Actors: do NOT set accessory (the renderer casts outfits per persona). Scammer faces: evil_grin/smug (shocked when caught).\n\n"
             f"ALLOWED ENUMS:\n{enum_ref}\n\n"
             f"{fb_block}"
             'Return strict JSON: {"blocks": [ {"mood": "...", "pause_after_sec": 0.2, "shots": [ ... ]} ] }'
@@ -990,6 +1198,9 @@ def generate_chapter(
             normalized = _normalize_chapter_blocks(candidate_dict, source_name=str(base_meta.get("source_name") or ""))
             ch = LongformChapter.model_validate(normalized)
             hard, soft = _editorial_check_chapter(ch, hard_min, hard_max)
+            tease = _outro_problem(ch, stubs, chapter_index)
+            if tease:
+                soft.append(tease)
             if not hard and not soft:
                 print(
                     f"OK: Chapter {chapter_index:02d} ({ch.chapter_id}) validated on attempt {attempt}: "
@@ -1007,12 +1218,63 @@ def generate_chapter(
 
     if best is not None:
         ch, soft = best
+        if _outro_problem(ch, stubs, chapter_index):
+            ch = _patch_outro(ch, stubs, chapter_index)
+            soft = [*soft, "outro auto-patched to tease the next chapter"]
         print(
             f"OK: Chapter {chapter_index:02d} ({ch.chapter_id}) accepted with soft pacing notes: "
             f"{ch.word_count()} words, {len(ch.all_shots())} shots ({'; '.join(soft)[:240]})"
         )
         return ch
     raise RuntimeError(f"Chapter {chapter_index:02d} ({base_meta['chapter_id']}) failed after {max_retries} attempts: {feedback}")
+
+
+def _chapter_stubs(blueprints: list[dict[str, Any]]) -> list[SimpleNamespace]:
+    """Lightweight chapter stand-ins (titles only) so outro teasers can be checked before later chapters exist."""
+    return [
+        SimpleNamespace(
+            chapter_id=str(bp.get("chapter_id") or f"ch{i:02d}"),
+            chapter_title=str(bp.get("chapter_title") or ""),
+            card_subtitle=str(bp.get("card_subtitle") or ""),
+            hud_chapter_label=str(bp.get("hud_chapter_label") or ""),
+            kind=str(bp.get("kind") or "trap"),
+        )
+        for i, bp in enumerate(blueprints)
+    ]
+
+
+def _outro_problem(ch: LongformChapter, stubs: list[SimpleNamespace] | None, index: int) -> str | None:
+    if not stubs or index + 1 >= len(stubs):
+        return None
+    narrated = [s.narration_text for s in ch.all_shots() if s.narration_text.strip()]
+    return tease_issue(stubs, index, tail_text=" ".join(narrated[-2:]))  # type: ignore[arg-type]
+
+
+def _bridge_line(nxt: SimpleNamespace, index: int) -> str:
+    if nxt.kind == "defense":
+        return "Now, let's build your defense playbook and shut every one of these traps down."
+    if nxt.kind == "trap":
+        return f"Up next, trap {index + 1}: {nxt.chapter_title}."
+    return f"Up next: {nxt.chapter_title}."
+
+
+def _patch_outro(ch: LongformChapter, stubs: list[SimpleNamespace], index: int) -> LongformChapter:
+    """Deterministic safety net: silence any later-chapter teaser in the outro and bridge into chapters[index + 1]."""
+    nxt = stubs[index + 1]
+    later: set[str] = set()
+    for stub in stubs[index + 2 :]:
+        later |= keywords(f"{stub.chapter_title} {stub.card_subtitle} {stub.hud_chapter_label}")
+    later -= keywords(f"{nxt.chapter_title} {nxt.card_subtitle} {nxt.hud_chapter_label}")
+    data = ch.model_dump(mode="json")
+    refs = [s for b in data["blocks"] for s in b["shots"] if s["narration_text"].strip()]
+    if not refs:
+        return ch
+    for shot in refs[-2:-1]:
+        if keywords(shot["narration_text"]) & later:
+            shot["narration_text"] = ""
+            shot["hold_sec"] = max(0.6, float(shot.get("hold_sec") or 0.0))
+    refs[-1]["narration_text"] = _bridge_line(nxt, index)
+    return LongformChapter.model_validate(data)
 
 
 # ---------------------------------------------------------------------------
@@ -1076,6 +1338,52 @@ def _assemble_payload(
     }
 
 
+def _collect_script_flags(doc: LongformDocumentary, *, api_key: str, primary_model: str) -> dict[int, list[str]]:
+    """Deterministic script QA + a Gemini 'script editor' pass that flags non-sequiturs and filler lines."""
+    flags: dict[int, list[str]] = {}
+    chapters = list(doc.chapters)
+    for i, ch in enumerate(chapters):
+        problems = chapter_script_issues(ch)
+        tease = tease_issue(chapters, i)
+        if tease:
+            problems.append(tease)
+        if problems:
+            flags[i] = problems
+    idx_by_id = {c.chapter_id: i for i, c in enumerate(chapters)}
+    script = "\n".join(
+        f"[{c.chapter_id}] ({c.kind}: {c.chapter_title}) "
+        + " ".join(s.narration_text for s in c.all_shots() if s.narration_text.strip())
+        for c in chapters
+    )
+    prompt = (
+        "You are the final script editor for a YouTube cybersecurity documentary. Read the narration below and flag ONLY "
+        "severe defects: (1) a sentence that is a non-sequitur / off-topic for its chapter, (2) hallucinated filler or "
+        "broken half-sentences, (3) a teaser that previews the wrong chapter or chapters out of order, (4) a line that "
+        "contradicts another line or the chapter's threat escalation. Ignore style preferences.\n\n"
+        f"{script[:24000]}\n\n"
+        'Return strict JSON: {"issues": [{"chapter_id": "...", "line": "<exact sentence>", "problem": "<short reason>"}]} '
+        '(use {"issues": []} when the script is clean).'
+    )
+    try:
+        review = _call_gemini_json(
+            prompt, api_key=api_key, primary_model=primary_model, temperature=0.1, max_output_tokens=4096, attempts=2,
+            label="script review",
+        )
+        for item in (review.get("issues") or [])[:8]:
+            if not isinstance(item, dict):
+                continue
+            idx = idx_by_id.get(str(item.get("chapter_id") or ""))
+            if idx is None:
+                continue
+            flags.setdefault(idx, []).append(
+                f"Script editor: {str(item.get('problem') or 'off-topic line')[:160]} -> rewrite or remove: "
+                f"{str(item.get('line') or '')[:140]!r}"
+            )
+    except Exception as exc:  # the deterministic gate still runs; the LLM editor is best-effort
+        print(f"  WARN: Gemini script review skipped ({exc}).", file=sys.stderr)
+    return flags
+
+
 def generate_documentary(
     *,
     topic: str | None,
@@ -1130,6 +1438,7 @@ def generate_documentary(
                 primary_model=primary_model,
                 trap_count=trap_count,
                 final_title=final_title,
+                all_blueprints=blueprints,
             )
         )
 
@@ -1161,6 +1470,7 @@ def generate_documentary(
                 trap_count=trap_count,
                 extra_words=min(120, deficit_words),
                 final_title=final_title,
+                all_blueprints=blueprints,
             )
         except Exception as exc:
             print(f"  WARN: expansion failed ({exc}); keeping current chapter.", file=sys.stderr)
@@ -1172,6 +1482,42 @@ def generate_documentary(
     est = doc.estimated_total_duration_sec()
     if est < 485.0:
         raise RuntimeError(f"Draft too short for the 8-minute long-form floor: estimated {est:.0f}s.")
+
+    # Pre-render script QA gate: deterministic checks + Gemini editor review, one targeted rewrite per flagged chapter.
+    flagged = _collect_script_flags(doc, api_key=key, primary_model=primary_model)
+    for ch_idx, problems in sorted(flagged.items())[:3]:
+        print(f"  SCRIPT QA: rewriting chapter {ch_idx:02d}: {'; '.join(problems)[:300]}", file=sys.stderr)
+        nxt = blueprints[ch_idx + 1]["chapter_title"] if ch_idx + 1 < len(blueprints) else None
+        try:
+            fixed = generate_chapter(
+                blueprints[ch_idx],
+                chapter_index=ch_idx,
+                total_chapters=len(blueprints),
+                next_title=nxt,
+                dossier=dossier,
+                api_key=key,
+                primary_model=primary_model,
+                trap_count=trap_count,
+                final_title=final_title,
+                all_blueprints=blueprints,
+                initial_feedback="\n".join(f"- {p}" for p in problems),
+            )
+        except Exception as exc:
+            print(f"  WARN: script QA rewrite failed ({exc}); keeping chapter.", file=sys.stderr)
+            continue
+        candidate = list(chapters)
+        candidate[ch_idx] = fixed
+        try:
+            new_doc = LongformDocumentary.model_validate(_assemble_payload(outline, candidate, thumbnail_path=thumbnail_path))
+        except Exception as exc:
+            print(f"  WARN: rewritten chapter broke the documentary ({exc}); keeping original.", file=sys.stderr)
+            continue
+        if new_doc.estimated_total_duration_sec() >= 485.0:
+            chapters, doc = candidate, new_doc
+    remaining = script_qa_report(doc)
+    if remaining:
+        raise RuntimeError(f"Script QA gate failed ({len(remaining)} issue(s)): {remaining[:5]}")
+    est = doc.estimated_total_duration_sec()
 
     drafts_dir.mkdir(parents=True, exist_ok=True)
     safe_name = os.path.basename(f"{doc.documentary_id}.json")

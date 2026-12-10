@@ -51,7 +51,8 @@ GEMINI_TEXT_FIXES: dict[str, str] = {
     "TOTP": "T-O-T-P",
     "Lapsus$": "Lapsus",
 }
-MIN_COVERAGE = 0.78
+MIN_COVERAGE = 0.92
+MAX_INSERT_RUN = 4
 LEAD_IN_SEC = 0.12
 TAIL_SEC = 0.35
 MIN_SHOT_SEC = 1.0
@@ -749,13 +750,14 @@ def narrate_chapter(
         ins = int(stats["max_insert_run"])
         if best_take is None or cov > best_take[0]:
             best_take = (cov, raw, spans, stats, leak_trim)
-        # Accept high-coverage Gemini takes even if faster-whisper inserts extra tokens on numbers/acronyms
-        ok = (cov >= MIN_COVERAGE and ins <= 10) or (cov >= 0.88 and ins <= 28)
+        # TTS sanity gate: a take may only drift from the script by a few ASR-noise tokens (numbers/acronyms).
+        # Inserted runs of >= 5 words are hallucinated filler / non-sequitur speech and are rejected.
+        ok = cov >= MIN_COVERAGE and ins <= MAX_INSERT_RUN
         notes.append(f"take {attempts}: coverage={cov:.3f} stats={json.dumps(stats)}")
         if ok:
             break
         if attempts >= 3:
-            if best_take is not None and best_take[0] >= MIN_COVERAGE:
+            if best_take is not None and best_take[0] >= MIN_COVERAGE and int(best_take[3]["max_insert_run"]) <= MAX_INSERT_RUN:
                 _cov, raw, spans, stats, leak_trim = best_take
                 notes.append(f"accepted best Gemini take after 3 attempts (coverage={_cov:.3f})")
                 break
@@ -823,3 +825,25 @@ def narrate_documentary(
     ]
     report.update({"engine": "kokoro", "model": None, "voice": cfg.kokoro_voice})
     return results, report
+
+
+def tts_qa_report(doc: LongformDocumentary, narrations: list[ChapterNarration]) -> list[str]:
+    """Pre-assembly TTS sanity gate: script coverage and speech-duration vs. word-count mismatches per chapter."""
+    issues: list[str] = []
+    if len(narrations) != len(doc.chapters):
+        return [f"narration count {len(narrations)} != chapter count {len(doc.chapters)}"]
+    for chapter, nar in zip(doc.chapters, narrations, strict=True):
+        words = chapter.word_count()
+        if nar.engine != "kokoro" and nar.coverage < MIN_COVERAGE:
+            issues.append(f"{chapter.chapter_id}: TTS coverage {nar.coverage:.2f} < {MIN_COVERAGE} (missing or extra speech).")
+        speech = sum(
+            max(0.0, (t.speech_end or 0.0) - (t.speech_start or 0.0)) for t in nar.shots if t.speech_start is not None
+        )
+        if words >= 20 and speech > 0:
+            wps = words / speech
+            if not (1.6 <= wps <= 4.6):
+                issues.append(
+                    f"{chapter.chapter_id}: speech duration {speech:.1f}s does not match {words} script words "
+                    f"({wps:.2f} words/sec) - likely dropped or hallucinated audio."
+                )
+    return issues

@@ -15,6 +15,7 @@
 
 import * as THREE from "/vendor/three/three.module.js";
 import {
+  FONT_STACK,
   createBeveledBoxGeometry,
   createRng,
   makeGlowMaterial,
@@ -1443,6 +1444,136 @@ function buildCyberOpsCenter(screenTexture) {
   };
 }
 
+// 17. host_studio (locked channel host / narrator anchor desk — identical lighting in every episode)
+function makeBrandTexture(w, h, paint) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  paint(ctx, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
+function buildHostStudio() {
+  const group = new THREE.Group();
+  const disposables = [];
+  disposables.push(addBaseFloor(group, "#0b1220", "#0a101c", "#1e3a5f"));
+  addBackdropWalls(group, 0x0a1324, 0x081020, 0x00e5ff);
+
+  // Branded video wall behind the host
+  const wallTex = makeBrandTexture(1024, 512, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#0B1530");
+    bg.addColorStop(1, "#13204A");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.10)";
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= w; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= h; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 132px ${FONT_STACK}`;
+    ctx.fillText("TRAPBLOCK", w / 2, h * 0.44);
+    ctx.fillStyle = "#FFE600";
+    ctx.font = `800 40px ${FONT_STACK}`;
+    ctx.fillText("REAL SCAMS. EXPOSED.", w / 2, h * 0.68);
+    ctx.fillStyle = "#FF2E4C";
+    ctx.fillRect(w * 0.3, h * 0.8, w * 0.4, 8);
+  });
+  disposables.push(wallTex);
+  const wallFrame = makeOutlinedBox(6.7, 3.45, 0.12, 0x020617);
+  wallFrame.position.set(0, 3.05, -3.0);
+  const wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 3.2),
+    new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false })
+  );
+  wall.position.set(0, 3.05, -2.92);
+  group.add(wallFrame, wall);
+
+  // Pulsing LED columns framing the wall
+  const columns = [];
+  for (const cx of [-3.75, 3.75]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.3, 0.12), makeGlowMaterial(0x00e5ff, 0.85));
+    col.position.set(cx, 2.2, -2.7);
+    group.add(col);
+    columns.push(col);
+  }
+
+  // Anchor desk in front of the host (frames the host from the waist up)
+  const deskBody = makeOutlinedBox(2.8, 1.05, 0.8, 0x0f172a);
+  deskBody.position.set(0, 0.55, 0.62);
+  const deskTop = makeOutlinedBox(3.0, 0.12, 0.95, 0x1e293b);
+  deskTop.position.set(0, 1.12, 0.62);
+  group.add(deskBody, deskTop);
+  const deskTex = makeBrandTexture(1024, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#0B1220";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#FF2E4C";
+    ctx.fillRect(0, h - 18, w, 18);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 104px ${FONT_STACK}`;
+    ctx.fillText("TRAPBLOCK", w / 2, h * 0.46);
+  });
+  disposables.push(deskTex);
+  const deskFront = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 0.64),
+    new THREE.MeshBasicMaterial({ map: deskTex, toneMapped: false })
+  );
+  deskFront.position.set(0, 0.6, 1.03);
+  const deskGlow = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.04, 0.04), makeGlowMaterial(0x00e5ff, 0.95));
+  deskGlow.position.set(0, 1.19, 1.1);
+  group.add(deskFront, deskGlow);
+
+  const fill = new THREE.PointLight(0xffedd5, 1.1, 10, 0.8);
+  fill.position.set(-2.4, 2.6, 2.6);
+
+  return {
+    group,
+    background: 0x070d1a,
+    fog: new THREE.Fog(0x070d1a, 12, 26),
+    lights: makeStandardLighting({
+      sky: 0xe2e8f0,
+      ground: 0x0f172a,
+      hemiIntensity: 1.3,
+      keyColor: 0xffffff,
+      keyIntensity: 2.1,
+      keyPos: [2.4, 6.2, 6.0],
+      rimColor: 0x00e5ff,
+      rimIntensity: 1.5,
+      extraLights: [fill],
+    }),
+    screenAnchor: null,
+    hasEmbeddedScreen: false,
+    update(t) {
+      columns.forEach((c, i) => {
+        c.material.opacity = 0.6 + 0.3 * Math.sin(t * 2.2 + i * Math.PI);
+      });
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
 export const ALL_SET_IDS = [
   "living_room_night",
   "hacker_den",
@@ -1460,6 +1591,7 @@ export const ALL_SET_IDS = [
   "checkout_counter",
   "parking_lot_qr",
   "cyber_ops_center",
+  "host_studio",
 ];
 
 const SET_BUILDERS = {
@@ -1479,6 +1611,7 @@ const SET_BUILDERS = {
   checkout_counter: buildCheckoutCounter,
   parking_lot_qr: buildParkingLotQr,
   cyber_ops_center: buildCyberOpsCenter,
+  host_studio: buildHostStudio,
 };
 
 export function createMiniSet(setId, screenTexture, options = {}) {

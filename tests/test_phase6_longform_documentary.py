@@ -372,7 +372,9 @@ def test_autonomous_generator_normalizer() -> None:
     # Fast pacing: non-freeze paragraph pauses are clamped to a short breath.
     assert norm["blocks"][0]["pause_after_sec"] == 0.45
     assert s0["narration_text"].startswith("Let's see") and "http" not in s0["narration_text"]
-    assert s0["actors"] == [] and s0["camera_move"] == "dramatic_zoom"
+    # A blank giant phone (no screen content) never renders placeholder bars: it becomes a victim reaction shot.
+    assert s0["set_id"] == "living_room_night" and s0["actors"][0]["anim"] == "staring_at_phone"
+    assert s0["camera_move"] == "dramatic_zoom"
     assert s1["set_id"] is None and s1["actors"] == []
     assert s1["graphic"]["item_icons"] == ["user", "globe", "bank"]
     assert s1["graphic"]["attacker_index"] == 2

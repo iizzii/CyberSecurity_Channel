@@ -166,6 +166,13 @@ def _valid_chapter_dict(words_per_shot: int = 6, shots: int = 24) -> dict:
                     "actors": [{"role": "victim", "slot": "center", "face": "calm", "anim": anims[i % 4]}],
                 }
             )
+    shot_list[14] = {
+        "narration_text": text,
+        "graphic": {
+            "type": "phone", "phone_template": "sms", "sender": "+1 (415) 555-0193",
+            "body": "USPS: package on hold. Update your address:", "url": "usps-help.top", "flag": "sender",
+        },
+    }
     blocks = [
         {"mood": "investigate", "shots": shot_list[:8]},
         {"mood": "tension", "shots": shot_list[8:14]},
@@ -220,7 +227,7 @@ def test_outline_normalization_enforces_ladder_personas_and_sources() -> None:
     )
     chs = out["chapters"]
     assert [c["kind"] for c in chs] == ["intro", "trap", "trap", "trap", "trap", "trap", "defense"]
-    assert [c["threat_level"] for c in chs[1:6]] == [5, 6, 7, 8, 10]
+    assert [c["threat_level"] for c in chs[1:6]] == [4, 6, 7, 9, 10]
     assert chs[0]["victim_persona"] == "senior" and chs[0]["scammer_persona"] is None
     assert all(c["source_url"].startswith("https://") and len(c["verified_facts"]) >= 3 for c in chs)
     assert all(c["chapter_id"].startswith(f"ch{i:02d}") for i, c in enumerate(chs))

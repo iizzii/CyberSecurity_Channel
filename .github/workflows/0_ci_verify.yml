@@ -289,7 +289,7 @@ jobs:
               "props": [], "sfx": "none", "hud_label": None, "beat_label": None, "beat": None,
               "mood": None, "music_mood": "resolve", "narration_text": "",
               "graphic": {"type": "end_screen", "kicker": "TRAPBLOCK", "title": doc.title,
-                          "subtitle": "Real scams, exposed. New breakdowns every day."},
+                          "subtitle": "Real scams, exposed. New breakdowns every week."},
           })
           fps = 2
           total_frames = int(round(sum(s["duration_sec"] for s in shots) * fps))
@@ -318,6 +318,20 @@ jobs:
             --snapshot-dir out/lf_smoke_snaps \
             --stats-out out/lf_smoke_stats.json
 
+      - name: Smoke-render polish verification clip (locked host, split-screen guard, phone red-flag reveals)
+        run: |
+          node renderer/three_stage/render_video.mjs \
+            --input fixtures/verification_clip_storyboard.json \
+            --output out/verify_clip_smoke.mp4 \
+            --mode longform \
+            --width 1920 \
+            --height 1080 \
+            --fps 4 \
+            --no-audio \
+            --snapshot-dir out/verify_snaps \
+            --stats-out out/verify_stats.json
+          cat out/verify_stats.json | head -c 2000
+
       - name: Render full 42s sample delivery scam MASTER (1080x1920 @ 30fps) + QA Gate
         if: github.event_name == 'workflow_dispatch' && inputs.render_1080p == true
         run: |
@@ -344,6 +358,8 @@ jobs:
             out/work_sample/captions_*/captions_*.ass
             out/lf_smoke_snaps/*.jpg
             out/lf_smoke_stats.json
+            out/verify_snaps/*.jpg
+            out/verify_stats.json
           retention-days: 3
 
       - name: Send voiced & captioned sample scam reel to Telegram

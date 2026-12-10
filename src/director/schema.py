@@ -72,7 +72,7 @@ def find_banned_terms(text: str, *, check_shorts_tag: bool = False) -> list[str]
 
 
 class SetId(StrEnum):
-    """Sixteen distinct reusable low-poly 3D mini-sets."""
+    """Seventeen distinct reusable low-poly 3D mini-sets."""
 
     LIVING_ROOM_NIGHT = "living_room_night"
     HACKER_DEN = "hacker_den"
@@ -90,6 +90,7 @@ class SetId(StrEnum):
     CHECKOUT_COUNTER = "checkout_counter"
     PARKING_LOT_QR = "parking_lot_qr"
     CYBER_OPS_CENTER = "cyber_ops_center"
+    HOST_STUDIO = "host_studio"
 
 
 class VictimPersona(StrEnum):
@@ -103,6 +104,8 @@ class VictimPersona(StrEnum):
     SHOP_OWNER = "shop_owner"
     SENIOR = "senior"
     GAMER = "gamer"
+    HOMEOWNER = "homeowner"
+    COMMUTER = "commuter"
 
 
 class ScammerPersona(StrEnum):
@@ -115,6 +118,7 @@ class ScammerPersona(StrEnum):
     CATFISH = "catfish"
     FAKE_RECRUITER = "fake_recruiter"
     CYBER_GANG = "cyber_gang"
+    SYNDICATE_OPERATOR = "syndicate_operator"
 
 
 class AuthorityPersona(StrEnum):
@@ -147,6 +151,7 @@ class ActorRole(StrEnum):
     SCAMMER = "scammer"
     AUTHORITY = "authority"
     BYSTANDER = "bystander"
+    HOST = "host"
 
 
 class ActorSlot(StrEnum):

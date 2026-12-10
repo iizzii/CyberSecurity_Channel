@@ -1,0 +1,114 @@
+name: 7 - Polish Verification Clip (TrapBlock)
+
+# Renders a 30-second 1920x1080 @ 24fps clip that exercises the long-form polish features:
+#   (a) the locked suited channel host in host_studio (twice, deliberately fed a wrong accessory/colour),
+#   (b) a Victim | Attacker split-screen fed only ONE actor (the renderer must bind both halves),
+#   (c) readable SMS / bank OTP / phishing-page phone screens with the "Pause, spot the red flag" reveal.
+# Sends the MP4 + mid-shot snapshots to Telegram and uploads them as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      notify_telegram:
+        description: "Send the clip and snapshots to Telegram"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  render-verification-clip:
+    name: Render 30s Polish Verification Clip
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python helpers
+        run: python -m pip install --upgrade pip && pip install requests pydantic==2.10.4
+      - name: Validate phone graphics in the fixture against the schema
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.director.longform_schema import Graphic
+
+          sb = json.loads(Path("fixtures/verification_clip_storyboard.json").read_text(encoding="utf-8"))
+          for shot in sb["shots"]:
+              if shot.get("graphic"):
+                  g = Graphic.model_validate(shot["graphic"])
+                  print(f"OK shot {shot['shot_id']}: phone/{g.phone_template} flag={g.flag}")
+          assert abs(sum(s["duration_sec"] for s in sb["shots"]) - 30.0) < 1e-6
+          PY
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Install Node renderer dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Install Playwright Chromium, system libs & FFmpeg
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Render 30s verification clip (1920x1080 @ 24fps)
+        run: |
+          node renderer/three_stage/render_video.mjs \
+            --input fixtures/verification_clip_storyboard.json \
+            --output out/trapblock_verification_clip.mp4 \
+            --mode longform \
+            --width 1920 \
+            --height 1080 \
+            --fps 24 \
+            --no-audio \
+            --snapshot-dir out/verify_snaps \
+            --stats-out out/verify_stats.json
+          ls -lh out/trapblock_verification_clip.mp4 out/verify_snaps
+          ffprobe -v error -show_entries format=duration -of default=nw=1 out/trapblock_verification_clip.mp4
+      - name: Upload verification clip artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: trapblock-verification-clip
+          path: |
+            out/trapblock_verification_clip.mp4
+            out/verify_snaps/*
+            out/verify_stats.json
+          retention-days: 14
+      - name: Send clip & snapshots to Telegram
+        if: inputs.notify_telegram == true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          python -m src.publish.telegram_bot \
+            --video out/trapblock_verification_clip.mp4 \
+            --width 1920 --height 1080 --duration 30 \
+            --caption "TrapBlock polish check (30s): locked host, split-screen guard, readable phone red-flag reveals. Artifact: ${ARTIFACT_URL}" \
+            --skip-if-unconfigured || true
+          for f in out/verify_snaps/*; do
+            python -m src.publish.telegram_bot --photo "$f" --caption "Snapshot: $(basename "$f")" --skip-if-unconfigured || true
+          done

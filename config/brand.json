@@ -50,7 +50,8 @@
       "fps": 30,
       "target_min_minutes": 8,
       "target_max_minutes": 12,
-      "chapter_card_sec": 3.0
+      "chapter_card_sec": 3.0,
+      "end_screen_subtitle": "Real scams, exposed. New breakdowns every week."
     },
     "safe_zone_9x16": {
       "top": 220,

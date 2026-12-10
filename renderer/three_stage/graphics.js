@@ -3345,6 +3345,552 @@ function drawEndScreen(ctx, L, g, env) {
 }
 
 // ---------------------------------------------------------------------------
+// Template: phone (readable smartphone screens + interactive "spot the red flag" reveal)
+//   phone_template: sms | imessage | phishing_web | bank_alert | report_spam
+//   fields: sender, body, url, amount, stamp, items, highlight, kicker (callout), title (side caption),
+//           flag: sender | url | amount | body  -> clean 1.5-2.0s view, then zoom + glowing red box.
+// ---------------------------------------------------------------------------
+
+const PHONE = Object.freeze({ w: 440, h: 840, bezel: 14, r: 66 });
+const PHONE_TOP = 158;
+const IOS = Object.freeze({
+  bg: "#000000",
+  header: "#121214",
+  divider: "rgba(255, 255, 255, 0.10)",
+  incoming: "#2C2C2E",
+  green: "#30D158",
+  blue: "#0A84FF",
+  link: "#64D2FF",
+  text: "#FFFFFF",
+  muted: "#8E8E93",
+  red: "#FF453A",
+  webBg: "#FFFFFF",
+  webText: "#111827",
+  webMuted: "#6B7280",
+  field: "#C7C7CC",
+});
+const PHONE_LABELS = Object.freeze({
+  sms: "TEXT MESSAGE",
+  imessage: "IMESSAGE",
+  phishing_web: "PHISHING PAGE",
+  bank_alert: "BANK ALERT",
+  report_spam: "DO THIS NOW",
+});
+const FLAG_LABELS = Object.freeze({
+  sender: "RED FLAG: CHECK THE SENDER",
+  url: "RED FLAG: FAKE WEB ADDRESS",
+  amount: "RED FLAG: UNEXPECTED CHARGE",
+  body: "RED FLAG",
+});
+
+/** fitText without hard-failing on long URLs (they wrap at separators); overflow only if the box is exceeded. */
+function phoneFit(ctx, text, opts, shotId, field) {
+  const layout = fitText(ctx, text, { ...opts, report: false });
+  const maxH = Number(opts.maxHeight);
+  if (Number.isFinite(maxH) && layout.height > maxH + 1) {
+    registerOverflow(shotId, field, normalizeText(text), layout.detail || `phone ${field} needs ${Math.ceil(layout.height)}px`);
+  }
+  return layout;
+}
+
+function rectOfSpans(layout, spans, textX, textTop, align = "left") {
+  if (!layout || !spans.length) return null;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const sp of spans) {
+    const left = lineLeft(textX, align, layout.widths[sp.line] || 0) + sp.x;
+    const top = textTop + layout.lineHeightPx * sp.line;
+    x0 = Math.min(x0, left);
+    y0 = Math.min(y0, top);
+    x1 = Math.max(x1, left + sp.w);
+    y1 = Math.max(y1, top + layout.lineHeightPx);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+function phoneRevealStart(dur) {
+  return dur >= 3.4 ? clamp(dur * 0.42, 1.5, 2.0) : Math.max(0.6, dur * 0.4);
+}
+
+function layoutPhone(ctx, g, env) {
+  const shotId = env.shotId;
+  const tpl = Object.prototype.hasOwnProperty.call(PHONE_LABELS, g.phone_template) ? g.phone_template : "sms";
+  const flag = tpl !== "report_spam" && hasText(g.flag) ? String(g.flag) : null;
+  const hasSide = Boolean(flag || hasText(g.title) || hasText(g.kicker) || tpl === "report_spam");
+  const cx = hasSide ? 600 : DESIGN_WIDTH / 2;
+  const px = cx - PHONE.w / 2;
+  const py = PHONE_TOP;
+  const sx = px + PHONE.bezel;
+  const sy = py + PHONE.bezel;
+  const sw = PHONE.w - PHONE.bezel * 2;
+  const sh = PHONE.h - PHONE.bezel * 2;
+  const L = { tpl, flag, hasSide, cx, px, py, sx, sy, sw, sh, targets: {}, bubbles: [] };
+  const statusFont = { maxWidth: 120, maxFont: 21, minFont: 18, weight: 800, maxLines: 1, lineHeight: 1.0, report: false };
+  L.clock = fitText(ctx, "9:41", statusFont);
+
+  if (tpl === "phishing_web") {
+    const url = normalizeText(g.url);
+    L.url = phoneFit(ctx, url, { maxWidth: sw - 96, maxFont: 22, minFont: 15, weight: 700, maxLines: 2, lineHeight: 1.15, maxHeight: 60 }, shotId, "url");
+    const barH = Math.max(52, L.url.height + 22);
+    L.bar = { x: sx + 18, y: sy + 54, w: sw - 36, h: barH };
+    L.urlY = L.bar.y + (barH - L.url.height) / 2;
+    L.targets.url = { x: sx + sw / 2 - L.url.width / 2 - 26, y: L.urlY - 4, w: L.url.width + 34, h: L.url.height + 8 };
+    const brand = normalizeText(g.sender) || normalizeText(g.title) || "Payment Center";
+    L.brand = phoneFit(ctx, brand, { maxWidth: sw - 130, maxFont: 26, minFont: 18, weight: 800, maxLines: 2, lineHeight: 1.12, maxHeight: 64 }, shotId, "sender");
+    L.band = { x: sx, y: L.bar.y + barH + 14, w: sw, h: Math.max(92, L.brand.height + 36) };
+    L.targets.sender = { x: sx + 92, y: L.band.y + (L.band.h - L.brand.height) / 2 - 4, w: L.brand.width + 16, h: L.brand.height + 8 };
+    let y = L.band.y + L.band.h + 18;
+    if (hasText(g.body)) {
+      L.body = phoneFit(ctx, g.body, { maxWidth: sw - 48, maxFont: 22, minFont: 17, weight: 700, maxLines: 6, lineHeight: 1.22, maxHeight: 6 * 17 * 1.22 + 2 }, shotId, "body");
+      L.bodyY = y;
+      if (hasText(g.highlight)) {
+        L.targets.body = rectOfSpans(L.body, computeHighlightSpans(ctx, L.body, g.highlight), sx + 24, y);
+        L.bodySpans = computeHighlightSpans(ctx, L.body, g.highlight);
+      }
+      y += L.body.height + 14;
+    }
+    if (hasText(g.amount)) {
+      L.amountLabel = fitText(ctx, "AMOUNT DUE", { maxWidth: 300, maxFont: 17, minFont: 15, weight: 800, maxLines: 1, lineHeight: 1.0, report: false });
+      L.amount = phoneFit(ctx, normalizeText(g.amount), { maxWidth: sw - 60, maxFont: 54, minFont: 30, weight: 800, maxLines: 1, lineHeight: 1.0, maxHeight: 60 }, shotId, "amount");
+      L.amountBox = { x: sx + 18, y, w: sw - 36, h: 30 + L.amount.height + 22 };
+      L.targets.amount = { x: sx + 30, y: y + 28, w: L.amount.width + 16, h: L.amount.height + 10 };
+      y += L.amountBox.h + 14;
+    }
+    const fields = asList(g.items).map(normalizeText).filter(Boolean).slice(0, 4);
+    L.fields = (fields.length ? fields : ["Card number", "MM / YY", "CVV"]).map((label, i) => ({
+      label: fitText(ctx, label, { maxWidth: sw - 80, maxFont: 19, minFont: 15, weight: 700, maxLines: 1, lineHeight: 1.0, report: false }),
+      y: y + i * 56,
+    }));
+    y += L.fields.length * 56 + 6;
+    L.button = { x: sx + 18, y, w: sw - 36, h: 56 };
+    L.buttonText = fitText(ctx, hasText(g.amount) ? `Pay ${normalizeText(g.amount)} now` : "Verify & continue", {
+      maxWidth: sw - 80, maxFont: 22, minFont: 16, weight: 800, maxLines: 1, lineHeight: 1.0, report: false,
+    });
+  } else {
+    // Messaging thread (sms / imessage / bank_alert / report_spam)
+    const sender = normalizeText(g.sender) || (tpl === "report_spam" ? "7726" : "Unknown");
+    const headerTop = sy + 50;
+    L.avatar = { cx: sx + sw / 2, cy: headerTop + 42, r: 34 };
+    L.sender = phoneFit(ctx, sender, { maxWidth: sw - 70, maxFont: 26, minFont: 17, weight: 800, maxLines: 2, lineHeight: 1.12, maxHeight: 64 }, shotId, "sender");
+    L.senderY = headerTop + 86;
+    L.targets.sender = { x: L.avatar.cx - L.sender.width / 2 - 10, y: L.senderY - 5, w: L.sender.width + 20, h: L.sender.height + 10 };
+    const sub = tpl === "imessage" ? "iMessage" : tpl === "report_spam" ? "SPAM reporting (7726)" : "Text Message \u00B7 SMS";
+    L.sub = fitText(ctx, sub, { maxWidth: sw - 60, maxFont: 17, minFont: 15, weight: 700, maxLines: 1, lineHeight: 1.0, report: false });
+    L.subY = L.senderY + L.sender.height + 6;
+    L.headerBottom = L.subY + L.sub.height + 16;
+    L.stamp = fitText(ctx, normalizeText(g.stamp) || "Today 9:41 AM", { maxWidth: sw - 60, maxFont: 17, minFont: 15, weight: 700, maxLines: 1, lineHeight: 1.0, report: false });
+    L.stampY = L.headerBottom + 16;
+    let y = L.stampY + L.stamp.height + 16;
+    const textW = Math.round(sw * 0.74) - 36;
+    const outgoing = tpl === "report_spam";
+    const mainColor = tpl === "imessage" ? IOS.blue : outgoing ? IOS.green : IOS.incoming;
+    const bodyText = outgoing ? `Fwd: ${normalizeText(g.body)}` : normalizeText(g.body);
+    const body = phoneFit(ctx, bodyText, { maxWidth: textW, maxFont: 27, minFont: 19, weight: 700, maxLines: 10, lineHeight: 1.24, maxHeight: 10 * 19 * 1.24 + 2 }, shotId, "body");
+    const url = hasText(g.url)
+      ? phoneFit(ctx, normalizeText(g.url), { maxWidth: textW, maxFont: 24, minFont: 16, weight: 700, maxLines: 3, lineHeight: 1.18, maxHeight: 3 * 16 * 1.18 + 2 }, shotId, "url")
+      : null;
+    const padX = 18;
+    const padY = 14;
+    const innerW = Math.max(body.width, url ? url.width : 0);
+    const bw = innerW + padX * 2;
+    const bh = body.height + (url ? 8 + url.height : 0) + padY * 2;
+    const bx = outgoing ? sx + sw - 18 - bw : sx + 18;
+    const main = { x: bx, y, w: bw, h: bh, color: mainColor, body, bodyX: bx + padX, bodyY: y + padY, url, urlX: bx + padX, urlY: y + padY + body.height + 8, outgoing };
+    L.bubbles.push(main);
+    if (url) L.targets.url = { x: main.urlX - 6, y: main.urlY - 4, w: url.width + 12, h: url.height + 8 };
+    const needle = hasText(g.highlight) ? g.highlight : null;
+    if (needle) {
+      main.spans = computeHighlightSpans(ctx, body, needle);
+      L.targets.body = rectOfSpans(body, main.spans, main.bodyX, main.bodyY);
+    }
+    if (hasText(g.amount)) {
+      const amtSpans = computeHighlightSpans(ctx, body, g.amount);
+      L.targets.amount = rectOfSpans(body, amtSpans, main.bodyX, main.bodyY) || { x: bx, y, w: bw, h: bh };
+      if (!main.spans || !main.spans.length) main.spans = amtSpans;
+    }
+    y += bh + 12;
+    const extras = outgoing
+      ? [asList(g.items)[0] || "Thanks! Reply with the phone number the spam came from to finish your report."]
+      : asList(g.items).slice(0, 2);
+    for (let i = 0; i < extras.length; i++) {
+      const lay = phoneFit(ctx, normalizeText(extras[i]), { maxWidth: textW, maxFont: 24, minFont: 18, weight: 700, maxLines: 4, lineHeight: 1.22, maxHeight: 4 * 18 * 1.22 + 2 }, shotId, `item_${i}`);
+      const w = lay.width + padX * 2;
+      const h = lay.height + padY * 2;
+      const isOut = false;
+      const x = sx + 18;
+      if (y + h > sy + sh - 86) break;
+      L.bubbles.push({ x, y, w, h, color: outgoing ? IOS.incoming : mainColor, body: lay, bodyX: x + padX, bodyY: y + padY, outgoing: isOut });
+      y += h + 12;
+    }
+    L.inputY = sy + sh - 66;
+    L.inputText = fitText(ctx, tpl === "imessage" ? "iMessage" : "Text Message", { maxWidth: 220, maxFont: 19, minFont: 16, weight: 700, maxLines: 1, lineHeight: 1.0, report: false });
+  }
+
+  // Side panel copy
+  const sideX = 1060;
+  const sideW = 720;
+  L.side = { x: sideX, w: sideW };
+  if (hasSide) {
+    const label = flag ? "PAUSE \u00B7 SPOT THE RED FLAG" : PHONE_LABELS[tpl];
+    L.sideLabel = fitText(ctx, label, { maxWidth: sideW, maxFont: 26, minFont: 20, weight: 800, maxLines: 1, lineHeight: 1.1, report: false });
+    L.callout = flag
+      ? fitText(ctx, upper(hasText(g.kicker) ? g.kicker : FLAG_LABELS[flag] || "RED FLAG"), { maxWidth: sideW - 80, maxFont: 54, minFont: 30, weight: 800, maxLines: 3, lineHeight: 1.1, shotId, field: "kicker" })
+      : null;
+    L.question = flag
+      ? fitText(ctx, "Can you spot the red flag?", { maxWidth: sideW, maxFont: 60, minFont: 40, weight: 800, maxLines: 2, lineHeight: 1.1, report: false })
+      : null;
+    const caption = flag ? g.title : hasText(g.title) ? g.title : hasText(g.kicker) ? g.kicker : null;
+    L.caption = hasText(caption)
+      ? fitText(ctx, caption, { maxWidth: sideW - (flag ? 80 : 0), maxFont: flag ? 30 : 54, minFont: flag ? 22 : 34, weight: 700, maxLines: 3, lineHeight: 1.16, shotId, field: "title" })
+      : null;
+  }
+  L.target = flag ? L.targets[flag] || L.targets.body || null : null;
+  return L;
+}
+
+function drawStatusBar(ctx, L, dark) {
+  const ink = dark ? "#FFFFFF" : "#111111";
+  drawTextLayout(ctx, L.clock, L.sx + 46, L.sy + 18, { color: ink });
+  const rx = L.sx + L.sw - 40;
+  ctx.fillStyle = ink;
+  for (let i = 0; i < 4; i++) {
+    const h = 6 + i * 3.5;
+    ctx.fillRect(rx - 78 + i * 7, L.sy + 34 - h, 5, h);
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, rx - 36, L.sy + 20, 34, 16, 4);
+  ctx.stroke();
+  ctx.fillRect(rx - 33, L.sy + 23, 24, 10);
+  ctx.fillRect(rx - 1, L.sy + 25, 3, 6);
+}
+
+function drawLinkLines(ctx, layout, x, top, color) {
+  drawTextLayout(ctx, layout, x, top, { color });
+  ctx.fillStyle = color;
+  for (let i = 0; i < layout.lines.length; i++) {
+    const y = top + layout.lineHeightPx * (i + 0.5) + layout.fontSize * 0.5;
+    ctx.fillRect(x, y, layout.widths[i] || 0, Math.max(2, layout.fontSize * 0.07));
+  }
+}
+
+function drawPhoneScreen(ctx, L, g, env, z) {
+  const { sx, sy, sw, sh } = L;
+  const isWeb = L.tpl === "phishing_web";
+  ctx.save();
+  drawRoundedRect(ctx, sx, sy, sw, sh, PHONE.r - 14);
+  ctx.clip();
+  ctx.fillStyle = isWeb ? IOS.webBg : IOS.bg;
+  ctx.fillRect(sx, sy, sw, sh);
+  const flagMix = z;
+  const hlColor = rgba(mixRgb(isWeb ? IOS.webText : IOS.text, IOS.red, flagMix), 1);
+
+  if (isWeb) {
+    drawStatusBar(ctx, L, false);
+    ctx.fillStyle = "#E5E5EA";
+    drawRoundedRect(ctx, L.bar.x, L.bar.y, L.bar.w, L.bar.h, 14);
+    ctx.fill();
+    drawIcon(ctx, "lock", L.bar.x + 26, L.bar.y + L.bar.h / 2, 22, "#3C3C43", { lineWidth: 7 });
+    drawTextLayout(ctx, L.url, sx + sw / 2 + 8, L.urlY, { align: "center", color: L.flag === "url" ? hlColor : "#1C1C1E" });
+    ctx.fillStyle = "#1F3A93";
+    ctx.fillRect(L.band.x, L.band.y, L.band.w, L.band.h);
+    ctx.fillStyle = "#FFFFFF";
+    drawRoundedRect(ctx, sx + 22, L.band.y + L.band.h / 2 - 28, 56, 56, 12);
+    ctx.fill();
+    drawIcon(ctx, "bank", sx + 50, L.band.y + L.band.h / 2, 40, "#1F3A93", { lineWidth: 8 });
+    drawTextLayout(ctx, L.brand, sx + 100, L.band.y + (L.band.h - L.brand.height) / 2, {
+      color: L.flag === "sender" ? rgba(mixRgb("#FFFFFF", "#FFB4AE", flagMix), 1) : "#FFFFFF",
+    });
+    if (L.body) {
+      drawRichLayout(ctx, L.body, sx + 24, L.bodyY, { color: IOS.webText, spans: L.bodySpans || [], spanColor: hlColor });
+    }
+    if (L.amount) {
+      const b = L.amountBox;
+      ctx.fillStyle = "#FEF2F2";
+      drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 14);
+      ctx.fill();
+      drawTextLayout(ctx, L.amountLabel, b.x + 14, b.y + 10, { color: IOS.webMuted });
+      drawTextLayout(ctx, L.amount, b.x + 14, b.y + 30, { color: "#D70015" });
+    }
+    for (const f of L.fields) {
+      ctx.strokeStyle = IOS.field;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#FAFAFA";
+      drawRoundedRect(ctx, sx + 18, f.y, sw - 36, 46, 10);
+      ctx.fill();
+      ctx.stroke();
+      drawTextLayout(ctx, f.label, sx + 34, f.y + 23 - f.label.height / 2, { color: "#9CA3AF" });
+    }
+    ctx.fillStyle = "#34C759";
+    drawRoundedRect(ctx, L.button.x, L.button.y, L.button.w, L.button.h, 14);
+    ctx.fill();
+    drawTextLayout(ctx, L.buttonText, sx + sw / 2, L.button.y + (L.button.h - L.buttonText.height) / 2, { align: "center", color: "#FFFFFF" });
+  } else {
+    drawStatusBar(ctx, L, true);
+    ctx.fillStyle = IOS.header;
+    ctx.fillRect(sx, sy, sw, L.headerBottom - sy);
+    ctx.fillStyle = IOS.divider;
+    ctx.fillRect(sx, L.headerBottom, sw, 1.5);
+    // back chevron
+    ctx.strokeStyle = IOS.blue;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx + 34, L.avatar.cy - 14);
+    ctx.lineTo(sx + 22, L.avatar.cy);
+    ctx.lineTo(sx + 34, L.avatar.cy + 14);
+    ctx.stroke();
+    ctx.fillStyle = L.tpl === "report_spam" ? "#1E7F3B" : "#5E5E66";
+    ctx.beginPath();
+    ctx.arc(L.avatar.cx, L.avatar.cy, L.avatar.r, 0, Math.PI * 2);
+    ctx.fill();
+    drawIcon(ctx, L.tpl === "bank_alert" ? "bank" : L.tpl === "report_spam" ? "shield" : "user", L.avatar.cx, L.avatar.cy + 2, 42, "#FFFFFF", { lineWidth: 7 });
+    drawTextLayout(ctx, L.sender, L.avatar.cx, L.senderY, {
+      align: "center",
+      color: L.flag === "sender" ? hlColor : IOS.text,
+    });
+    drawTextLayout(ctx, L.sub, L.avatar.cx, L.subY, { align: "center", color: IOS.muted });
+    drawTextLayout(ctx, L.stamp, sx + sw / 2, L.stampY, { align: "center", color: IOS.muted });
+    for (const b of L.bubbles) {
+      ctx.fillStyle = b.color;
+      drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 22);
+      ctx.fill();
+      const textColor = b.color === IOS.green ? "#FFFFFF" : IOS.text;
+      if (b.spans && b.spans.length) {
+        drawRichLayout(ctx, b.body, b.bodyX, b.bodyY, {
+          color: textColor,
+          spans: b.spans,
+          spanColor: rgba(mixRgb(textColor, b.color === IOS.incoming ? IOS.red : "#FFE600", flagMix), 1),
+        });
+      } else {
+        drawTextLayout(ctx, b.body, b.bodyX, b.bodyY, { color: textColor });
+      }
+      if (b.url) {
+        const linkColor = b.color === IOS.incoming ? IOS.link : "#FFFFFF";
+        drawLinkLines(ctx, b.url, b.urlX, b.urlY, L.flag === "url" ? rgba(mixRgb(linkColor, b.color === IOS.incoming ? IOS.red : "#FFE600", flagMix), 1) : linkColor);
+      }
+    }
+    // input bar
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, sx + 64, L.inputY, sw - 90, 44, 22);
+    ctx.stroke();
+    drawTextLayout(ctx, L.inputText, sx + 84, L.inputY + 22 - L.inputText.height / 2, { color: IOS.muted });
+    ctx.fillStyle = "#3A3A3C";
+    ctx.beginPath();
+    ctx.arc(sx + 38, L.inputY + 22, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(sx + 30, L.inputY + 20.5, 16, 3);
+    ctx.fillRect(sx + 36.5, L.inputY + 14, 3, 16);
+  }
+
+  // Dynamic island
+  ctx.fillStyle = "#000000";
+  drawRoundedRect(ctx, sx + sw / 2 - 62, sy + 12, 124, 34, 17);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPhoneDevice(ctx, L, g, env, z) {
+  const { px, py } = L;
+  drawSoftShadow(ctx, px, py, PHONE.w, PHONE.h, PHONE.r, 1.4);
+  ctx.fillStyle = "#3A3A3C";
+  drawRoundedRect(ctx, px - 4, py + 150, 8, 70, 3);
+  ctx.fill();
+  drawRoundedRect(ctx, px - 4, py + 240, 8, 70, 3);
+  ctx.fill();
+  drawRoundedRect(ctx, px + PHONE.w - 4, py + 200, 8, 110, 3);
+  ctx.fill();
+  const frame = ctx.createLinearGradient(px, py, px + PHONE.w, py + PHONE.h);
+  frame.addColorStop(0, "#2C2C2E");
+  frame.addColorStop(0.5, "#1C1C1E");
+  frame.addColorStop(1, "#2C2C2E");
+  ctx.fillStyle = frame;
+  drawRoundedRect(ctx, px, py, PHONE.w, PHONE.h, PHONE.r);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  drawPhoneScreen(ctx, L, g, env, z);
+}
+
+function drawPhone(ctx, L, g, env) {
+  const { t, pal } = env;
+  const a = L.flag ? phoneRevealStart(env.dur) : Infinity;
+  const z = L.flag && L.target ? easeInOutQuad(ramp(t, a, 0.6)) : 0;
+  const intro = easeOutCubic(ramp(t, 0, 0.5));
+  const floatY = Math.sin(t * 1.15 + (env.seed % 17)) * 4 * (1 - z) + (1 - intro) * 26;
+  const scale = 1 + 0.55 * z;
+  const T = L.target;
+  const tcx = T ? T.x + T.w / 2 : L.cx;
+  const tcy = T ? T.y + T.h / 2 : L.py + PHONE.h / 2;
+
+  ctx.save();
+  ctx.globalAlpha *= lerp(0.7, 1, intro);
+  if (T && z > 0) {
+    ctx.translate(tcx, tcy);
+    ctx.scale(scale, scale);
+    ctx.translate(-tcx, -tcy);
+  }
+  ctx.translate(0, floatY);
+  drawPhoneDevice(ctx, L, g, env, z);
+
+  const { sx, sy, sw, sh } = L;
+  if (L.flag && t < a + 0.2) {
+    // "Pause" scan: a soft line sweeps the screen while the viewer hunts for the red flag.
+    const fade = 1 - ramp(t, a - 0.1, 0.3);
+    ctx.save();
+    drawRoundedRect(ctx, sx, sy, sw, sh, PHONE.r - 14);
+    ctx.clip();
+    const yy = sy + posMod(t * 380, sh + 120) - 60;
+    const sg = ctx.createLinearGradient(0, yy - 60, 0, yy + 8);
+    sg.addColorStop(0, rgba(pal.secondary, 0));
+    sg.addColorStop(1, rgba(pal.secondary, 0.22 * fade));
+    ctx.fillStyle = sg;
+    ctx.fillRect(sx, yy - 60, sw, 68);
+    ctx.fillStyle = rgba(pal.secondary, 0.55 * fade);
+    ctx.fillRect(sx, yy + 6, sw, 2.5);
+    ctx.restore();
+  }
+  if (T && z > 0) {
+    // Dim everything except the red flag, then draw a glowing red box around it.
+    ctx.save();
+    drawRoundedRect(ctx, sx, sy, sw, sh, PHONE.r - 14);
+    ctx.clip();
+    const pad = 9;
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.5 * z).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.rect(sx, sy, sw, sh);
+    drawRoundedRect(ctx, T.x - pad, T.y - pad, T.w + pad * 2, T.h + pad * 2, 10);
+    ctx.fill("evenodd");
+    ctx.restore();
+    const pulse = 0.5 + 0.5 * Math.sin((t - a) * 6);
+    drawGlow(ctx, tcx, tcy, Math.max(T.w, T.h) * 0.9 + 40, pal.danger, (0.18 + 0.12 * pulse) * z);
+    const bx = T.x - pad;
+    const by = T.y - pad;
+    const bw = T.w + pad * 2;
+    const bh = T.h + pad * 2;
+    const perim = 2 * (bw + bh);
+    const draw = easeOutCubic(ramp(t, a + 0.15, 0.5));
+    ctx.save();
+    ctx.setLineDash([perim * draw, perim]);
+    ctx.strokeStyle = rgba(pal.danger, 1);
+    ctx.lineWidth = 4.5 / scale;
+    drawRoundedRect(ctx, bx, by, bw, bh, 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  if (!L.hasSide) return;
+  drawPhoneSide(ctx, L, g, env, { a, z, tcx, tcy, scale });
+}
+
+function drawPhoneSide(ctx, L, g, env, rv) {
+  const { t, pal } = env;
+  const x = L.side.x;
+  const w = L.side.w;
+  const se = easeOutCubic(ramp(t, 0.1, 0.5));
+  ctx.save();
+  ctx.globalAlpha *= lerp(0.6, 1, se);
+  const safe = L.tpl === "report_spam";
+  const accent = L.flag ? pal.danger : safe ? pal.safe : pal.secondary;
+  if (!L.flag) {
+    let y = 330;
+    drawPill(ctx, L.sideLabel, x, y, { bg: rgba(accent, 0.16), stroke: rgba(accent, 0.75), fg: "#FFFFFF", padX: 22 });
+    y += Math.round(L.sideLabel.fontSize * 1.85) + 30;
+    if (L.caption) {
+      drawTextLayout(ctx, L.caption, x, y, { color: pal.text, lineReveal: (i) => revealLine(t, 0.2 + i * 0.1) });
+    }
+    ctx.restore();
+    return;
+  }
+  const revealed = t >= rv.a;
+  if (!revealed || rv.z < 0.35) {
+    // Pre-reveal: PAUSE pill, the question and a countdown bar.
+    const y0 = 360;
+    const ph = Math.round(L.sideLabel.fontSize * 1.9);
+    const pulse = 0.6 + 0.4 * Math.sin(t * 7);
+    ctx.fillStyle = rgba(pal.primary, 0.16);
+    const pillW = L.sideLabel.width + 92;
+    drawRoundedRect(ctx, x, y0, pillW, ph, ph / 2);
+    ctx.fill();
+    ctx.strokeStyle = rgba(pal.primary, 0.85);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = rgba(pal.primary, pulse);
+    ctx.fillRect(x + 24, y0 + ph * 0.28, 7, ph * 0.44);
+    ctx.fillRect(x + 37, y0 + ph * 0.28, 7, ph * 0.44);
+    drawTextLayout(ctx, L.sideLabel, x + 62, y0 + (ph - L.sideLabel.height) / 2, { color: "#FFFFFF" });
+    const qy = y0 + ph + 34;
+    drawTextLayout(ctx, L.question, x, qy, { color: pal.text });
+    const by = qy + L.question.height + 36;
+    const prog = clamp(t / Math.max(rv.a, 0.1), 0, 1);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.10)";
+    drawRoundedRect(ctx, x, by, w - 60, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = rgba(pal.primary, 0.95);
+    drawRoundedRect(ctx, x, by, (w - 60) * prog, 10, 5);
+    ctx.fill();
+  }
+  if (revealed && rv.z > 0) {
+    // Post-reveal: red callout card + arrow pointing at the boxed red flag on the phone.
+    const k = clamp((rv.z - 0.2) / 0.8, 0, 1);
+    ctx.save();
+    ctx.globalAlpha *= k;
+    const pillL = fitText(ctx, "RED FLAG", { maxWidth: 300, maxFont: 24, minFont: 20, weight: 800, maxLines: 1, lineHeight: 1.0, report: false });
+    const padIn = 40;
+    let h = padIn + Math.round(pillL.fontSize * 1.85) + 22 + L.callout.height + padIn;
+    if (L.caption) h += 22 + L.caption.height;
+    const cy = clamp(rv.tcy - h / 2, 170, 980 - h);
+    drawGlassPanel(ctx, x, cy, w - 40, h, 22, pal, pal.danger, { edgeAlpha: 0.85 });
+    ctx.fillStyle = pal.danger;
+    drawRoundedRect(ctx, x + 24, cy, w - 88, 5, 2.5);
+    ctx.fill();
+    let yy = cy + padIn;
+    drawPill(ctx, pillL, x + padIn, yy, { bg: rgba(pal.danger, 0.95), fg: "#FFFFFF", padX: 20, dot: true, dotColor: "#FFFFFF" });
+    yy += Math.round(pillL.fontSize * 1.85) + 22;
+    drawTextLayout(ctx, L.callout, x + padIn, yy, { color: "#FFFFFF" });
+    yy += L.callout.height;
+    if (L.caption) {
+      yy += 22;
+      drawTextLayout(ctx, L.caption, x + padIn, yy, { color: pal.muted });
+    }
+    // Arrow from the card to the highlighted element.
+    const T = L.target;
+    const tipX = rv.tcx + (T.w * rv.scale) / 2 + 22;
+    const tipY = rv.tcy;
+    const fromX = x - 8;
+    const fromY = clamp(tipY, cy + 30, cy + h - 30);
+    if (fromX - tipX > 30) {
+      const ap = easeOutCubic(ramp(t, rv.a + 0.35, 0.4));
+      const ex = lerp(fromX, tipX, ap);
+      const ey = lerp(fromY, tipY, ap);
+      ctx.strokeStyle = rgba(pal.danger, 1);
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      const ang = Math.atan2(ey - fromY, ex - fromX);
+      ctx.fillStyle = rgba(pal.danger, 1);
+      ctx.beginPath();
+      ctx.moveTo(ex + Math.cos(ang) * 6, ey + Math.sin(ang) * 6);
+      ctx.lineTo(ex - Math.cos(ang - 0.5) * 26, ey - Math.sin(ang - 0.5) * 26);
+      ctx.lineTo(ex - Math.cos(ang + 0.5) * 26, ey - Math.sin(ang + 0.5) * 26);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
 // Template: generic (fallback for unknown types or empty item lists)
 // ---------------------------------------------------------------------------
 
@@ -3435,6 +3981,7 @@ const TEMPLATES = {
   checklist: { layout: layoutChecklist, draw: drawChecklist },
   title_card: { layout: layoutTitleCard, draw: drawTitleCard },
   end_screen: { layout: layoutEndScreen, draw: drawEndScreen },
+  phone: { layout: layoutPhone, draw: drawPhone },
   generic: { layout: layoutGeneric, draw: drawGeneric },
 };
 
@@ -3507,6 +4054,12 @@ function backdropFor(key, g, env) {
       };
     case "headline":
       return { accent: pal.secondary, accent2: pal.danger, glow: 0.18 };
+    case "phone":
+      return {
+        accent: g.phone_template === "report_spam" ? pal.safe : hasText(g.flag) ? pal.danger : pal.secondary,
+        accent2: pal.secondary,
+        glow: 0.16,
+      };
     default:
       return { accent: accentColor(pal, g.accent, pal.secondary), accent2: pal.secondary, glow: 0.18 };
   }

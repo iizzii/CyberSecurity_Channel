@@ -262,7 +262,7 @@ def _build_director_prompt(
         f"- set_id ({len(SetId)} exact values): {[e.value for e in SetId]}\n"
         f"- camera_move (7 exact values): {[e.value for e in CameraMove]}\n"
         f"- beat (5 exact values): {[e.value for e in BeatId]}\n"
-        f"- actor.role (4 exact values): {[e.value for e in ActorRole]}\n"
+        f"- actor.role ({len(ActorRole)} exact values; 'host' = the locked channel anchor, ONLY alone in set 'host_studio'): {[e.value for e in ActorRole]}\n"
         f"- actor.slot (3 exact values, UNIQUE per shot): {[e.value for e in ActorSlot]}\n"
         f"- actor.face (6 exact values): {[e.value for e in FaceExpression]}\n"
         f"- actor.anim (10 exact values): {[e.value for e in ActorAnim]}\n"
@@ -471,6 +471,32 @@ def _strip_json_fences(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
+def _repair_short_cast(set_id: str, actors: list[Any]) -> list[dict[str, Any]]:
+    """Host only in host_studio (alone, centred); split screens always bind both halves."""
+    clean = [dict(a) for a in actors if isinstance(a, dict)]
+    if set_id == "giant_phone_ui":
+        return []
+    if set_id == "host_studio":
+        src = next((a for a in clean if a.get("role") == "host"), {})
+        return [{"role": "host", "slot": "center", "face": src.get("face") or "calm", "anim": src.get("anim") or "pointing"}]
+    for a in clean:
+        if a.get("role") == "host":
+            a["role"] = "authority"
+    if set_id == "split_screen_call":
+        by_slot = {a.get("slot"): a for a in clean}
+        center = by_slot.pop("center", None)
+        if center is not None:
+            want = "right" if center.get("role") == "scammer" else "left"
+            if want in by_slot:
+                want = "left" if want == "right" else "right"
+            if want not in by_slot:
+                by_slot[want] = {**center, "slot": want}
+        by_slot.setdefault("left", {"role": "victim", "slot": "left", "face": "suspicious", "anim": "answering_call"})
+        by_slot.setdefault("right", {"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "answering_call"})
+        clean = [by_slot["left"], by_slot["right"]]
+    return clean
+
+
 def _normalize_candidate_payload(
     raw: dict[str, Any],
     *,
@@ -643,6 +669,7 @@ def _normalize_candidate_payload(
                     s["props"] = s["props"][:2]
             elif isinstance(s.get("props"), list):
                 s["props"] = s["props"][:4]
+            s["actors"] = _repair_short_cast(str(s.get("set_id") or ""), s.get("actors") or [])
             norm_shots.append(s)
 
         # Strip unrelated call/Wi-Fi templates, scam lock_icon, and cute calm scammer face
