@@ -215,78 +215,92 @@ def _call_gemini(
         raise RuntimeError("GEMINI_API_KEY, GEMINI_API_KEY1, or GEMINI_API_KEY2 is required.")
 
     last_err = ""
-    for model_name in models:
-        for key_idx, key in enumerate(keys, start=1):
-            client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
-            cap_thinking = False
-            for attempt in range(2):
-                try:
-                    cfg_kwargs: dict[str, Any] = {
-                        "temperature": temperature,
-                        "max_output_tokens": max_output_tokens,
-                    }
-                    if use_search:
-                        cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
-                    elif json_mode:
-                        cfg_kwargs["response_mime_type"] = "application/json"
-                    if cap_thinking and hasattr(types, "ThinkingConfig"):
-                        cfg_kwargs["thinking_config"] = types.ThinkingConfig(
-                            thinking_budget=min(2048, max(512, max_output_tokens // 8))
-                        )
-
-                    resp = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(**cfg_kwargs),
-                    )
-                    text = ""
+    wave_delays = (15.0, 35.0)
+    for wave in range(len(wave_delays) + 1):
+        saw_transient = False
+        for model_name in models:
+            for key_idx, key in enumerate(keys, start=1):
+                client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
+                cap_thinking = False
+                for attempt in range(2):
                     try:
-                        text = (resp.text or "").strip()
-                    except Exception:
-                        text = ""
-                    cands = getattr(resp, "candidates", None) or []
-                    if not text and cands:
-                        content = getattr(cands[0], "content", None)
-                        parts = getattr(content, "parts", None) or []
-                        text = "".join(
-                            str(getattr(p, "text", "") or "")
-                            for p in parts
-                            if not getattr(p, "thought", False)
-                        ).strip()
-                    if not text:
-                        fin = getattr(cands[0], "finish_reason", None) if cands else None
-                        usage = getattr(resp, "usage_metadata", None)
-                        thoughts = getattr(usage, "thoughts_token_count", None)
-                        out_toks = getattr(usage, "candidates_token_count", None)
-                        cap_thinking = True
-                        raise RuntimeError(
-                            f"Empty Gemini response (finish_reason={fin}, thoughts={thoughts}, out={out_toks})."
+                        cfg_kwargs: dict[str, Any] = {
+                            "temperature": temperature,
+                            "max_output_tokens": max_output_tokens,
+                        }
+                        if use_search:
+                            cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
+                        elif json_mode:
+                            cfg_kwargs["response_mime_type"] = "application/json"
+                        if cap_thinking and hasattr(types, "ThinkingConfig"):
+                            cfg_kwargs["thinking_config"] = types.ThinkingConfig(
+                                thinking_budget=min(2048, max(512, max_output_tokens // 8))
+                            )
+
+                        resp = client.models.generate_content(
+                            model=model_name,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(**cfg_kwargs),
                         )
-                    grounded: list[dict[str, str]] = []
-                    if cands:
-                        gm = getattr(cands[0], "grounding_metadata", None)
-                        for chunk in (getattr(gm, "grounding_chunks", None) or []):
-                            web = getattr(chunk, "web", None)
-                            if web and getattr(web, "uri", None):
-                                grounded.append(
-                                    {
-                                        "title": str(getattr(web, "title", "") or "").strip()[:80],
-                                        "url": str(web.uri).strip(),
-                                    }
-                                )
-                    return text, model_name, grounded
-                except Exception as exc:
-                    last_err = redact_secrets(f"{type(exc).__name__}: {str(exc)[:280]}", keys)
-                    print(
-                        f"  WARN: model={model_name} key#{key_idx} search={use_search} attempt={attempt + 1} failed: {last_err}",
-                        file=sys.stderr,
-                    )
-                    if is_quota_exhausted_error(last_err):
+                        text = ""
+                        try:
+                            text = (resp.text or "").strip()
+                        except Exception:
+                            text = ""
+                        cands = getattr(resp, "candidates", None) or []
+                        if not text and cands:
+                            content = getattr(cands[0], "content", None)
+                            parts = getattr(content, "parts", None) or []
+                            text = "".join(
+                                str(getattr(p, "text", "") or "")
+                                for p in parts
+                                if not getattr(p, "thought", False)
+                            ).strip()
+                        if not text:
+                            fin = getattr(cands[0], "finish_reason", None) if cands else None
+                            usage = getattr(resp, "usage_metadata", None)
+                            thoughts = getattr(usage, "thoughts_token_count", None)
+                            out_toks = getattr(usage, "candidates_token_count", None)
+                            cap_thinking = True
+                            raise RuntimeError(
+                                f"Empty Gemini response (finish_reason={fin}, thoughts={thoughts}, out={out_toks})."
+                            )
+                        grounded: list[dict[str, str]] = []
+                        if cands:
+                            gm = getattr(cands[0], "grounding_metadata", None)
+                            for chunk in (getattr(gm, "grounding_chunks", None) or []):
+                                web = getattr(chunk, "web", None)
+                                if web and getattr(web, "uri", None):
+                                    grounded.append(
+                                        {
+                                            "title": str(getattr(web, "title", "") or "").strip()[:80],
+                                            "url": str(web.uri).strip(),
+                                        }
+                                    )
+                        return text, model_name, grounded
+                    except Exception as exc:
+                        last_err = redact_secrets(f"{type(exc).__name__}: {str(exc)[:280]}", keys)
+                        print(
+                            f"  WARN: wave={wave + 1} model={model_name} key#{key_idx} search={use_search} attempt={attempt + 1} failed: {last_err}",
+                            file=sys.stderr,
+                        )
+                        if is_quota_exhausted_error(last_err):
+                            break
+                        if any(
+                            tok in last_err
+                            for tok in ("503", "500", "504", "UNAVAILABLE", "DEADLINE", "Empty Gemini", "Connection")
+                        ):
+                            saw_transient = True
+                        if attempt == 0 and "404" not in last_err and "400" not in last_err:
+                            time.sleep(5.0)
+                            continue
                         break
-                    if attempt == 0 and "404" not in last_err and "400" not in last_err:
-                        time.sleep(5.0)
-                        continue
-                    break
+        if saw_transient and wave < len(wave_delays):
+            wait_s = wave_delays[wave]
+            print(f"  WARN: transient Gemini outage (wave {wave + 1}); backing off {wait_s:.0f}s before retry...", file=sys.stderr)
+            time.sleep(wait_s)
+            continue
+        break
     raise RuntimeError(f"All Gemini models failed ({models}) across {len(keys)} key(s): {last_err}")
 
 
@@ -453,8 +467,9 @@ def research_topic(
         return dossier, grounded
     except Exception as exc:
         print(f"  WARN: Search-grounded call failed ({exc}); retrying without search tool.", file=sys.stderr)
+        ungrounded_prompt = prompt.replace("using Google Search and ", "using ")
         dossier, model, _ = _call_gemini(
-            prompt,
+            ungrounded_prompt,
             api_key=api_key,
             primary_model=primary_model,
             use_search=False,
@@ -1227,11 +1242,18 @@ def generate_chapter(
                 return ch
             if not hard and (best is None or len(soft) < len(best[1])):
                 best = (ch, soft)
+            if not hard and len(soft) <= 1 and attempt >= 2:
+                break
             feedback = "\n".join(f"- {x}" for x in (*hard, *soft))
         except Exception as exc:
             if is_quota_exhausted_error(str(exc)) and "stopping" in str(exc):
                 raise
-            feedback = f"- Validation error: {str(exc)[:1500]}"
+            err_msg = str(exc)
+            if "All Gemini models failed" in err_msg:
+                print(f"  WARN ch {chapter_index:02d} attempt {attempt}/{max_retries}: API outage ({err_msg[:220]}); sleeping 20s...", file=sys.stderr)
+                time.sleep(20.0)
+                continue
+            feedback = f"- Validation error: {err_msg[:1500]}"
         print(f"  RETRY ch {chapter_index:02d} attempt {attempt}/{max_retries}: {feedback[:400]}", file=sys.stderr)
 
     if best is not None:
