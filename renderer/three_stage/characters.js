@@ -427,15 +427,182 @@ function addAccessory(headGroup, torso, accessory, preset) {
   }
 }
 
+const HAT_ACCESSORIES = new Set(["hoodie", "cap", "badge"]);
+
+/**
+ * Blocky hair styles (episode cast). Head cube is 0.76 (top y=0.38, face plane z=0.386); every
+ * piece stays above the brow line (y > 0.2) or behind the face so expressions always read.
+ */
+function addHair(headGroup, look, accessory) {
+  if (!look || !look.hair || look.hair === "bald") return;
+  const mat = makeToonMaterial(new THREE.Color(look.hairHex || "#1F2937").getHex());
+  const add = (w, h, d, x, y, z, rotZ = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (rotZ) m.rotation.z = rotZ;
+    m.castShadow = true;
+    headGroup.add(m);
+    return m;
+  };
+  const style = look.hair;
+  const hatted = HAT_ACCESSORIES.has(accessory);
+
+  // Back / sides first (still visible under caps & hoods)
+  if (style === "long") {
+    add(0.84, 0.86, 0.16, 0, -0.06, -0.38);
+    add(0.1, 0.62, 0.64, -0.42, -0.02, -0.05);
+    add(0.1, 0.62, 0.64, 0.42, -0.02, -0.05);
+  } else if (style !== "buzz" && style !== "mohawk") {
+    add(0.8, 0.42, 0.12, 0, 0.14, -0.38);
+  }
+  if (hatted) return;
+
+  switch (style) {
+    case "buzz":
+      add(0.79, 0.06, 0.79, 0, 0.405, 0);
+      break;
+    case "mohawk":
+      add(0.79, 0.04, 0.79, 0, 0.4, 0);
+      add(0.16, 0.28, 0.76, 0, 0.53, -0.02);
+      break;
+    case "spiky":
+      add(0.8, 0.12, 0.8, 0, 0.43, 0);
+      for (const [sx, sz, rz] of [
+        [-0.26, 0.12, 0.35],
+        [0.0, 0.16, 0.0],
+        [0.26, 0.12, -0.35],
+        [-0.14, -0.18, 0.2],
+        [0.16, -0.18, -0.2],
+      ]) {
+        add(0.17, 0.24, 0.17, sx, 0.56, sz, rz);
+      }
+      break;
+    case "bun":
+      add(0.8, 0.13, 0.8, 0, 0.43, 0);
+      add(0.3, 0.26, 0.3, 0, 0.6, -0.14);
+      break;
+    case "afro":
+      // Front kept at z <= 0.37 so it frames (never covers) the face plane.
+      add(1.0, 0.44, 0.86, 0, 0.45, -0.06);
+      add(0.14, 0.4, 0.7, -0.47, 0.18, -0.08);
+      add(0.14, 0.4, 0.7, 0.47, 0.18, -0.08);
+      break;
+    case "fringe":
+      add(0.8, 0.14, 0.8, 0, 0.43, 0);
+      add(0.8, 0.14, 0.1, 0, 0.31, 0.37, 0.06);
+      break;
+    case "long":
+    case "short":
+    default:
+      add(0.8, 0.14, 0.8, 0, 0.43, 0);
+      add(0.8, 0.08, 0.1, 0, 0.34, 0.37);
+      break;
+  }
+}
+
+function luminance(hex) {
+  const c = new THREE.Color(hex);
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+}
+
+/** Outfit extras (episode cast): tie, jacket, lanyard, apron, backpack, hi-vis, mask, shades, robe. */
+function addOutfitExtras(headGroup, torso, look, torsoColor, accessory) {
+  if (!look || !Array.isArray(look.extras) || look.extras.length === 0) return;
+  const accent = new THREE.Color(look.stripeHex || "#FF2E4C").getHex();
+  const darkTorso = luminance(torsoColor) < 0.25;
+  const box = (parent, w, h, d, color, x, y, z, opts = {}) => {
+    const m = makeOutlinedBox(w, h, d, color, { outlineOpacity: 0.3, ...opts });
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  for (const extra of look.extras) {
+    switch (extra) {
+      case "jacket":
+        if (darkTorso) {
+          // Suit: light shirt V-panel under a dark jacket (torso + arms stay jacket-coloured)
+          box(torso, 0.26, 0.92, 0.03, 0xf8fafc, 0, 0.02, 0.282, { outline: false });
+        } else {
+          const lapel = new THREE.Color(torsoColor).multiplyScalar(0.55).getHex();
+          box(torso, 0.3, 1.0, 0.04, lapel, -0.31, 0.0, 0.285);
+          box(torso, 0.3, 1.0, 0.04, lapel, 0.31, 0.0, 0.285);
+        }
+        break;
+      case "tie": {
+        const tieColor = darkTorso ? accent : 0x7f1d1d;
+        box(torso, 0.16, 0.1, 0.05, tieColor, 0, 0.42, 0.3, { outline: false });
+        box(torso, 0.12, 0.5, 0.04, tieColor, 0, 0.12, 0.3, { outline: false });
+        break;
+      }
+      case "lanyard": {
+        const strap = makeToonMaterial(accent);
+        for (const sx of [-0.12, 0.12]) {
+          const s = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.02), strap);
+          s.position.set(sx, 0.26, 0.29);
+          s.rotation.z = sx < 0 ? -0.3 : 0.3;
+          torso.add(s);
+        }
+        box(torso, 0.2, 0.24, 0.03, 0xf8fafc, 0, -0.02, 0.3, { outlineOpacity: 0.5 });
+        box(torso, 0.2, 0.06, 0.035, accent, 0, 0.07, 0.302, { outline: false });
+        break;
+      }
+      case "apron":
+        box(torso, 0.72, 0.86, 0.04, accent, 0, -0.1, 0.29);
+        box(torso, 0.08, 0.2, 0.03, accent, -0.22, 0.42, 0.29, { outline: false });
+        box(torso, 0.08, 0.2, 0.03, accent, 0.22, 0.42, 0.29, { outline: false });
+        break;
+      case "backpack":
+        box(torso, 0.66, 0.74, 0.28, darkTorso ? accent : 0x1e293b, 0, 0.04, -0.42);
+        box(torso, 0.08, 0.92, 0.03, 0x111827, -0.25, 0.04, 0.285, { outline: false });
+        box(torso, 0.08, 0.92, 0.03, 0x111827, 0.25, 0.04, 0.285, { outline: false });
+        break;
+      case "hivis":
+        for (const sy of [0.2, -0.28]) {
+          const band = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.57), makeGlowMaterial(0xe5e7eb, 0.95));
+          band.position.set(0, sy, 0);
+          torso.add(band);
+        }
+        break;
+      case "mask":
+        box(headGroup, 0.8, 0.28, 0.06, 0x111827, 0, -0.2, 0.41, { outlineOpacity: 0.5 });
+        break;
+      case "sunglasses":
+        if (accessory === "glasses") break;
+        for (const sx of [-0.18, 0.18]) {
+          box(headGroup, 0.28, 0.16, 0.05, 0x020617, sx, 0.05, 0.42, { outline: false, emissive: 0x1e293b, emissiveIntensity: 0.3 });
+        }
+        box(headGroup, 0.12, 0.04, 0.05, 0x020617, 0, 0.08, 0.42, { outline: false });
+        break;
+      case "robe":
+        box(torso, 0.14, 0.2, 0.04, 0xf8fafc, -0.09, 0.4, 0.29, { outline: false });
+        box(torso, 0.14, 0.2, 0.04, 0xf8fafc, 0.09, 0.4, 0.29, { outline: false });
+        break;
+      default:
+        break;
+    }
+  }
+}
+
 /**
  * Create an articulated blocky character rig ready to animate deterministically.
+ *
+ * Optional `actorSpec.look` (from cast.js) overrides the role preset with an episode-specific
+ * skin tone, hair, outfit colours, body build and outfit extras so every episode has its own cast.
  */
 export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const role = actorSpec.role || "victim";
   const preset = ROLE_PRESETS[role] || ROLE_PRESETS.victim;
+  const look = actorSpec.look || null;
+  const hexOf = (value, fallback) =>
+    value ? new THREE.Color(value).getHex() : fallback;
+  const headHexStr = look && look.skinHex ? look.skinHex : preset.headHex;
+  const headColor = hexOf(look && look.skinHex, preset.headColor);
+  const stripeColor = hexOf(look && look.stripeHex, preset.stripeColor);
+  const legColor = hexOf(look && look.legHex, preset.legColor);
+  const shoeColor = hexOf(look && look.shoeHex, preset.shoeColor);
   const torsoColor = actorSpec.color_hex
     ? new THREE.Color(actorSpec.color_hex).getHex()
-    : preset.torsoColor;
+    : hexOf(look && look.torsoHex, preset.torsoColor);
   const accessory =
     actorSpec.accessory !== undefined && actorSpec.accessory !== null
       ? actorSpec.accessory
@@ -459,8 +626,8 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   // Accent chest stripe / collar
   const stripe = new THREE.Mesh(
     new THREE.BoxGeometry(0.94, 0.14, 0.56),
-    makeToonMaterial(preset.stripeColor, {
-      emissive: preset.stripeColor,
+    makeToonMaterial(stripeColor, {
+      emissive: stripeColor,
       emissiveIntensity: role === "scammer" ? 0.35 : 0.08,
     })
   );
@@ -474,7 +641,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
 
   const headMesh = new THREE.Mesh(
     createBeveledBoxGeometry(0.76, 0.76, 0.76, 0.12, 0.04),
-    makeToonMaterial(preset.headColor)
+    makeToonMaterial(headColor)
   );
   headMesh.castShadow = true;
   headMesh.receiveShadow = true;
@@ -499,6 +666,8 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   headGroup.add(facePlane);
 
   addAccessory(headGroup, torso, accessory, preset);
+  addHair(headGroup, look, accessory);
+  addOutfitExtras(headGroup, torso, look, torsoColor, accessory);
 
   // Compact floating 3D comic reaction markers attached to headGroup (toggled by expression)
   const shockMark = new THREE.Group();
@@ -562,7 +731,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const leftArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32 });
   leftArm.position.y = -0.36;
   leftArmPivot.add(leftArm);
-  const leftHand = makeOutlinedBox(0.3, 0.22, 0.32, preset.headColor, { outlineOpacity: 0.28 });
+  const leftHand = makeOutlinedBox(0.3, 0.22, 0.32, headColor, { outlineOpacity: 0.28 });
   leftHand.position.y = -0.82;
   leftArmPivot.add(leftHand);
 
@@ -572,7 +741,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const rightArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32 });
   rightArm.position.y = -0.36;
   rightArmPivot.add(rightArm);
-  const rightHand = makeOutlinedBox(0.3, 0.22, 0.32, preset.headColor, { outlineOpacity: 0.28 });
+  const rightHand = makeOutlinedBox(0.3, 0.22, 0.32, headColor, { outlineOpacity: 0.28 });
   rightHand.position.y = -0.82;
   rightArmPivot.add(rightHand);
 
@@ -693,20 +862,20 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.23, 0.02, 0);
   hips.add(leftLegPivot);
-  const leftLeg = makeOutlinedBox(0.38, 0.78, 0.44, preset.legColor, { outlineOpacity: 0.35 });
+  const leftLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35 });
   leftLeg.position.y = -0.4;
   leftLegPivot.add(leftLeg);
-  const leftShoe = makeOutlinedBox(0.4, 0.18, 0.54, preset.shoeColor, { outlineOpacity: 0.3 });
+  const leftShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3 });
   leftShoe.position.set(0, -0.84, 0.05);
   leftLegPivot.add(leftShoe);
 
   const rightLegPivot = new THREE.Group();
   rightLegPivot.position.set(0.23, 0.02, 0);
   hips.add(rightLegPivot);
-  const rightLeg = makeOutlinedBox(0.38, 0.78, 0.44, preset.legColor, { outlineOpacity: 0.35 });
+  const rightLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35 });
   rightLeg.position.y = -0.4;
   rightLegPivot.add(rightLeg);
-  const rightShoe = makeOutlinedBox(0.4, 0.18, 0.54, preset.shoeColor, { outlineOpacity: 0.3 });
+  const rightShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3 });
   rightShoe.position.set(0, -0.84, 0.05);
   rightLegPivot.add(rightShoe);
 
@@ -715,6 +884,12 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   root.position.set(slotX, 0, 0);
   if (actorSpec.slot === "left") root.rotation.y = 0.24;
   else if (actorSpec.slot === "right") root.rotation.y = -0.24;
+  // Episode-cast body build (kids shorter, seniors a touch stockier); scales about the feet.
+  if (look && Array.isArray(look.build)) {
+    const bw = clamp(Number(look.build[0]) || 1, 0.85, 1.12);
+    const bh = clamp(Number(look.build[1]) || 1, 0.82, 1.1);
+    root.scale.set(bw, bh, bw);
+  }
 
   // Deterministic ground contact shadow disc
   const shadowDisc = new THREE.Mesh(
@@ -748,7 +923,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
     faceCanvas,
     faceCtx,
     faceTex,
-    headHex: preset.headHex,
+    headHex: headHexStr,
     spec: actorSpec,
     slotIndex,
     baseX: slotX,

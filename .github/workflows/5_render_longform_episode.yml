@@ -293,6 +293,24 @@ jobs:
             --qa-report-out out/longform_qa_report.json \
             --contact-sheet out/contact_sheet.jpg \
             --min-duration 485.0
+      - name: Generate high-CTR thumbnail (dramatic frame + big text)
+        id: thumb
+        continue-on-error: true
+        env:
+          DOC_PATH: ${{ inputs.documentary_path }}
+          DOC_ID: ${{ needs.plan.outputs.documentary_id }}
+          THUMB_PATH: ${{ needs.plan.outputs.thumbnail_path }}
+        run: |
+          if [ -n "$THUMB_PATH" ] && [ -f "$THUMB_PATH" ]; then
+            echo "INFO: Using hand-made thumbnail $THUMB_PATH"
+            cp "$THUMB_PATH" out/thumbnail.jpg
+          else
+            python -m scripts.make_longform_thumbnail \
+              --input "$DOC_PATH" \
+              --video "out/${DOC_ID}_16x9_master.mp4" \
+              --storyboards out/narration/storyboards \
+              --output out/thumbnail.jpg
+          fi
       - name: Upload master, captions & QA artifact
         id: upload-master
         uses: actions/upload-artifact@v4
@@ -303,22 +321,23 @@ jobs:
             out/longform_metadata.json
             out/longform_qa_report.json
             out/contact_sheet.jpg
+            out/thumbnail.jpg
             out/narration/captions.srt
             out/narration/timeline.json
           retention-days: 30
+          if-no-files-found: warn
       - name: Upload to YouTube (thumbnail + closed captions)
         if: inputs.publish_youtube == true
         env:
           DOC_ID: ${{ needs.plan.outputs.documentary_id }}
-          THUMB_PATH: ${{ needs.plan.outputs.thumbnail_path }}
           PRIVACY: ${{ inputs.youtube_privacy || 'unlisted' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
           EXTRA=()
-          if [ -n "$THUMB_PATH" ] && [ -f "$THUMB_PATH" ]; then
-            EXTRA+=(--thumbnail "$THUMB_PATH")
+          if [ -f out/thumbnail.jpg ]; then
+            EXTRA+=(--thumbnail out/thumbnail.jpg)
           fi
           if [ -f out/narration/captions.srt ]; then
             EXTRA+=(--captions out/narration/captions.srt)
@@ -427,6 +446,12 @@ jobs:
             else
               echo "WARN: Telegram preview MP4 is ${TG_BYTES} bytes (>50MB cap); skipping direct video upload."
             fi
+          fi
+          if [ -f out/thumbnail.jpg ]; then
+            python -m src.publish.telegram_bot \
+              --photo out/thumbnail.jpg \
+              --caption "TrapBlock auto thumbnail (1280x720)" \
+              --skip-if-unconfigured || true
           fi
           if [ -f out/contact_sheet.jpg ]; then
             python -m src.publish.telegram_bot \

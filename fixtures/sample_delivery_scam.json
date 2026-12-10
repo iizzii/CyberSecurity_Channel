@@ -56,7 +56,10 @@
           "accessory": "hoodie"
         }
       ],
-      "props": ["wifi_waves", "red_arrow"],
+      "props": [
+        "wifi_waves",
+        "red_arrow"
+      ],
       "sfx": "phone_buzz",
       "music_mood": "tense_pulse",
       "hud_label": "FAKE TEXT TRAP"
@@ -77,7 +80,9 @@
           "accessory": "glasses"
         }
       ],
-      "props": ["wifi_waves"],
+      "props": [
+        "wifi_waves"
+      ],
       "sfx": "pop_msg",
       "music_mood": "tense_pulse",
       "hud_label": "PACKAGE HELD"
@@ -106,7 +111,7 @@
       "beat": "setup",
       "narration_text": "Expecting headphones, he tapped without blinking.",
       "duration_sec": 2.2,
-      "set_id": "living_room_night",
+      "set_id": "gamer_bedroom",
       "camera_move": "static",
       "actors": [
         {
@@ -117,7 +122,9 @@
           "accessory": "glasses"
         }
       ],
-      "props": ["data_packets"],
+      "props": [
+        "data_packets"
+      ],
       "sfx": "typing_fast",
       "music_mood": "tense_pulse"
     },
@@ -135,7 +142,9 @@
         "body": "Enter full debit card number, ZIP code, and billing PIN to release box.",
         "highlight_red_text": "usps-track-fee.xyz"
       },
-      "props": ["warning_stamp"],
+      "props": [
+        "warning_stamp"
+      ],
       "sfx": "typing_fast",
       "music_mood": "tense_pulse"
     },
@@ -161,7 +170,9 @@
         "body": "Card captured! Triggering bank login & spoofed call sequence.",
         "highlight_red_text": "Card captured!"
       },
-      "props": ["data_packets"],
+      "props": [
+        "data_packets"
+      ],
       "sfx": "glitch_zap",
       "music_mood": "escalation_drive",
       "hud_label": "LIVE CAPTURE"
@@ -189,7 +200,10 @@
           "accessory": "hoodie"
         }
       ],
-      "props": ["glowing_cable", "data_packets"],
+      "props": [
+        "glowing_cable",
+        "data_packets"
+      ],
       "sfx": "glitch_zap",
       "music_mood": "escalation_drive"
     },
@@ -222,7 +236,9 @@
         "body": "Caller ID spoofed to match the back of his card.",
         "highlight_red_text": "spoofed"
       },
-      "props": ["glowing_cable"],
+      "props": [
+        "glowing_cable"
+      ],
       "sfx": "phone_buzz",
       "music_mood": "escalation_drive",
       "hud_label": "SPOOFED CALL"
@@ -250,7 +266,9 @@
           "accessory": "headset"
         }
       ],
-      "props": ["ai_voice_box"],
+      "props": [
+        "ai_voice_box"
+      ],
       "sfx": "alarm_ping",
       "music_mood": "escalation_drive",
       "hud_label": "AI VOICE CLONE"
@@ -269,7 +287,9 @@
         "body": "Enter 849201 to approve new external wire transfer.",
         "highlight_red_text": "849201"
       },
-      "props": ["warning_stamp"],
+      "props": [
+        "warning_stamp"
+      ],
       "sfx": "alarm_ping",
       "music_mood": "escalation_drive"
     },
@@ -303,7 +323,10 @@
         "amount_start": 4500,
         "amount_end": 1800
       },
-      "props": ["lock_icon", "cash_stacks"],
+      "props": [
+        "lock_icon",
+        "cash_stacks"
+      ],
       "sfx": "bass_drop",
       "music_mood": "escalation_drive"
     },
@@ -337,7 +360,10 @@
         "amount_start": 1800,
         "amount_end": 0
       },
-      "props": ["cash_stacks", "glowing_cable"],
+      "props": [
+        "cash_stacks",
+        "glowing_cable"
+      ],
       "sfx": "cash_drain",
       "music_mood": "escalation_drive"
     },
@@ -355,7 +381,9 @@
         "body": "Look closely at the domain before tapping any link.",
         "highlight_red_text": "usps-track-fee.xyz"
       },
-      "props": ["warning_stamp"],
+      "props": [
+        "warning_stamp"
+      ],
       "sfx": "record_scratch",
       "music_mood": "freeze_cut",
       "hud_label": "HOLD UP!"
@@ -374,7 +402,9 @@
         "body": "Lookalike domain using dash words and a .xyz ending.",
         "highlight_red_text": "usps-track-fee.xyz"
       },
-      "props": ["red_arrow"],
+      "props": [
+        "red_arrow"
+      ],
       "sfx": "alarm_ping",
       "music_mood": "defense_resolve",
       "hud_label": "RED FLAG!"
@@ -384,7 +414,7 @@
       "beat": "twist_defense",
       "narration_text": "Real carriers never text random fee links.",
       "duration_sec": 2.3,
-      "set_id": "office_hr_desk",
+      "set_id": "cyber_ops_center",
       "camera_move": "whip_pan",
       "actors": [
         {
@@ -395,7 +425,9 @@
           "accessory": "badge"
         }
       ],
-      "props": ["lock_icon"],
+      "props": [
+        "lock_icon"
+      ],
       "sfx": "whoosh",
       "music_mood": "defense_resolve",
       "hud_label": "DEFENSE #1"
@@ -416,7 +448,9 @@
           "accessory": "glasses"
         }
       ],
-      "props": ["lock_icon"],
+      "props": [
+        "lock_icon"
+      ],
       "sfx": "whoosh",
       "music_mood": "defense_resolve",
       "hud_label": "USE OFFICIAL APP"
@@ -444,7 +478,9 @@
           "accessory": "hoodie"
         }
       ],
-      "props": ["lock_icon"],
+      "props": [
+        "lock_icon"
+      ],
       "sfx": "pop_msg",
       "music_mood": "defense_resolve",
       "hud_label": "GUARD 2FA CODES"
@@ -472,9 +508,14 @@
           "accessory": "hoodie"
         }
       ],
-      "props": ["wifi_waves"],
+      "props": [
+        "wifi_waves"
+      ],
       "sfx": "whoosh",
       "music_mood": "tense_pulse"
     }
-  ]
+  ],
+  "victim_persona": "young_adult",
+  "scammer_persona": "fake_courier",
+  "authority_persona": "bank_fraud_team"
 }

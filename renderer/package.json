@@ -7,7 +7,7 @@
   "scripts": {
     "render": "node three_stage/render_video.mjs",
     "gallery": "node three_stage/render_set_gallery.mjs",
-    "check": "node --check three_stage/materials.js && node --check three_stage/screen_ui.js && node --check three_stage/characters.js && node --check three_stage/props.js && node --check three_stage/sets.js && node --check three_stage/camera.js && node --check three_stage/graphics.js && node --check three_stage/hud.js && node --check three_stage/stage.js && node --check three_stage/render_video.mjs && node --check three_stage/render_set_gallery.mjs"
+    "check": "node --check three_stage/materials.js && node --check three_stage/screen_ui.js && node --check three_stage/cast.js && node --check three_stage/characters.js && node --check three_stage/props.js && node --check three_stage/sets.js && node --check three_stage/camera.js && node --check three_stage/graphics.js && node --check three_stage/hud.js && node --check three_stage/stage.js && node --check three_stage/render_video.mjs && node --check three_stage/render_set_gallery.mjs"
   },
   "dependencies": {
     "playwright": "1.49.1",

@@ -1,11 +1,13 @@
 /**
- * Twelve distinct reusable Roblox-inspired low-poly 3D mini-sets matching SetId:
- *   1. living_room_night    7. atm_street
- *   2. hacker_den           8. crypto_tunnel
- *   3. giant_phone_ui       9. courtroom_jail
- *   4. bank_vault          10. office_hr_desk
+ * Sixteen distinct reusable Roblox-inspired low-poly 3D mini-sets matching SetId:
+ *   1. living_room_night    7. atm_street          13. gamer_bedroom
+ *   2. hacker_den           8. crypto_tunnel       14. checkout_counter
+ *   3. giant_phone_ui       9. courtroom_jail      15. parking_lot_qr
+ *   4. bank_vault          10. office_hr_desk      16. cyber_ops_center
  *   5. server_rack_room    11. front_door_delivery
  *   6. cafe_wifi           12. split_screen_call
+ *
+ * Per-episode lighting grades are applied on top by cast.js (applyGradeToSet).
  *
  * Each set returns:
  *   { group, background, fog, lights, screenAnchor, hasEmbeddedScreen, update(t), dispose() }
@@ -1046,6 +1048,401 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
   };
 }
 
+// 13. gamer_bedroom (teen / gamer room — Roblox, Discord, Steam, console scams)
+function buildGamerBedroom(screenTexture) {
+  const group = new THREE.Group();
+  const disposables = [];
+  disposables.push(addBaseFloor(group, "#2e1065", "#24094f", "#a855f7"));
+  addBackdropWalls(group, 0x1e1b4b, 0x17153b, 0xa855f7);
+
+  // Gaming desk with portrait center monitor (accepts screen_ui) + glowing ultrawide wing
+  const desk = makeOutlinedBox(3.8, 0.16, 1.2, 0x111827);
+  desk.position.set(0, 1.0, -1.85);
+  group.add(desk);
+  for (const lx of [-1.7, 1.7]) {
+    const leg = makeOutlinedBox(0.14, 1.0, 1.0, 0x0b0f19);
+    leg.position.set(lx, 0.5, -1.85);
+    group.add(leg);
+  }
+  const monFrame = makeOutlinedBox(1.42, 2.2, 0.12, 0x090d16);
+  monFrame.position.set(0, 2.36, -2.12);
+  const monScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.22, 2.02),
+    new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
+  );
+  monScreen.position.set(0, 2.36, -2.05);
+  group.add(monFrame, monScreen);
+  const wing = makeOutlinedBox(1.3, 0.8, 0.1, 0x090d16);
+  wing.position.set(-1.55, 1.72, -1.95);
+  wing.rotation.y = 0.35;
+  const wingScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.64), makeGlowMaterial(0x22d3ee, 0.9));
+  wingScreen.position.z = 0.056;
+  wing.add(wingScreen);
+  group.add(wing);
+
+  // Console + controller on desk
+  const consoleBox = makeOutlinedBox(0.5, 0.12, 0.36, 0xf8fafc);
+  consoleBox.position.set(1.15, 1.14, -1.7);
+  const pad = makeOutlinedBox(0.34, 0.08, 0.2, 0x1e293b);
+  pad.position.set(0.72, 1.12, -1.45);
+  pad.rotation.y = -0.4;
+  group.add(consoleBox, pad);
+
+  // Bed with blanket (right) & poster frames (left wall)
+  const bed = makeOutlinedBox(1.7, 0.6, 2.4, 0x334155);
+  bed.position.set(3.25, 0.3, -1.7);
+  const blanket = makeOutlinedBox(1.74, 0.16, 1.7, 0x7c3aed);
+  blanket.position.set(3.25, 0.66, -1.35);
+  const pillow = makeOutlinedBox(1.2, 0.2, 0.5, 0xe2e8f0);
+  pillow.position.set(3.25, 0.7, -2.6);
+  group.add(bed, blanket, pillow);
+  const posterColors = [0xf472b6, 0x22d3ee, 0xfacc15];
+  posterColors.forEach((col, i) => {
+    const frame = makeOutlinedBox(0.9, 1.2, 0.06, 0x0f172a);
+    frame.position.set(-3.3 + i * 1.05, 3.55, -3.0);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.04), makeGlowMaterial(col, 0.75));
+    art.position.z = 0.035;
+    frame.add(art);
+    group.add(frame);
+  });
+
+  // RGB LED strip along the ceiling line (hue cycles)
+  const rgbStrip = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.1, 0.1), makeGlowMaterial(0xa855f7, 1.0));
+  rgbStrip.position.set(0, 5.1, -2.95);
+  group.add(rgbStrip);
+  const rgbLight = new THREE.PointLight(0xa855f7, 2.2, 12, 0.7);
+  rgbLight.position.set(0, 3.6, -0.6);
+  const monitorGlow = new THREE.PointLight(0x22d3ee, 1.4, 8, 0.8);
+  monitorGlow.position.set(-1.2, 2.0, -1.0);
+  const tmpColor = new THREE.Color();
+
+  return {
+    group,
+    background: 0x120a2a,
+    fog: new THREE.Fog(0x120a2a, 11, 22),
+    lights: makeStandardLighting({
+      sky: 0xa78bfa,
+      ground: 0x1e1b4b,
+      hemiIntensity: 1.1,
+      keyColor: 0xe9d5ff,
+      keyIntensity: 1.6,
+      rimColor: 0x22d3ee,
+      rimIntensity: 1.8,
+      extraLights: [rgbLight, monitorGlow],
+    }),
+    screenAnchor: { pos: new THREE.Vector3(0, 2.36, -2.05), closeDist: 4.5 },
+    hasEmbeddedScreen: true,
+    update(t) {
+      tmpColor.setHSL((t * 0.12) % 1, 0.85, 0.55);
+      rgbStrip.material.color.copy(tmpColor);
+      rgbLight.color.copy(tmpColor);
+      wingScreen.material.opacity = 0.75 + 0.2 * Math.sin(t * 6.0);
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
+// 14. checkout_counter (store checkout — gift-card payment scams, card skimming, POS fraud)
+function buildCheckoutCounter() {
+  const group = new THREE.Group();
+  const disposables = [];
+  disposables.push(addBaseFloor(group, "#e5e7eb", "#d1d5db", "#9ca3af"));
+  addBackdropWalls(group, 0xfef3c7, 0xfde68a, 0xef4444);
+
+  // Store banner stripe
+  const banner = makeOutlinedBox(9.5, 0.6, 0.12, 0xef4444);
+  banner.position.set(0, 4.7, -2.95);
+  group.add(banner);
+
+  // Checkout counter with conveyor belt, register and card terminal
+  const counter = makeOutlinedBox(4.2, 1.1, 1.0, 0x334155);
+  counter.position.set(0.2, 0.55, -1.75);
+  const counterTop = makeOutlinedBox(4.3, 0.08, 1.06, 0xcbd5e1);
+  counterTop.position.set(0.2, 1.14, -1.75);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 0.62), makeToonMaterial(0x111827));
+  belt.position.set(-0.55, 1.2, -1.7);
+  group.add(counter, counterTop, belt);
+  const register = makeOutlinedBox(0.7, 0.5, 0.5, 0x1e293b);
+  register.position.set(1.45, 1.43, -1.85);
+  const regScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), makeGlowMaterial(0x22c55e, 0.9));
+  regScreen.position.set(1.45, 1.5, -1.59);
+  const terminal = makeOutlinedBox(0.26, 0.34, 0.12, 0x0f172a);
+  terminal.position.set(0.85, 1.36, -1.42);
+  terminal.rotation.x = -0.35;
+  const termScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.14), makeGlowMaterial(0x38bdf8, 0.95));
+  termScreen.position.set(0, 0.06, 0.065);
+  terminal.add(termScreen);
+  group.add(register, regScreen, terminal);
+
+  // Gift-card spinner rack (left) — rows of bright cards
+  const rack = makeOutlinedBox(1.5, 2.6, 0.2, 0x1f2937);
+  rack.position.set(-2.75, 1.6, -2.55);
+  group.add(rack);
+  const cardColors = [0xf97316, 0x22c55e, 0x3b82f6, 0xa855f7, 0xef4444, 0xfacc15, 0x06b6d4];
+  const cards = [];
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 3; col++) {
+      const color = cardColors[(row * 3 + col) % cardColors.length];
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.04), makeGlowMaterial(color, 0.95));
+      card.position.set(-3.18 + col * 0.43, 0.65 + row * 0.47, -2.42);
+      group.add(card);
+      cards.push(card);
+    }
+  }
+
+  // Product shelves (right)
+  for (let s = 0; s < 3; s++) {
+    const shelf = makeOutlinedBox(1.7, 0.08, 0.6, 0x94a3b8);
+    shelf.position.set(3.1, 0.9 + s * 1.05, -2.6);
+    group.add(shelf);
+    for (let p = 0; p < 4; p++) {
+      const prod = makeOutlinedBox(0.3, 0.42, 0.3, cardColors[(s + p * 2) % cardColors.length]);
+      prod.position.set(2.5 + p * 0.4, 1.15 + s * 1.05, -2.6);
+      group.add(prod);
+    }
+  }
+
+  const fluorescent = new THREE.PointLight(0xffffff, 1.6, 14, 0.8);
+  fluorescent.position.set(0, 4.6, -0.5);
+
+  return {
+    group,
+    background: 0xfef9c3,
+    fog: new THREE.Fog(0xfef9c3, 13, 26),
+    lights: makeStandardLighting({
+      sky: 0xffffff,
+      ground: 0x9ca3af,
+      hemiIntensity: 1.45,
+      keyColor: 0xffffff,
+      keyIntensity: 2.0,
+      rimColor: 0xf59e0b,
+      rimIntensity: 1.0,
+      extraLights: [fluorescent],
+    }),
+    screenAnchor: null,
+    hasEmbeddedScreen: false,
+    update(t) {
+      termScreen.material.opacity = 0.7 + 0.3 * Math.abs(Math.sin(t * 5.0));
+      cards.forEach((c, i) => {
+        c.rotation.y = Math.sin(t * 1.6 + i * 0.5) * 0.12;
+      });
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
+// 15. parking_lot_qr (street parking pay station with a tampered QR sticker — quishing)
+function buildParkingLotQr(screenTexture) {
+  const group = new THREE.Group();
+  const disposables = [];
+  disposables.push(addBaseFloor(group, "#374151", "#2f3846", "#1f2937"));
+  addBackdropWalls(group, 0x1e293b, 0x172033, 0x38bdf8);
+
+  // Painted parking bay lines
+  for (const lx of [-3.6, -1.6, 1.9, 3.9]) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 3.6), makeToonMaterial(0xfacc15));
+    line.position.set(lx, 0.012, 0.4);
+    group.add(line);
+  }
+
+  // City building windows on the back wall
+  const rng = createRng(1515);
+  const windows = [];
+  for (let i = 0; i < 22; i++) {
+    const w = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.42, 0.3),
+      makeGlowMaterial(rng() > 0.35 ? 0xfde68a : 0x38bdf8, 0.85)
+    );
+    w.position.set(-4.6 + (i % 11) * 0.92, 3.4 + Math.floor(i / 11) * 0.9, -3.0);
+    group.add(w);
+    windows.push({ mesh: w, phase: rng() * 6.28 });
+  }
+
+  // Pay station kiosk with an embedded screen (accepts screen_ui) and a QR sticker
+  const kiosk = makeOutlinedBox(1.35, 3.1, 0.9, 0x0f766e);
+  kiosk.position.set(0, 1.55, -2.25);
+  const kioskTop = makeOutlinedBox(1.5, 0.3, 1.0, 0x134e4a);
+  kioskTop.position.set(0, 3.2, -2.25);
+  const pBadge = makeOutlinedBox(0.5, 0.5, 0.06, 0x2563eb);
+  pBadge.position.set(0, 3.2, -1.72);
+  const pStem = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.02), makeGlowMaterial(0xffffff));
+  pStem.position.set(-0.08, 3.2, -1.68);
+  const pBowl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.02), makeGlowMaterial(0xffffff));
+  pBowl.position.set(0.0, 3.26, -1.68);
+  group.add(kiosk, kioskTop, pBadge, pStem, pBowl);
+  const kioskScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 1.5),
+    new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
+  );
+  kioskScreen.position.set(0, 2.15, -1.79);
+  group.add(kioskScreen);
+
+  // QR sticker (white plate + deterministic black modules) with pulsing red tamper outline
+  const qr = new THREE.Group();
+  qr.position.set(0.0, 0.95, -1.79);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), makeGlowMaterial(0xffffff));
+  qr.add(plate);
+  const qrRng = createRng(777);
+  for (let gy = 0; gy < 7; gy++) {
+    for (let gx = 0; gx < 7; gx++) {
+      const corner = (gx < 2 && gy < 2) || (gx > 4 && gy < 2) || (gx < 2 && gy > 4);
+      if (corner || qrRng() > 0.5) {
+        const mod = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.07), makeGlowMaterial(0x020617));
+        mod.position.set(-0.24 + gx * 0.08, 0.24 - gy * 0.08, 0.002);
+        qr.add(mod);
+      }
+    }
+  }
+  const tamper = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.5, 4), makeGlowMaterial(0xff2e4c, 0.9));
+  tamper.rotation.z = Math.PI / 4;
+  tamper.position.z = 0.004;
+  qr.add(tamper);
+  group.add(qr);
+
+  // Parked blocky car (right)
+  const car = new THREE.Group();
+  car.position.set(3.0, 0, -1.6);
+  const body = makeOutlinedBox(2.1, 0.7, 1.2, 0xdc2626);
+  body.position.y = 0.6;
+  const cabin = makeOutlinedBox(1.2, 0.55, 1.1, 0xb91c1c);
+  cabin.position.set(-0.1, 1.2, 0);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.36, 1.12), makeGlowMaterial(0x93c5fd, 0.55));
+  glass.position.set(-0.1, 1.22, 0);
+  car.add(body, cabin, glass);
+  for (const [wx, wz] of [[-0.65, 0.6], [0.65, 0.6], [-0.65, -0.6], [0.65, -0.6]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.2, 12), makeToonMaterial(0x111827));
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(wx, 0.26, wz);
+    car.add(wheel);
+  }
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.3), makeGlowMaterial(0xff2e4c));
+  tail.position.set(-1.07, 0.7, 0.4);
+  car.add(tail);
+  group.add(car);
+
+  // Street lamp (left)
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.0, 8), makeToonMaterial(0x1f2937));
+  post.position.set(-2.9, 2.5, -2.0);
+  const lampHead = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.36), makeGlowMaterial(0xfef08a));
+  lampHead.position.set(-2.55, 4.95, -2.0);
+  group.add(post, lampHead);
+  const lamp = new THREE.PointLight(0xfef08a, 2.2, 14, 0.7);
+  lamp.position.set(-2.4, 4.5, -1.4);
+
+  return {
+    group,
+    background: 0x0b1220,
+    fog: new THREE.Fog(0x0b1220, 11, 22),
+    lights: makeStandardLighting({
+      sky: 0x64748b,
+      ground: 0x111827,
+      hemiIntensity: 1.15,
+      keyColor: 0xfde68a,
+      keyIntensity: 1.7,
+      rimColor: 0x38bdf8,
+      rimIntensity: 1.6,
+      extraLights: [lamp],
+    }),
+    screenAnchor: { pos: new THREE.Vector3(0, 2.15, -1.79), closeDist: 4.6 },
+    hasEmbeddedScreen: true,
+    update(t) {
+      tamper.material.opacity = 0.45 + 0.5 * Math.abs(Math.sin(t * 6.0));
+      for (const w of windows) {
+        w.mesh.material.opacity = 0.6 + 0.3 * Math.sin(t * 0.8 + w.phase);
+      }
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
+// 16. cyber_ops_center (investigators / bank fraud team / security analysts — defense & takedowns)
+function buildCyberOpsCenter(screenTexture) {
+  const group = new THREE.Group();
+  const disposables = [];
+  disposables.push(addBaseFloor(group, "#0b1a2e", "#0a1424", "#14b8a6"));
+  addBackdropWalls(group, 0x0a1628, 0x081120, 0x14b8a6);
+
+  // Video wall: 3x2 glowing panels around a central portrait screen (accepts screen_ui)
+  const panelColors = [0x14b8a6, 0x22c55e, 0x38bdf8, 0x6366f1, 0x0ea5e9, 0x10b981];
+  const panels = [];
+  let ci = 0;
+  for (const px of [-2.75, -1.55, 1.55, 2.75]) {
+    for (const py of [1.85, 3.25]) {
+      const frame = makeOutlinedBox(1.1, 1.25, 0.1, 0x020617);
+      frame.position.set(px, py, -2.9);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.1), makeGlowMaterial(panelColors[ci % panelColors.length], 0.7));
+      glow.position.z = 0.055;
+      frame.add(glow);
+      group.add(frame);
+      panels.push({ mesh: glow, phase: ci * 0.9 });
+      ci += 1;
+    }
+  }
+  const mainFrame = makeOutlinedBox(1.5, 2.45, 0.12, 0x020617);
+  mainFrame.position.set(0, 2.55, -2.2);
+  const mainScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.3, 2.25),
+    new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
+  );
+  mainScreen.position.set(0, 2.55, -2.13);
+  group.add(mainFrame, mainScreen);
+
+  // Analyst consoles at the edges (clear of actor slots)
+  for (const dx of [-3.1, 3.1]) {
+    const desk = makeOutlinedBox(1.5, 0.14, 0.9, 0x1e293b);
+    desk.position.set(dx, 1.0, -1.4);
+    const base = makeOutlinedBox(1.3, 1.0, 0.7, 0x0f172a);
+    base.position.set(dx, 0.5, -1.4);
+    const mon = makeOutlinedBox(1.0, 0.62, 0.08, 0x020617);
+    mon.position.set(dx, 1.45, -1.7);
+    mon.rotation.y = dx < 0 ? 0.3 : -0.3;
+    const ms = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.5), makeGlowMaterial(0x22c55e, 0.85));
+    ms.position.z = 0.045;
+    mon.add(ms);
+    group.add(desk, base, mon);
+  }
+
+  // Rotating "shield" emblem above the main screen
+  const shield = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.06, 6, 6), makeGlowMaterial(0x22c55e, 0.95));
+  shield.position.set(0, 4.25, -2.2);
+  group.add(shield);
+  const opsGlow = new THREE.PointLight(0x14b8a6, 1.8, 12, 0.8);
+  opsGlow.position.set(0, 3.2, -0.8);
+
+  return {
+    group,
+    background: 0x06101f,
+    fog: new THREE.Fog(0x06101f, 10, 22),
+    lights: makeStandardLighting({
+      sky: 0x5eead4,
+      ground: 0x0f172a,
+      hemiIntensity: 1.15,
+      keyColor: 0xe0f2fe,
+      keyIntensity: 1.8,
+      rimColor: 0x22c55e,
+      rimIntensity: 1.6,
+      extraLights: [opsGlow],
+    }),
+    screenAnchor: { pos: new THREE.Vector3(0, 2.55, -2.13), closeDist: 4.6 },
+    hasEmbeddedScreen: true,
+    update(t) {
+      for (const p of panels) {
+        p.mesh.material.opacity = 0.55 + 0.35 * Math.abs(Math.sin(t * 1.7 + p.phase));
+      }
+      shield.rotation.y = t * 1.4;
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
 export const ALL_SET_IDS = [
   "living_room_night",
   "hacker_den",
@@ -1059,6 +1456,10 @@ export const ALL_SET_IDS = [
   "office_hr_desk",
   "front_door_delivery",
   "split_screen_call",
+  "gamer_bedroom",
+  "checkout_counter",
+  "parking_lot_qr",
+  "cyber_ops_center",
 ];
 
 const SET_BUILDERS = {
@@ -1074,6 +1475,10 @@ const SET_BUILDERS = {
   office_hr_desk: buildOfficeHrDesk,
   front_door_delivery: buildFrontDoorDelivery,
   split_screen_call: buildSplitScreenCall,
+  gamer_bedroom: buildGamerBedroom,
+  checkout_counter: buildCheckoutCounter,
+  parking_lot_qr: buildParkingLotQr,
+  cyber_ops_center: buildCyberOpsCenter,
 };
 
 export function createMiniSet(setId, screenTexture, options = {}) {

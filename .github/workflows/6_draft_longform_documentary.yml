@@ -1,10 +1,27 @@
 name: 6 - Research & Draft 16:9 Long-Form Documentary (TrapBlock)
 
+# Dispatched on a schedule by the external Cloudflare Worker (plain workflow_dispatch, no inputs)
+# -> defaults below = autonomous mode: alternate-day guard, draft, then auto-render + PUBLIC publish
+# via Workflow 5. Pick mode=manual in the UI to only draft (and choose render/publish yourself).
+
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "auto = scheduled autopilot (alternate-day guard + render + public publish); manual = use the options below"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - manual
+      force:
+        description: "auto mode only: bypass the alternate-day / already-drafted-today guard"
+        required: false
+        default: false
+        type: boolean
       topic:
-        description: "Documentary topic (leave blank to auto-pick a fresh topic from FTC/FBI/CISA/BleepingComputer feeds)"
+        description: "Documentary topic (leave blank to auto-pick a fresh, high-search topic)"
         required: false
         default: ""
         type: string
@@ -18,17 +35,17 @@ on:
           - "4"
           - "3"
       auto_render:
-        description: "Immediately trigger Workflow 5 to render the new documentary after committing the draft"
+        description: "manual mode: trigger Workflow 5 to render the new documentary after committing the draft"
         required: false
         default: false
         type: boolean
       publish_youtube:
-        description: "If auto_render=true, also upload to YouTube (otherwise sends GitHub artifact link to Telegram)"
+        description: "manual mode: if auto_render=true, also upload to YouTube"
         required: false
         default: false
         type: boolean
       youtube_privacy:
-        description: "YouTube visibility if publish_youtube=true"
+        description: "manual mode: YouTube visibility if publish_youtube=true"
         required: false
         default: "unlisted"
         type: choice
@@ -50,7 +67,7 @@ jobs:
   research-and-draft:
     name: Research Real Cases & Draft Schema-2.x Documentary
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions:
       contents: write
       actions: write
@@ -59,23 +76,50 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
-      - name: Alternate-day long-form guard (skip if documentary published < 42h ago)
+      - name: Resolve run mode & alternate-day guard
         id: alt_guard
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          MODE_IN: ${{ inputs.mode || 'auto' }}
+          FORCE_IN: ${{ inputs.force || false }}
+          AUTO_RENDER_IN: ${{ inputs.auto_render || false }}
+          PUBLISH_IN: ${{ inputs.publish_youtube || false }}
+          PRIVACY_IN: ${{ inputs.youtube_privacy || 'unlisted' }}
         run: |
+          LAST_DRAFT_AT="$(gh api "repos/${{ github.repository }}/commits?path=longform_drafts&per_page=1" --jq '.[0].commit.committer.date' 2>/dev/null || true)"
+          export LAST_DRAFT_AT
           python3 - <<'PY'
           import json, os
           from datetime import UTC, datetime
           from pathlib import Path
 
           out = Path(os.environ["GITHUB_OUTPUT"])
-          if os.environ.get("EVENT_NAME") != "schedule":
-              out.open("a").write("should_run=true\n")
+          mode = (os.environ.get("MODE_IN") or "auto").strip().lower()
+          if os.environ.get("EVENT_NAME") == "schedule":
+              mode = "auto"
+          force = os.environ.get("FORCE_IN", "false").lower() == "true"
+
+          if mode == "auto":
+              render, publish, privacy = "true", "true", "public"
+          else:
+              render = "true" if os.environ.get("AUTO_RENDER_IN", "false").lower() == "true" else "false"
+              publish = "true" if os.environ.get("PUBLISH_IN", "false").lower() == "true" else "false"
+              privacy = os.environ.get("PRIVACY_IN") or "unlisted"
+
+          def emit(should_run: bool, reason: str) -> None:
+              print(("PROCEED: " if should_run else "SKIP: ") + reason)
+              with out.open("a") as fh:
+                  fh.write(f"should_run={'true' if should_run else 'false'}\n")
+                  fh.write(f"mode={mode}\nauto_render={render}\npublish_youtube={publish}\nyoutube_privacy={privacy}\n")
+
+          if mode != "auto" or force:
+              emit(True, f"mode={mode} force={force} (guard bypassed)")
               raise SystemExit(0)
 
           hist_p = Path("data/compilations_history.json")
           docs = json.loads(hist_p.read_text(encoding="utf-8")).get("documentaries", []) if hist_p.is_file() else []
+          published_ids = {str(d.get("documentary_id") or "") for d in docs}
           now = datetime.now(tz=UTC)
           latest_age_h = None
           for d in docs:
@@ -86,18 +130,43 @@ jobs:
                   dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
                   if dt.tzinfo is None:
                       dt = dt.replace(tzinfo=UTC)
-                  age_h = (now - dt).total_seconds() / 3600.0
-                  if latest_age_h is None or age_h < latest_age_h:
-                      latest_age_h = age_h
               except ValueError:
                   continue
+              age_h = (now - dt).total_seconds() / 3600.0
+              if latest_age_h is None or age_h < latest_age_h:
+                  latest_age_h = age_h
 
           if latest_age_h is not None and latest_age_h < 42.0:
-              print(f"SKIP: Last documentary published {latest_age_h:.1f}h ago (< 42h alternate-day window).")
-              out.open("a").write("should_run=false\n")
-          else:
-              print(f"PROCEED: Alternate-day long-form due (last published: {latest_age_h if latest_age_h is not None else 'never'}h ago).")
-              out.open("a").write("should_run=true\n")
+              emit(False, f"last documentary published {latest_age_h:.1f}h ago (< 42h alternate-day window).")
+              raise SystemExit(0)
+
+          # Duplicate guard: the scheduler fires twice (~10 min apart) and Workflow 5 needs ~1h to publish,
+          # so a draft committed in the last 4h means a documentary is already in flight.
+          last_draft_raw = (os.environ.get("LAST_DRAFT_AT") or "").strip()
+          if last_draft_raw:
+              try:
+                  last_draft = datetime.fromisoformat(last_draft_raw.replace("Z", "+00:00"))
+                  draft_age_h = (now - last_draft).total_seconds() / 3600.0
+                  if draft_age_h < 4.0:
+                      emit(False, f"documentary already drafted today and rendering/publishing ({draft_age_h:.1f}h ago).")
+                      raise SystemExit(0)
+              except ValueError:
+                  last_draft_raw = ""
+          if not last_draft_raw:
+              today = now.strftime("%Y-%m-%d")
+              in_flight = []
+              for p in sorted(Path("longform_drafts").glob("*.json")):
+                  try:
+                      data = json.loads(p.read_text(encoding="utf-8"))
+                  except Exception:
+                      continue
+                  if data.get("published_date") == today and str(data.get("documentary_id")) not in published_ids:
+                      in_flight.append(p.name)
+              if in_flight:
+                  emit(False, f"documentary already drafted today and rendering/publishing: {in_flight}")
+                  raise SystemExit(0)
+
+          emit(True, f"alternate-day long-form due (last published: {'never' if latest_age_h is None else f'{latest_age_h:.1f}h'} ago).")
           PY
       - uses: actions/setup-python@v5
         if: steps.alt_guard.outputs.should_run == 'true'
@@ -155,13 +224,15 @@ jobs:
             out/draft_plan.json
           retention-days: 14
       - name: Notify Telegram with outline & sources
-        if: steps.alt_guard.outputs.should_run == 'true' && (inputs.notify_telegram == true || github.event_name == 'schedule')
+        if: steps.alt_guard.outputs.should_run == 'true' && (inputs.notify_telegram != false)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          AUTO_RENDER: ${{ github.event_name == 'schedule' && 'true' || inputs.auto_render }}
+          AUTO_RENDER: ${{ steps.alt_guard.outputs.auto_render }}
+          PUBLISH_YT: ${{ steps.alt_guard.outputs.publish_youtube }}
+          PRIVACY: ${{ steps.alt_guard.outputs.youtube_privacy }}
         run: |
           MSG="$(python - <<'PY'
           import json
@@ -169,10 +240,12 @@ jobs:
           from pathlib import Path
 
           plan = json.loads(Path("out/draft_plan.json").read_text(encoding="utf-8"))
+          doc = json.loads(Path(os.environ["DOC_PATH"]).read_text(encoding="utf-8"))
           est = float(plan["estimated_duration_sec"])
           mins, secs = divmod(int(round(est)), 60)
           lines = [
               f"NEW LONG-FORM DRAFT READY: {plan['title']}",
+              f"Thumbnail text: {doc.get('thumbnail_text') or '(auto)'}",
               f"File: {os.environ['DOC_PATH']}",
               f"Est runtime: {mins}:{secs:02d} | {plan['chapter_count']} chapters | {plan['total_words']} words | {plan['total_shots']} shots",
               "",
@@ -182,26 +255,29 @@ jobs:
               th = f" [Threat {ch['threat_level']}/10]" if ch.get("threat_level") else ""
               lines.append(f"- {ch['title']}{th} ({ch['words']}w, {ch['graphics']} graphics)")
           if os.environ.get("AUTO_RENDER") == "true":
-              lines.append("\nAuto-render triggered -> Workflow 5 will send the video artifact link when ready.")
+              target = f"YouTube ({os.environ.get('PRIVACY')})" if os.environ.get("PUBLISH_YT") == "true" else "artifact only"
+              lines.append(f"\nAuto-render triggered -> Workflow 5 will render & publish to {target}.")
           lines.append(f"\nRun: {os.environ['RUN_URL']}")
           print("\n".join(lines)[:3900])
           PY
           )"
           python -m src.publish.telegram_bot --message "$MSG" --skip-if-unconfigured
       - name: Trigger Workflow 5 to render this documentary
-        if: steps.alt_guard.outputs.should_run == 'true' && (inputs.auto_render == true || github.event_name == 'schedule')
+        if: steps.alt_guard.outputs.should_run == 'true' && steps.alt_guard.outputs.auto_render == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOC_PATH: ${{ steps.draft.outputs.documentary_path }}
-          PUBLISH_YT: ${{ github.event_name == 'schedule' && 'true' || inputs.publish_youtube }}
-          PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_privacy || 'unlisted') }}
-          NOTIFY_TG: ${{ github.event_name == 'schedule' && 'true' || inputs.notify_telegram }}
+          PUBLISH_YT: ${{ steps.alt_guard.outputs.publish_youtube }}
+          PRIVACY: ${{ steps.alt_guard.outputs.youtube_privacy }}
+          NOTIFY_TG: ${{ inputs.notify_telegram != false }}
         run: |
           gh workflow run 5_render_longform_episode.yml \
             --repo "${{ github.repository }}" \
+            --ref main \
             -f documentary_path="$DOC_PATH" \
             -f fps="24" \
             -f narrator_engine="config" \
             -f publish_youtube="$PUBLISH_YT" \
             -f youtube_privacy="$PRIVACY" \
             -f notify_telegram="$NOTIFY_TG"
+          echo "OK: Dispatched Workflow 5 for $DOC_PATH (publish_youtube=$PUBLISH_YT, privacy=$PRIVACY)"

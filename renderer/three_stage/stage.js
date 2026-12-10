@@ -13,6 +13,7 @@
 
 import * as THREE from "/vendor/three/three.module.js";
 import { updateCamera } from "./camera.js";
+import { applyGradeToSet, buildEpisodeCast, pickEpisodeGrade, resolveAccessory } from "./cast.js";
 import { createBlockyCharacter, updateBlockyCharacter } from "./characters.js";
 import {
   getOverflowReport,
@@ -53,10 +54,12 @@ const state = {
     chapterLabel: null,
   },
   roleContinuity: new Map(),
+  cast: null,
+  grade: null,
   framesRendered: 0,
 };
 
-const DEFAULT_ROLE_ACCESSORY = {
+const LEGACY_ROLE_ACCESSORY = {
   victim: "glasses",
   scammer: "hoodie",
   authority: "badge",
@@ -68,17 +71,20 @@ function buildRoleContinuity(shots) {
   for (const shot of shots || []) {
     for (const actor of shot.actors || []) {
       const role = actor.role || "victim";
+      const explicit =
+        actor.accessory && actor.accessory !== "none" && actor.accessory !== LEGACY_ROLE_ACCESSORY[role]
+          ? actor.accessory
+          : null;
       if (!map.has(role)) {
-        map.set(role, {
-          accessory: actor.accessory && actor.accessory !== "none"
-            ? actor.accessory
-            : DEFAULT_ROLE_ACCESSORY[role] || "none",
-          color_hex: actor.color_hex || null,
-        });
+        // null accessory => the episode cast decides (see cast.js resolveAccessory)
+        map.set(role, { accessory: explicit, color_hex: actor.color_hex || null });
       } else {
         const existing = map.get(role);
         if (!existing.color_hex && actor.color_hex) {
           existing.color_hex = actor.color_hex;
+        }
+        if (!existing.accessory && explicit && explicit !== "headset") {
+          existing.accessory = explicit;
         }
       }
     }
@@ -149,6 +155,7 @@ function mountShot(shotIdx) {
 
   // Build mini-set & lights
   const miniSet = createMiniSet(shot.set_id, state.screenSurface.texture, { isCallShot });
+  applyGradeToSet(miniSet, state.grade, shot.set_id);
   state.activeSet = miniSet;
   state.scene.background = new THREE.Color(miniSet.background);
   state.scene.fog = miniSet.fog;
@@ -165,9 +172,11 @@ function mountShot(shotIdx) {
   actors.forEach((actorSpec, idx) => {
     const role = actorSpec.role || "victim";
     const locked = state.roleContinuity.get(role);
+    const look = state.cast ? state.cast[role] || null : null;
     const effectiveSpec = {
       ...actorSpec,
-      accessory: locked ? locked.accessory : actorSpec.accessory,
+      look,
+      accessory: resolveAccessory(role, locked ? locked.accessory : actorSpec.accessory, look),
       color_hex: locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
     };
     // If single center actor stands right in front of an active embedded screen, shift right for clean sightline
@@ -269,6 +278,8 @@ async function initScene(storyboard, options = {}) {
   state.brand = options.brand || null;
   state.storyboard = storyboard;
   state.roleContinuity = buildRoleContinuity(storyboard.shots || []);
+  state.cast = buildEpisodeCast(storyboard);
+  state.grade = pickEpisodeGrade(storyboard);
   state.options = {
     showWatermark: options.showWatermark !== false,
     showDebugSetTag: Boolean(options.showDebugSetTag),
@@ -556,6 +567,15 @@ function getSceneStats() {
     webglTriangles: info ? info.render.triangles : 0,
     geometries: info ? info.memory.geometries : 0,
     textures: info ? info.memory.textures : 0,
+    grade: state.grade ? state.grade.name : null,
+    cast: state.cast
+      ? Object.fromEntries(
+          Object.entries(state.cast).map(([role, look]) => [
+            role,
+            `${look.persona || "auto"}:${look.hair}/${look.accessory}/${(look.extras || []).join("+") || "-"}`,
+          ])
+        )
+      : null,
   };
 }
 
