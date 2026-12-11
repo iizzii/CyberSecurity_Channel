@@ -549,7 +549,8 @@ def chapter_selection_storyboard(chapter: Any) -> dict[str, Any]:
 
 def longform_style_report(doc: Any, style: dict[str, Any] | None = None) -> list[str]:
     """Brand gates for a validated LongformDocumentary (host lock, attackers, outro, continuity)."""
-    from src.director.longform_schema import chapter_tease_report  # local import: avoid an import cycle
+    # Local import: longform_schema's CLI imports this module, so a top-level import would be circular.
+    from src.director.longform_schema import chapter_tease_report
 
     style = style or load_style_guide()
     issues = registry_issues(style)

@@ -696,7 +696,8 @@ def main(argv: list[str] | None = None) -> int:
     for issue in qa:
         print(f"  SCRIPT QA {'FAIL' if args.strict else 'WARN'}: {issue}")
     # Brand style gates (config/style_guide.json): host lock, attacker pool, clean outro, continuity.
-    from src.director.style import longform_style_report  # local import: style.py imports this module lazily
+    # Local import: style.py imports this module lazily, so a top-level import would be circular.
+    from src.director.style import longform_style_report
 
     style_issues = longform_style_report(doc)
     for issue in style_issues:
