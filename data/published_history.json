@@ -266,6 +266,30 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgxIbzShSX8/",
       "facebook_video_id": "1426256566018175",
       "facebook_permalink": "https://www.facebook.com/reel/1426256566018175/"
+    },
+    {
+      "episode_id": "2026_12_09_microsoft_patches_1_300_flaws_warns_of_exc",
+      "title": "Microsoft Fixed 1,300 Flaws But Left Your Email Exposed!",
+      "source_url": "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day",
+      "source_name": "Krebs on Security",
+      "topic_fingerprint": "f938ed79b548d458",
+      "entity_tags": [
+        "microsoft",
+        "outlook",
+        "exchange_server",
+        "zero_day",
+        "email_security"
+      ],
+      "published_at_utc": "2026-12-11T06:07:08.765043+00:00",
+      "published_date_ist": "2026-12-11",
+      "publish_target": "all",
+      "youtube_id": "BPLAhRzPOxE",
+      "youtube_url": "https://www.youtube.com/shorts/BPLAhRzPOxE",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18121635092040856",
+      "instagram_permalink": "https://www.instagram.com/reel/DgzC9abBTbm/",
+      "facebook_video_id": "1742068660813331",
+      "facebook_permalink": "https://www.facebook.com/reel/1742068660813331/"
     }
   ]
 }
