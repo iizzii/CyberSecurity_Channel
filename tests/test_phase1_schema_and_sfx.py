@@ -173,8 +173,8 @@ def test_enum_counts_match_spec() -> None:
     assert len(SetId) == 17
     assert len(CameraMove) == 7
     assert len(ActorRole) == 5
-    assert len(FaceExpression) == 6
-    assert len(ActorAnim) == 10
+    assert len(FaceExpression) == 10  # 6 classic + 4 host presenter states
+    assert len(ActorAnim) == 11  # 10 classic + host 'presenting'
     assert len(ScreenUIType) == 11
     assert len(PropId) == 8
     assert len(SfxId) == 10  # none + 9 active SFX
