@@ -24,6 +24,7 @@ MIN_CHUNK_GAP_SEC = 0.025  # 25 ms float gap -> guarantees >= 0.02s even after c
 MIN_EVENT_DUR_SEC = 0.05
 MAX_WORDS_PER_CHUNK = 3
 MAX_CHARS_PER_CHUNK = 18
+CAPTION_STROKE_PX_1080 = 4.0  # brand style guide: thick black outline, stroke 4px at 1080 px wide
 SENTENCE_END_CHARS = (".", "!", "?", "—", ":")
 DANGER_TRIGGER_WORDS = frozenset(
     {
@@ -268,13 +269,17 @@ def align_shot_words(
 
 
 def estimate_chunk_layout_1080(text: str, safe_zone: dict[str, int]) -> tuple[int, int, int, dict[str, int]]:
-    """Compute font size, center position, and bounding box on 1080x1920 inside safe margins."""
+    """Compute font size, center position, and bounding box on 1080x1920 inside safe margins.
+
+    Brand style guide: karaoke captions are locked to the y = 74%..80% band (1421..1536 px) so they
+    never overlap the 2D phone UI above them or the Shorts / Reels buttons below them.
+    """
     safe_left = max(int(safe_zone.get("left", 60)), 60)
     safe_right = 1080 - max(int(safe_zone.get("right", 160)), 160)
     safe_top = max(int(safe_zone.get("top", 220)), 220)
-    safe_bottom = 1920 - max(int(safe_zone.get("bottom", 420)), 420)
-    cap_y_min = max(int(safe_zone.get("caption_y_min", 1280)), safe_top + 60)
-    cap_y_max = min(int(safe_zone.get("caption_y_max", 1420)), safe_bottom - 60)
+    safe_bottom = 1920 - max(int(safe_zone.get("bottom", 384)), 384)
+    cap_y_min = max(int(safe_zone.get("caption_y_min", 1421)), safe_top + 60)
+    cap_y_max = min(int(safe_zone.get("caption_y_max", 1536)), safe_bottom)
 
     safe_w = safe_right - safe_left
     cx = (safe_left + safe_right) // 2
@@ -479,13 +484,18 @@ def render_ass_text(
     *,
     width: int = 1080,
     height: int = 1920,
-    primary_accent_hex: str = "#FFE600",
+    primary_accent_hex: str = "#FFD60A",
     secondary_accent_hex: str = "#00E5FF",
     danger_accent_hex: str = "#FF2E4C",
     safe_accent_hex: str = "#00E676",
     font_name: str = "Montserrat",
 ) -> str:
-    """Build a complete ASS subtitle document with semantic active-word kinetic pop bounce."""
+    """Build a complete ASS subtitle document with an active-word karaoke pop bounce.
+
+    Brand style guide: the ACTIVE word is always bright yellow (``primary_accent_hex``, #FFD60A) and
+    every inactive word is white with a thick black outline (4 px at 1080 px wide). The legacy
+    semantic cyan / red / green emphasis colours are intentionally no longer used.
+    """
     is_landscape = width > height
     ref_w = 1920.0 if is_landscape else 1080.0
     ref_h = 1080.0 if is_landscape else 1920.0
@@ -495,18 +505,15 @@ def render_ass_text(
 
     white_ass = _hex_to_ass_bgr("#FFFFFF")
     yellow_ass = _hex_to_ass_bgr(primary_accent_hex)
-    cyan_ass = _hex_to_ass_bgr(secondary_accent_hex)
-    danger_ass = _hex_to_ass_bgr(danger_accent_hex)
-    safe_ass = _hex_to_ass_bgr(safe_accent_hex)
     black_ass = _hex_to_ass_bgr("#000000")
     shadow_ass = _hex_to_ass_bgr("#000000", alpha_hex="44")
 
     base_font = max(16, int(round((58 if is_landscape else 76) * scale)))
-    outline = round(max(2.2, (5.8 if is_landscape else 8.5) * scale), 2)
-    shadow = round(max(1.2, (2.8 if is_landscape else 4.2) * scale), 2)
+    outline = round(max(1.4, (4.0 if is_landscape else CAPTION_STROKE_PX_1080) * scale), 2)
+    shadow = round(max(1.0, (2.8 if is_landscape else 3.4) * scale), 2)
     margin_l = max(16, int(round((120 if is_landscape else 60) * scale_x)))
     margin_r = max(32, int(round((120 if is_landscape else 160) * scale_x)))
-    margin_v = max(40, int(round((90 if is_landscape else 420) * scale_y)))
+    margin_v = max(40, int(round((90 if is_landscape else 384) * scale_y)))
     pop_start = 95 if is_landscape else 94
     pop_peak = 108 if is_landscape else 114
     pop_settle = 102 if is_landscape else 104
@@ -563,15 +570,8 @@ def render_ass_text(
             for j, token_obj in enumerate(chunk.words):
                 word_txt = _escape_ass(token_obj.word.upper())
                 if j == active_idx:
-                    hi_color = _resolve_emphasis_color(
-                        token_obj.word,
-                        yellow_ass=yellow_ass,
-                        cyan_ass=cyan_ass,
-                        danger_ass=danger_ass,
-                        safe_ass=safe_ass,
-                    )
                     styled_parts.append(
-                        f"{{\\c{hi_color}\\fscx{pop_start}\\fscy{pop_start}"
+                        f"{{\\c{yellow_ass}\\fscx{pop_start}\\fscy{pop_start}"
                         f"\\t(0,70,\\fscx{pop_peak}\\fscy{pop_peak})\\t(70,160,\\fscx{pop_settle}\\fscy{pop_settle})}}"
                         f"{word_txt}{{\\rKinetic\\fs{fs}\\blur0.5\\c{white_ass}}}"
                     )
@@ -711,7 +711,7 @@ def generate_captions(
         chunks,
         width=width,
         height=height,
-        primary_accent_hex=str(colors.get("caption_active_primary", "#FFE600")),
+        primary_accent_hex=str(colors.get("caption_active_primary", "#FFD60A")),
         secondary_accent_hex=str(colors.get("caption_active_secondary", "#00E5FF")),
         danger_accent_hex=str(colors.get("danger_red", "#FF2E4C")),
         safe_accent_hex=str(colors.get("safe_green", "#00E676")),

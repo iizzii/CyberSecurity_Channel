@@ -99,8 +99,8 @@ def test_caption_alignment_non_overlap_and_safe_zone() -> None:
         assert ch.end > ch.start
         assert ch.bbox_1080["left"] >= 60
         assert ch.bbox_1080["right"] <= 920
-        assert ch.bbox_1080["top"] >= 220
-        assert ch.bbox_1080["bottom"] <= 1500
+        assert ch.bbox_1080["top"] >= 1421  # karaoke band: y = 74%..80% of 1920
+        assert ch.bbox_1080["bottom"] <= 1536
         if idx < len(chunks) - 1:
             gap = round(chunks[idx + 1].start - ch.end, 4)
             assert gap >= 0.02, f"Overlap/tight gap between chunk {ch.index} and next: {gap}s"
@@ -108,15 +108,17 @@ def test_caption_alignment_non_overlap_and_safe_zone() -> None:
     ass_text = render_ass_text(chunks, width=1080, height=1920)
     assert "PlayResX: 1080" in ass_text
     assert "PlayResY: 1920" in ass_text
-    assert "&H0000E6FF" in ass_text  # Yellow #FFE600 in ASS BGR
-    assert "&H00FFE500" in ass_text  # Cyan #00E5FF in ASS BGR
-    assert "&H004C2EFF" in ass_text  # Danger Red #FF2E4C in ASS BGR
+    assert "&H000AD6FF" in ass_text  # Active word: bright yellow #FFD60A in ASS BGR
+    assert "&H00FFFFFF" in ass_text  # Inactive words: white
+    assert "&H00FFE500" not in ass_text  # no cyan emphasis any more
+    assert "&H003300FF" not in ass_text and "&H004C2EFF" not in ass_text  # no red emphasis
     assert "Dialogue:" in ass_text
 
     safe_words = [WordTiming(word="Verify", start=0.1, end=0.5, shot_id=1)]
     safe_chunks = build_kinetic_chunks(safe_words, safe_zone, total_duration_sec=1.0)
     safe_ass = render_ass_text(safe_chunks, width=1080, height=1920)
-    assert "&H0076E600" in safe_ass  # Safe Green #00E676 in ASS BGR
+    assert "&H0076E600" not in safe_ass  # brand colour discipline: never green
+    assert "&H000AD6FF" in safe_ass
 
 
 def test_qa_validator_catches_overlap_banned_strings_and_unsafe_bbox(tmp_path: Path) -> None:

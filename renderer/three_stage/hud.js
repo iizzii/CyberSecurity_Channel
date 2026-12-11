@@ -1,11 +1,12 @@
 /**
- * Crisp 2D HUD overlay renderer strictly honoring 9:16 platform safe zones AND
- * guaranteeing zero overlap with the hero 3D phone (y = 385..1245px on 1080x1920):
- *   - Top brand pill:       y = 222..256px
- *   - Top context badge:    y = 266..320px (strictly <= 324px -> >= 60px gap above phone bezel!)
- *   - 3D hero phone band:   y = 385..1245px (NEVER drawn over by HUD pills!)
- *   - Kinetic captions:     y = 1320..1440px (centered at 1380px, >= 75px below phone bezel!)
- *   - Bottom safe edge:     1500px (bottom margin = 420px)
+ * Crisp 2D HUD overlay renderer (brand style guide, reference A) for 9:16 Shorts:
+ *   - Top-left brand badge:   `● TRAPBLOCK | SHORT` dark translucent pill with a glowing red dot (y ~ 3.3%)
+ *   - Top-center status pill: crimson-bordered dark pill (CRITICAL THREAT, PHISHING ATTACK, SIM BROADCAST,
+ *                             AUTH BYPASSED, DATA DRAIN) or cyan-bordered DEFENSE ACTION, y = 10.4%..13.3%
+ *                             (always below the top 10% margin, above the floating phone at >= 16%)
+ *   - 2D phone UI band:       PIP y = 16%..51% / takeover y = 16.5%..72% (drawn by graphics.js)
+ *   - Karaoke captions:       y = 74%..80% (burned by FFmpeg/ASS; never under the Shorts / Reels buttons)
+ * No green is ever used on threat HUD elements (crimson = threat, cyan = defense / neutral).
  *
  * v2 LONG-FORM layer (only when storyboard.longform === true on a 16:9 canvas; the Shorts and
  * v1 paths below are unchanged):
@@ -30,10 +31,18 @@ import { drawIcon, fitText, normalizeText, resolvePalette, rgba, threatSegmentCo
 
 const DEFAULT_SAFE_9X16 = {
   top: 220,
-  bottom: 420,
+  bottom: 384,
   left: 60,
   right: 160,
 };
+
+// Brand HUD geometry (fractions of the 9:16 frame; mirrors config/style_guide.json -> hud)
+const BRAND_BADGE_X_9X16 = 0.042;
+const BRAND_BADGE_Y_9X16 = 0.033;
+const STATUS_PILL_TOP_9X16 = 0.104;
+const STATUS_PILL_HEIGHT_9X16 = 0.029;
+const CRIMSON = "#FF0033";
+const CYAN = "#00E5FF";
 
 const LONGFORM_METER_SLIDE_SEC = 0.55;
 const revealStartCache = new WeakMap();
@@ -399,7 +408,7 @@ function drawFreezeStamp(ctx, o) {
   const tw = ctx.measureText(text).width;
   const w = tw + 70 * scale;
   const h = 104 * scale;
-  ctx.fillStyle = "rgba(255, 46, 76, 0.16)";
+  ctx.fillStyle = "rgba(255, 0, 51, 0.16)";
   drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 14 * scale);
   ctx.fill();
   ctx.strokeStyle = pal.danger;
@@ -432,6 +441,7 @@ export function renderHud(ctx, width, height, state) {
     skipClear = false,
     isGraphicShot = false,
     threatRevealSec = null,
+    drawMidLayer = null,
   } = state;
 
   if (!skipClear) {
@@ -446,14 +456,14 @@ export function renderHud(ctx, width, height, state) {
   const safeLeft = isPortrait ? Math.max(safeCfg.left, 60) * scale : 48 * scale;
   const safeRight = isPortrait ? width - Math.max(safeCfg.right, 160) * scale : width - 48 * scale;
   const safeTop = isPortrait ? Math.max(safeCfg.top, 220) * scale : 36 * scale;
-  const safeBottom = isPortrait ? height - Math.max(safeCfg.bottom, 420) * scale : height - 48 * scale;
+  const safeBottom = isPortrait ? height - Math.max(safeCfg.bottom, 384) * scale : height - 48 * scale;
   const safeW = Math.max(safeRight - safeLeft, 80 * scale);
   const safeCenterX = safeLeft + safeW / 2;
 
   const channelName = (brand?.channel?.name || "TRAPBLOCK").toUpperCase();
   const primaryAccent = brand?.colors?.primary_accent || "#FFE600";
   const secondaryAccent = brand?.colors?.secondary_accent || "#00E5FF";
-  const dangerRed = brand?.colors?.danger_red || "#FF2E4C";
+  const dangerRed = brand?.colors?.danger_red || "#FF0033";
   const safeGreen = brand?.colors?.safe_green || "#00E676";
   const pulse = 0.5 + 0.5 * Math.sin(localT * Math.PI * 5.0);
 
@@ -558,7 +568,7 @@ export function renderHud(ctx, width, height, state) {
       }
       const redFade = 1 - easeOutCubic(clamp(localT / 0.22, 0, 1));
       ctx.save();
-      ctx.strokeStyle = `rgba(255, 46, 76, ${(redFade * 0.72).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 0, 51, ${(redFade * 0.72).toFixed(3)})`;
       ctx.lineWidth = Math.max(4, 14 * scale * redFade);
       ctx.strokeRect(0, 0, width, height);
       ctx.restore();
@@ -573,7 +583,7 @@ export function renderHud(ctx, width, height, state) {
       }
       if (isFrozen) {
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 46, 76, ${(0.42 + 0.18 * pulse).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(255, 0, 51, ${(0.42 + 0.18 * pulse).toFixed(3)})`;
         ctx.lineWidth = Math.max(3, 8 * scale);
         ctx.strokeRect(4 * scale, 4 * scale, width - 8 * scale, height - 8 * scale);
         ctx.restore();
@@ -595,6 +605,14 @@ export function renderHud(ctx, width, height, state) {
     }
   }
 
+  // Mid layer hook: the brand 2D phone UI is painted above the scene grade (vignette, transition
+  // flashes) and below the brand badge / status pill so HUD pills are never dimmed by a takeover.
+  if (typeof drawMidLayer === "function") {
+    ctx.save();
+    drawMidLayer();
+    ctx.restore();
+  }
+
   // Sleek 16:9 documentary top progress hairline (long-form: GLOBAL documentary progress)
   if (!isPortrait && totalDurationSec > 0) {
     const drewGlobal =
@@ -609,31 +627,43 @@ export function renderHud(ctx, width, height, state) {
     }
   }
 
-  // Compact top brand pill strictly inside y = 222..256px (portrait) or top-left (landscape)
+  // Top-left brand badge: subtle dark translucent rounded pill with a glowing red recording dot.
+  //   9:16 -> `● TRAPBLOCK | SHORT`   16:9 -> `● TRAPBLOCK`
   const hideTopLeft = isLongform && isEndScreenShot(shot);
   if (showWatermark && !hideTopLeft) {
-    const pillH = 34 * scale;
-    const pillW = 186 * scale;
-    const px = safeLeft;
-    const py = safeTop + 2 * scale;
+    const badgeText = isPortrait ? `${channelName} | SHORT` : channelName;
+    const badgeFont = `800 ${Math.round((isPortrait ? 21 : 17) * scale)}px ${FONT_STACK}`;
     ctx.save();
-    ctx.fillStyle = "rgba(11, 15, 26, 0.76)";
-    drawRoundedRect(ctx, px, py, pillW, pillH, 10 * scale);
+    ctx.font = badgeFont;
+    const badgeTextW = ctx.measureText(badgeText).width;
+    ctx.restore();
+    const pillH = (isPortrait ? 44 : 34) * scale;
+    const pillW = isPortrait ? badgeTextW + 58 * scale : 186 * scale;
+    const px = isPortrait ? BRAND_BADGE_X_9X16 * width : safeLeft;
+    const py = isPortrait ? BRAND_BADGE_Y_9X16 * height : safeTop + 2 * scale;
+    const dotX = px + (isPortrait ? 22 : 18) * scale;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 10, 16, 0.62)";
+    drawRoundedRect(ctx, px, py, pillW, pillH, isPortrait ? 11 * scale : 10 * scale);
     ctx.fill();
-    ctx.strokeStyle = secondaryAccent;
-    ctx.lineWidth = Math.max(1.2, 2.0 * scale);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
+    ctx.lineWidth = Math.max(1.1, 1.7 * scale);
     ctx.stroke();
 
-    ctx.fillStyle = dangerRed;
+    ctx.save();
+    ctx.shadowColor = CRIMSON;
+    ctx.shadowBlur = (8 + 5 * pulse) * scale;
+    ctx.fillStyle = CRIMSON;
     ctx.beginPath();
-    ctx.arc(px + 18 * scale, py + pillH / 2, 5.5 * scale, 0, Math.PI * 2);
+    ctx.arc(dotX, py + pillH / 2, (isPortrait ? 6.5 : 5.5) * scale, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(17 * scale)}px ${FONT_STACK}`;
+    ctx.font = badgeFont;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(channelName, px + 32 * scale, py + pillH / 2 + 0.5 * scale);
+    ctx.fillText(badgeText, px + (isPortrait ? 40 : 32) * scale, py + pillH / 2 + 0.5 * scale);
     ctx.restore();
 
     // Optional 16:9 chapter badge right beside the brand pill
@@ -676,14 +706,15 @@ export function renderHud(ctx, width, height, state) {
     typeof ui.amount_end === "number" &&
     ui.amount_start >= 10;
 
-  const badgeTopY = isPortrait ? safeTop + 46 * scale : safeTop + 52 * scale; // y = 266px (9:16) or 88px (16:9)
+  // Status pill row: 9:16 -> y = 10.4% (just below the top 10% margin); 16:9 -> below the brand badge
+  const badgeTopY = isPortrait ? STATUS_PILL_TOP_9X16 * height : safeTop + 52 * scale;
 
   if (hasRealDrain) {
     const progress = clamp(localT / Math.max(duration, 0.01), 0, 1);
     const val = lerp(ui.amount_start, ui.amount_end, easeOutCubic(clamp(progress * 1.15, 0, 1)));
     const delta = val - ui.amount_start;
     const cardW = Math.min(safeW, 390 * scale);
-    const cardH = 74 * scale; // ends at y = 340px (cleanly above phone/heads!)
+    const cardH = 74 * scale; // 9:16: y = 200..274px (clear of the floating phone at >= 313px)
     const cx = safeCenterX - cardW / 2;
 
     ctx.save();
@@ -706,7 +737,8 @@ export function renderHud(ctx, width, height, state) {
     ctx.restore();
   }
 
-  // Compact single-row context pill strictly at y = 266..320px (ZERO bezel collision!)
+  // Top-center status pill (brand style): glowing crimson-bordered dark pill for threats,
+  // cyan-bordered for defense / verified states. Never green, never a solid red block.
   // Long-form never draws this top-center pill (nor the automatic "HOLD UP!" label).
   const labelText = isLongform
     ? null
@@ -719,47 +751,48 @@ export function renderHud(ctx, width, height, state) {
       upper.includes("OFFICIAL") ||
       upper.includes("VERIFIED") ||
       upper.includes("SAFE") ||
-      upper.includes("DEFENSE");
-    const isDanger =
-      !isSafe &&
-      (upper.includes("RED FLAG") ||
-        upper.includes("FAKE") ||
-        upper.includes("SCAM") ||
-        upper.includes("HOLD UP") ||
-        upper.includes("BYPASS") ||
-        upper.includes("STOLEN") ||
-        upper.includes("HIJACK") ||
-        upper.includes("ALERT") ||
-        upper.includes("-$"));
+      upper.includes("DEFENSE") ||
+      upper.includes("PROTECT");
+    const border = isSafe ? CYAN : CRIMSON;
 
     ctx.save();
-    ctx.font = `800 ${Math.round(29 * scale)}px ${FONT_STACK}`;
+    const fontPx = Math.round(27 * scale);
+    const spacing = 1.6 * scale;
+    ctx.font = `800 ${fontPx}px ${FONT_STACK}`;
+    const canSpace = "letterSpacing" in ctx;
+    if (canSpace) ctx.letterSpacing = `${spacing.toFixed(2)}px`;
     const textW = ctx.measureText(upper).width;
-    const boxW = Math.min(safeW - 16 * scale, textW + 46 * scale);
-    const boxH = 54 * scale; // y = 266..320px -> >= 65px clear gap above giant phone bezel!
+    const maxBoxW = (isPortrait ? width * 0.8 : safeW) - 16 * scale;
+    const boxW = Math.min(maxBoxW, textW + 52 * scale);
+    const boxH = isPortrait ? STATUS_PILL_HEIGHT_9X16 * height : 54 * scale;
+    const centerX = isPortrait ? width / 2 : safeCenterX;
     const centerY = badgeTopY + boxH / 2;
 
-    ctx.translate(safeCenterX, centerY);
-    const sc = 0.9 + 0.1 * pop + pulse * 0.015;
+    ctx.translate(centerX, centerY);
+    const sc = 0.9 + 0.1 * pop + pulse * 0.012;
     ctx.scale(sc, sc);
 
-    ctx.fillStyle = isSafe
-      ? "rgba(5, 150, 105, 0.94)"
-      : isDanger
-        ? "rgba(220, 38, 38, 0.94)"
-        : "rgba(17, 24, 39, 0.92)";
-    drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 13 * scale);
+    ctx.fillStyle = isSafe ? "rgba(6, 16, 22, 0.88)" : "rgba(20, 7, 11, 0.88)";
+    drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 14 * scale);
     ctx.fill();
-    ctx.strokeStyle = isSafe ? safeGreen : isDanger ? primaryAccent : secondaryAccent;
-    ctx.lineWidth = Math.max(1.5, 3.2 * scale);
+    ctx.save();
+    ctx.shadowColor = border;
+    ctx.shadowBlur = (12 + 8 * pulse) * scale;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = Math.max(1.6, 3.4 * scale);
+    drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 14 * scale);
     ctx.stroke();
+    ctx.restore();
 
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const fittedFont = textW > boxW - 24 * scale ? Math.round(22 * scale) : Math.round(28 * scale);
-    ctx.font = `800 ${fittedFont}px ${FONT_STACK}`;
-    ctx.fillText(upper, 0, 1 * scale, boxW - 22 * scale);
+    if (textW > boxW - 28 * scale) {
+      if (canSpace) ctx.letterSpacing = "0px";
+      ctx.font = `800 ${Math.round(21 * scale)}px ${FONT_STACK}`;
+    }
+    ctx.fillText(upper, 0, 1 * scale, boxW - 24 * scale);
+    if (canSpace) ctx.letterSpacing = "0px";
     ctx.restore();
   }
 

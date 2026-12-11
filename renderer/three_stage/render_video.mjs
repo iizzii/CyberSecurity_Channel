@@ -619,6 +619,7 @@ export async function renderStoryboardVideo(opts) {
       distinct_sets: initSummary.distinctSets,
       available_sets_count: initSummary.availableSetsCount,
       loaded_fonts: initSummary.loadedFonts,
+      style_guide: initSummary.styleGuide || null,
       snapshots: savedSnapshots,
       errors,
       overflow,

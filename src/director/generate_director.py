@@ -33,6 +33,9 @@ from src.director.schema import (
     EpisodeDirector,
     FaceExpression,
     MusicMood,
+    PhoneUI,
+    PhoneUIMode,
+    PhoneUITemplate,
     PropId,
     ScammerPersona,
     ScreenUIType,
@@ -40,6 +43,7 @@ from src.director.schema import (
     SfxId,
     VictimPersona,
 )
+from src.director.style import ATTACKER_POOL_IDS, apply_brand_style, style_qa_report
 from src.gemini_keys import get_gemini_api_keys, is_quota_exhausted_error, redact_secrets
 from src.ingest.feeds import strip_tracking_params
 
@@ -264,13 +268,15 @@ def _build_director_prompt(
         f"- beat (5 exact values): {[e.value for e in BeatId]}\n"
         f"- actor.role ({len(ActorRole)} exact values; 'host' = the locked channel anchor, ONLY alone in set 'host_studio'): {[e.value for e in ActorRole]}\n"
         f"- actor.slot (3 exact values, UNIQUE per shot): {[e.value for e in ActorSlot]}\n"
-        f"- actor.face (6 exact values): {[e.value for e in FaceExpression]}\n"
-        f"- actor.anim (10 exact values): {[e.value for e in ActorAnim]}\n"
+        f"- actor.face ({len(FaceExpression)} exact values; 'alert', 'explaining', 'warning', 'confident' are the HOST's presenter states): {[e.value for e in FaceExpression]}\n"
+        f"- actor.anim ({len(ActorAnim)} exact values; 'presenting' = the host gesturing at the floating phone): {[e.value for e in ActorAnim]}\n"
         '- actor.accessory (optional, usually omit): ["none", "hoodie", "glasses", "cap", "badge", "headset"] or null\n'
         f"- victim_persona: {[e.value for e in VictimPersona]}\n"
-        f"- scammer_persona: {[e.value for e in ScammerPersona]}\n"
+        f"- scammer_persona (pick ONE of the 4 black-and-red brand attacker archetypes): {list(ATTACKER_POOL_IDS)}\n"
         f"- authority_persona: {[e.value for e in AuthorityPersona]}\n"
         f"- screen_ui.type (11 exact values): {[e.value for e in ScreenUIType]}\n"
+        f"- phone_ui.template ({len(PhoneUITemplate)} exact values): {[e.value for e in PhoneUITemplate]}; "
+        f"phone_ui.mode: {[e.value for e in PhoneUIMode]}; phone_ui.flag: ['sender', 'url', 'amount', 'body'] or null\n"
         f"- props (0-4 items from 8 exact values): {[e.value for e in PropId]}\n"
         f"- sfx (10 exact values): {[e.value for e in SfxId]}\n"
         f"- music_mood (4 exact values): {[e.value for e in MusicMood]}\n"
@@ -373,6 +379,7 @@ def _build_director_prompt(
         "- Use AT LEAST 6 DISTINCT set_id values across the episode.\n"
         "  1. Beat 1 — hook (Shot 1): Thumb-stopping concrete stakes naming the real brand/number right away "
         "(e.g. '19 fake Meta apps just hit the App Store!'). Visual MUST be high-stakes conflict: open on "
+        "set_id='host_studio' (the host presenting the fake text/alert on a phone_ui), "
         "set_id='giant_phone_ui' (showing the fake app/text/alert immediately!) OR a dark dramatic set "
         "('hacker_den', 'bank_vault', 'server_rack_room', 'front_door_delivery', 'living_room_night', 'atm_street'). "
         "NEVER open Shot 1 on the plain bright 'office_hr_desk' with screen_ui=null! "
@@ -384,8 +391,10 @@ def _build_director_prompt(
         "  4. Beat 4 — twist_defense (Shots 13-17): MUST include one shot with sfx='record_scratch', "
         "camera_move='freeze_frame', music_mood='freeze_cut' (e.g. 'Freeze! Check that seller name.'). "
         "Highlight the 1 exact red flag (highlight_red_text) and give 1 concrete 10-second fix naming the real site/app (music_mood='defense_resolve').\n"
-        "  5. Beat 5 — loop_ending (Final Shot): HARD-CUT mid-clause right BEFORE Shot 1's opening words "
-        "(e.g. 'Protect your account now, because' with NO period at the end). NEVER REPEAT Shot 1's opening sentence "
+        "  5. Beat 5 — loop_ending (Final Shot): a CLEAN, COMPLETE closing sentence delivered by the host in "
+        "set_id='host_studio' (e.g. 'Check the sender before you tap, every single time.'). It MUST end with '.', '!' or '?' "
+        "and NEVER trail off on a conjunction like 'because', 'so', 'and', 'but' or 'when' — our audio engine adds a "
+        "0.4s tail and the video must end on a finished thought. NEVER REPEAT Shot 1's opening sentence "
         "inside the final shot — YouTube Shorts & Reels auto-loop will supply Shot 1 automatically! "
         "Include a 1-line debate question in 'pinned_comment'.\n\n"
         "=== SEMANTIC SCREEN_UI TEMPLATE RULES (MATCH THE STORY — NEVER FORCE WRONG TEMPLATES!) ===\n"
@@ -410,9 +419,11 @@ def _build_director_prompt(
         "- CASTING (top-level keys): set victim_persona, scammer_persona and authority_persona to match WHO this story "
         "really hits and HOW the attacker poses (e.g. senior for grandparent/voice-clone calls, gamer or teen for Roblox/"
         "Steam/Discord/Fortnite, office_worker for work email/HR/payroll, shop_owner for merchant/POS fraud, parent for "
-        "school/kids lures, student for loans/jobs; fake_agent for bank/IRS/police impostors, call_center for tech-support, "
-        "fake_courier for parcel texts, catfish for romance/pig-butchering, fake_recruiter for job scams, cyber_gang for "
-        "ransomware/data-breach crews). Our renderer turns each persona into a distinct look (age, hair, outfit, colors).\n"
+        "school/kids lures, student for loans/jobs). For scammer_persona pick the brand attacker archetype by THREAT "
+        "CATEGORY: phishing_ninja (SMS/email phishing, fake links, credential harvesting), sim_box_operator (smishing "
+        "blasts, fake toll/postal texts, SIM-box farms), otp_interceptor (MFA/OTP proxy bypass, session hijacking, "
+        "zero-day exploits), syndicate_boss (organized fraud rings, mobile wallet hijacks, enterprise breaches). "
+        "All attackers render in matte black + crimson red; never give a scammer actor a color_hex or accessory.\n"
         "- ACCESSORIES: usually OMIT actor.accessory (the renderer casts a unique outfit per episode). If you do set one "
         "(e.g. 'headset' for a call-center scammer), keep it IDENTICAL for that role on every shot - never flip to 'none'.\n"
         "- PICK SETS THAT MATCH THE STORY: gamer_bedroom (teen/gamer room, RGB PC & console), checkout_counter (store "
@@ -432,6 +443,21 @@ def _build_director_prompt(
         "- DYNAMIC CAMERA VARIETY: Alternate camera_move across consecutive shots (orbit_reveal, whip_pan, "
         "dramatic_zoom, phone_close_up, shake_impact) — avoid back-to-back 'static' shots.\n"
         f"{variety_note}\n"
+        "=== LOCKED BRAND STYLE (HOST, 2D PHONE UI, STATUS PILL) ===\n"
+        "- THE HOST: our single narrator is the locked White Cyber Investigator (white suit, red tie, clear glasses). "
+        "Use actors=[{role:'host', slot:'center', face:'alert'|'explaining'|'warning'|'confident', anim:'presenting'|'pointing'|'idle'}] "
+        "ONLY in set_id='host_studio', always alone. The host MUST appear in at least 2 shots: one early shot presenting "
+        "the scam message, and the FINAL shot delivering the closing line. Never set accessory or color_hex on the host.\n"
+        "- 2D PHONE UI (phone_ui): whenever a text message, iMessage, phishing page, bank/OTP alert or the defense action "
+        "(forwarding the scam to 7726, turning on app-based 2FA) is on screen, describe it with phone_ui instead of screen_ui: "
+        "{template, mode, sender, body, url, amount, stamp, items, highlight, flag}. mode='pip' floats the phone beside "
+        "the host (use it in host_studio shots); mode='takeover' fills the frame for dense payloads or 'spot the red flag' "
+        "reveals. Write REAL readable content: exact sender number/name, the full message body, the spoofed domain in url "
+        "(no 'https://'), the exact dollar amount. When narration calls out the red flag, set flag to the exact element "
+        "('sender', 'url', 'amount', or 'body' + highlight = a phrase copied verbatim from body) — the renderer animates a "
+        "red arrow and bracket onto it. Any amount, code or domain spoken in that shot MUST be visible in the phone_ui.\n"
+        "- STATUS PILL (hud_label): prefer the brand vocabulary 'CRITICAL THREAT', 'PHISHING ATTACK', 'SIM BROADCAST', "
+        "'AUTH BYPASSED', 'DATA DRAIN', 'DEFENSE ACTION' (or a short story-specific label).\n\n"
         "=== EXACT ALLOWED ENUMS (DO NOT INVENT NEW KEYS OR VALUES; extra='forbid') ===\n"
         f"{enum_block}\n"
         "=== REQUIRED TOP-LEVEL JSON KEYS ===\n"
@@ -444,6 +470,7 @@ def _build_director_prompt(
         "Each shot object keys (ONLY these keys allowed): shot_id, beat, narration_text, duration_sec, "
         "set_id, camera_move, actors (list of 0-3 objects with role, slot, face, anim, accessory), "
         "screen_ui (null or object with type, header, body, highlight_red_text, badge_text, amount_start, amount_end), "
+        "phone_ui (null or object with template, mode, sender, body, url, amount, stamp, items, highlight, flag), "
         "props (list of 0-4 PropId strings), sfx, music_mood, hud_label (null or short <= 24 char badge).\n"
         f"Use exact episode_id='{episode_id}', source_url='{source_url}', source_name='{source_name}', published_date='{pub_date}'.\n"
         f"{retry_block}\n"
@@ -495,6 +522,43 @@ def _repair_short_cast(set_id: str, actors: list[Any]) -> list[dict[str, Any]]:
         by_slot.setdefault("right", {"role": "scammer", "slot": "right", "face": "evil_grin", "anim": "answering_call"})
         clean = [by_slot["left"], by_slot["right"]]
     return clean
+
+
+def _clean_phone_ui(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """Sanitize an LLM-authored phone_ui object; returns None when it cannot be made valid."""
+    limits = {"sender": 48, "body": 220, "url": 60, "amount": 20, "stamp": 18, "highlight": 60}
+    ui: dict[str, Any] = {}
+    template = str(raw.get("template") or "").strip().lower()
+    if template not in {e.value for e in PhoneUITemplate}:
+        return None
+    ui["template"] = template
+    mode = str(raw.get("mode") or "pip").strip().lower()
+    ui["mode"] = mode if mode in {e.value for e in PhoneUIMode} else "pip"
+    for key, limit in limits.items():
+        val = raw.get(key)
+        if isinstance(val, int | float) and not isinstance(val, bool):
+            val = str(val)
+        if isinstance(val, str) and val.strip():
+            text = val.strip()
+            if key == "url":
+                text = re.sub(r"^https?://", "", text, flags=re.IGNORECASE)
+            ui[key] = text[:limit]
+    if isinstance(raw.get("items"), list):
+        ui["items"] = [str(i).strip()[:40] for i in raw["items"] if str(i).strip()][:4]
+    flag = str(raw.get("flag") or "").strip().lower()
+    if flag in ("sender", "url", "amount", "body") and template != "defense_action":
+        present = {
+            "sender": bool(ui.get("sender")),
+            "url": bool(ui.get("url")),
+            "amount": bool(ui.get("amount")),
+            "body": bool(ui.get("highlight") and ui.get("body") and ui["highlight"].lower() in ui["body"].lower()),
+        }
+        if present[flag]:
+            ui["flag"] = flag
+    try:
+        return PhoneUI.model_validate(ui).model_dump(mode="json")
+    except ValidationError:
+        return None
 
 
 def _normalize_candidate_payload(
@@ -569,7 +633,7 @@ def _normalize_candidate_payload(
     # Clamp shot numeric defaults and strip unknown keys inside shots/actors/screen_ui
     allowed_shot = {
         "shot_id", "beat", "narration_text", "duration_sec", "actual_duration_sec",
-        "set_id", "camera_move", "actors", "screen_ui", "props", "sfx", "music_mood", "hud_label",
+        "set_id", "camera_move", "actors", "screen_ui", "phone_ui", "props", "sfx", "music_mood", "hud_label",
     }
     allowed_actor = {"role", "slot", "face", "anim", "accessory", "color_hex"}
     allowed_ui = {
@@ -657,6 +721,11 @@ def _normalize_candidate_payload(
                         ui["amount_start"] = None
                         ui["amount_end"] = None
                 s["screen_ui"] = ui
+
+            if isinstance(s.get("phone_ui"), dict):
+                s["phone_ui"] = _clean_phone_ui(s["phone_ui"])
+            else:
+                s.pop("phone_ui", None)
 
             # Never use phone_close_up when no screen_ui exists (avoids zooming into actor foreheads)
             if s.get("camera_move") == "phone_close_up" and not s.get("screen_ui"):
@@ -862,8 +931,8 @@ def check_editorial_quality(
         overlap_ratio = len(first_words & last_words) / len(first_words)
         if overlap_ratio >= 0.6:
             errors.append(
-                "Final shot repeats Shot 1's opening line (baked-in double loop); hard-cut the final shot "
-                "mid-clause (e.g. 'Check the seller name first, because') so platform auto-loop supplies Shot 1."
+                "Final shot repeats Shot 1's opening line (baked-in double loop); end the final shot on its own "
+                "complete closing sentence so platform auto-loop supplies Shot 1."
             )
 
     snake_tokens = re.findall(r"\b[a-z]{1,8}_[a-z0-9_]{2,16}\b", " ".join(s.narration_text for s in episode.shots))
@@ -1063,6 +1132,9 @@ def generate_director_episode(
             fallback_entity_tags=fallback_tags,
             story_context=story_context,
         )
+        # Deterministic brand style: lock the host, pick the black & red attacker archetype, upgrade
+        # message screens to the 2D phone component and close any cut-off outro line.
+        normalized, _style_notes = apply_brand_style(normalized)
         try:
             candidate = EpisodeDirector.model_validate(normalized)
         except ValidationError as exc:
@@ -1082,6 +1154,9 @@ def generate_director_episode(
             sanitizer,
             avoid_opening_set=avoid_open,
             required_brands=required_brands,
+        )
+        editorial_errors.extend(
+            f"Brand style gate: {issue}" for issue in style_qa_report(candidate.model_dump(mode="json"))
         )
         if editorial_errors:
             feedback = editorial_errors

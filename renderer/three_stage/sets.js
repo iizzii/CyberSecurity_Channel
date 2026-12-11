@@ -190,7 +190,7 @@ function buildHackerDen(screenTexture) {
   const group = new THREE.Group();
   const disposables = [];
   disposables.push(addBaseFloor(group, "#141923", "#0e121a", "#261224"));
-  addBackdropWalls(group, 0x111620, 0x0b0e15, 0xff2e4c);
+  addBackdropWalls(group, 0x111620, 0x0b0e15, 0xff0033);
 
   // Brick accent blocks on dark wall
   const rng = createRng(102);
@@ -225,8 +225,8 @@ function buildHackerDen(screenTexture) {
 
   const wingMeshes = [];
   for (const [wx, rot, col] of [
-    [-1.65, 0.38, 0x00e676],
-    [1.65, -0.38, 0xff2e4c],
+    [-1.65, 0.38, 0xb3001f],
+    [1.65, -0.38, 0xff0033],
   ]) {
     const wf = makeOutlinedBox(1.35, 0.95, 0.12, 0x090d16);
     wf.position.set(wx, 1.82, -1.75);
@@ -240,14 +240,15 @@ function buildHackerDen(screenTexture) {
 
   // Vertical crimson LED strip bars flanking desk
   for (const sx of [-2.85, 2.85]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.6, 0.1), makeGlowMaterial(0xff2e4c));
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.6, 0.1), makeGlowMaterial(0xff0033));
     bar.position.set(sx, 2.4, -2.95);
     group.add(bar);
   }
 
-  const greenGlow = new THREE.PointLight(0x00e676, 1.5, 9, 0.8);
+  // Attacker lair lighting is strictly crimson (brand colour discipline: no green on attackers)
+  const greenGlow = new THREE.PointLight(0xff3355, 1.3, 9, 0.8);
   greenGlow.position.set(-1.5, 2.2, -0.6);
-  const redGlow = new THREE.PointLight(0xff2e4c, 1.8, 10, 0.7);
+  const redGlow = new THREE.PointLight(0xff0033, 1.8, 10, 0.7);
   redGlow.position.set(1.6, 2.8, -0.8);
 
   return {
@@ -260,7 +261,7 @@ function buildHackerDen(screenTexture) {
       hemiIntensity: 0.95,
       keyColor: 0xe2e8f0,
       keyIntensity: 1.55,
-      rimColor: 0xff2e4c,
+      rimColor: 0xff0033,
       rimIntensity: 2.0,
       extraLights: [greenGlow, redGlow],
     }),
@@ -277,9 +278,10 @@ function buildHackerDen(screenTexture) {
 }
 
 // 3. giant_phone_ui
-function buildGiantPhoneUI(screenTexture) {
+function buildGiantPhoneUI(screenTexture, options = {}) {
   const group = new THREE.Group();
   const disposables = [];
+  const showHeroPhone = options.hidePhone !== true;
   disposables.push(addBaseFloor(group, "#1b1440", "#130e2f", "#00e5ff"));
 
   // Subtle glowing rings recessed behind hero smartphone (no floating cube clutter)
@@ -295,9 +297,11 @@ function buildGiantPhoneUI(screenTexture) {
   ringB.position.set(0, 2.38, -2.25);
   group.add(ringA, ringB);
 
-  // Hero floating 3D smartphone sized strictly for safe band y = 385..1245px (1080x1920)
+  // Hero floating 3D smartphone sized strictly for safe band y = 385..1245px (1080x1920).
+  // Hidden when the shot carries a brand 2D phone_ui (the readable phone is drawn on the HUD layer).
   const phone = createHeroPhoneMesh(screenTexture, 0.8);
   phone.position.set(0, 2.38, -0.15);
+  phone.visible = showHeroPhone;
   group.add(phone);
 
   return {
@@ -386,7 +390,7 @@ function buildBankVault() {
   for (let i = 0; i < 3; i++) {
     const laser = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 0.04, 0.04),
-      makeGlowMaterial(0xff2e4c, 0.85)
+      makeGlowMaterial(0xff0033, 0.85)
     );
     laser.position.set(0, 1.1 + i * 1.15, -1.05);
     laser.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.12;
@@ -397,11 +401,11 @@ function buildBankVault() {
   // Rotating alarm beacon
   const beacon = new THREE.Mesh(
     new THREE.CylinderGeometry(0.22, 0.26, 0.34, 10),
-    makeGlowMaterial(0xff2e4c)
+    makeGlowMaterial(0xff0033)
   );
   beacon.position.set(0, 4.65, -2.5);
   group.add(beacon);
-  const alarmLight = new THREE.PointLight(0xff2e4c, 2.0, 12, 0.7);
+  const alarmLight = new THREE.PointLight(0xff0033, 2.0, 12, 0.7);
   alarmLight.position.set(0, 4.3, -2.0);
 
   return {
@@ -459,7 +463,7 @@ function buildServerRackRoom() {
         const isRed = (row + col) % 4 === 0;
         const led = new THREE.Mesh(
           new THREE.BoxGeometry(0.11, 0.08, 0.06),
-          makeGlowMaterial(isRed ? 0xff2e4c : col === 0 ? 0x00e5ff : 0x00e676, 1.0)
+          makeGlowMaterial(isRed ? 0xff0033 : col === 0 ? 0x00e5ff : 0x7dd3fc, 1.0)
         );
         led.position.set(rx - 0.25 + col * 0.25, 0.55 + row * 0.46, -1.68);
         group.add(led);
@@ -471,7 +475,7 @@ function buildServerRackRoom() {
   // Glowing floor cables converging down center aisle
   for (const [cx, col] of [
     [-0.35, 0x00e5ff],
-    [0, 0xff2e4c],
+    [0, 0xff0033],
     [0.35, 0x00e5ff],
   ]) {
     const cable = new THREE.Mesh(
@@ -482,7 +486,7 @@ function buildServerRackRoom() {
     group.add(cable);
   }
 
-  const strobe = new THREE.PointLight(0xff2e4c, 1.5, 14, 0.7);
+  const strobe = new THREE.PointLight(0xff0033, 1.5, 14, 0.7);
   strobe.position.set(0, 4.5, -1.0);
 
   return {
@@ -636,8 +640,8 @@ function buildAtmStreet(screenTexture) {
   group.add(atmScreen);
 
   // Glowing RED card skimmer slot on right of ATM
-  const skimmer = makeOutlinedBox(0.46, 0.32, 0.26, 0xff2e4c, {
-    emissive: 0xff2e4c,
+  const skimmer = makeOutlinedBox(0.46, 0.32, 0.26, 0xff0033, {
+    emissive: 0xff0033,
     emissiveIntensity: 0.6,
   });
   skimmer.position.set(0.62, 2.15, -1.48);
@@ -664,7 +668,7 @@ function buildAtmStreet(screenTexture) {
       hemiIntensity: 1.15,
       keyColor: 0xfde68a,
       keyIntensity: 1.7,
-      rimColor: 0xff2e4c,
+      rimColor: 0xff0033,
       rimIntensity: 1.8,
       extraLights: [lamp],
     }),
@@ -703,7 +707,7 @@ function buildCryptoTunnel() {
   // Crimson drain vortex core at far end
   const vortex = new THREE.Mesh(
     new THREE.CircleGeometry(1.5, 16),
-    makeGlowMaterial(0xff2e4c, 0.85)
+    makeGlowMaterial(0xff0033, 0.85)
   );
   vortex.position.set(0, 2.1, -9.8);
   group.add(vortex);
@@ -1009,7 +1013,7 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
     for (let i = 0; i < 9; i++) {
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.11, 0.34, 0.11),
-        makeGlowMaterial(i < 4 ? 0x00e5ff : 0xff2e4c)
+        makeGlowMaterial(i < 4 ? 0x00e5ff : 0xff0033)
       );
       bar.position.set(-1.04 + i * 0.26, 3.35, -0.75);
       group.add(bar);
@@ -1019,7 +1023,7 @@ function buildSplitScreenCall(_screenTexture, options = {}) {
 
   const warmLight = new THREE.PointLight(0x38bdf8, 2.2, 12, 0.7);
   warmLight.position.set(-2.2, 3.2, 1.5);
-  const redLight = new THREE.PointLight(0xff2e4c, 2.4, 12, 0.7);
+  const redLight = new THREE.PointLight(0xff0033, 2.4, 12, 0.7);
   redLight.position.set(2.2, 3.2, 1.5);
 
   return {
@@ -1298,7 +1302,7 @@ function buildParkingLotQr(screenTexture) {
       }
     }
   }
-  const tamper = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.5, 4), makeGlowMaterial(0xff2e4c, 0.9));
+  const tamper = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.5, 4), makeGlowMaterial(0xff0033, 0.9));
   tamper.rotation.z = Math.PI / 4;
   tamper.position.z = 0.004;
   qr.add(tamper);
@@ -1320,7 +1324,7 @@ function buildParkingLotQr(screenTexture) {
     wheel.position.set(wx, 0.26, wz);
     car.add(wheel);
   }
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.3), makeGlowMaterial(0xff2e4c));
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.3), makeGlowMaterial(0xff0033));
   tail.position.set(-1.07, 0.7, 0.4);
   car.add(tail);
   group.add(car);
@@ -1444,7 +1448,10 @@ function buildCyberOpsCenter(screenTexture) {
   };
 }
 
-// 17. host_studio (locked channel host / narrator anchor desk — identical lighting in every episode)
+// 17. host_studio — the locked narrator's cyber command studio (style guide reference A).
+// Dark charcoal server room (#0B0E14) with electric-cyan + crimson neon ceiling / floor grid lines,
+// server racks with blinking LEDs and glowing code monitors. Identical lighting in every episode:
+// cool white key + cyan rim on the white-suited host. No anchor desk (clean waist-up framing).
 function makeBrandTexture(w, h, paint) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -1459,113 +1466,159 @@ function makeBrandTexture(w, h, paint) {
   return tex;
 }
 
+const STUDIO_CHARCOAL = 0x0b0e14;
+const STUDIO_CYAN = 0x00e5ff;
+const STUDIO_CRIMSON = 0xff0033;
+
 function buildHostStudio() {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#0b1220", "#0a101c", "#1e3a5f"));
-  addBackdropWalls(group, 0x0a1324, 0x081020, 0x00e5ff);
+  disposables.push(addBaseFloor(group, "#161c28", "#111620", "#243248"));
+  addBackdropWalls(group, 0x141a26, 0x0f141d, null);
 
-  // Branded video wall behind the host
-  const wallTex = makeBrandTexture(1024, 512, (ctx, w, h) => {
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#0B1530");
-    bg.addColorStop(1, "#13204A");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.10)";
-    ctx.lineWidth = 2;
-    for (let x = 0; x <= w; x += 64) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= h; y += 64) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 132px ${FONT_STACK}`;
-    ctx.fillText("TRAPBLOCK", w / 2, h * 0.44);
-    ctx.fillStyle = "#FFE600";
-    ctx.font = `800 40px ${FONT_STACK}`;
-    ctx.fillText("REAL SCAMS. EXPOSED.", w / 2, h * 0.68);
-    ctx.fillStyle = "#FF2E4C";
-    ctx.fillRect(w * 0.3, h * 0.8, w * 0.4, 8);
-  });
-  disposables.push(wallTex);
-  const wallFrame = makeOutlinedBox(6.7, 3.45, 0.12, 0x020617);
-  wallFrame.position.set(0, 3.05, -3.0);
-  const wall = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 3.2),
-    new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false })
-  );
-  wall.position.set(0, 3.05, -2.92);
-  group.add(wallFrame, wall);
+  const pulsing = [];
+  const strip = (w, h, d, color, x, y, z, opacity = 0.95) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeGlowMaterial(color, opacity));
+    m.position.set(x, y, z);
+    group.add(m);
+    return m;
+  };
 
-  // Pulsing LED columns framing the wall
-  const columns = [];
-  for (const cx of [-3.75, 3.75]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.3, 0.12), makeGlowMaterial(0x00e5ff, 0.85));
-    col.position.set(cx, 2.2, -2.7);
-    group.add(col);
-    columns.push(col);
+  // Neon floor grid lines (cyan + crimson) converging behind the host
+  for (const [z, color] of [
+    [-2.55, STUDIO_CYAN],
+    [-1.55, STUDIO_CRIMSON],
+    [0.9, STUDIO_CYAN],
+  ]) {
+    pulsing.push(strip(10.2, 0.03, 0.06, color, 0, 0.02, z, 0.9));
+  }
+  for (const [x, color] of [
+    [-3.3, STUDIO_CRIMSON],
+    [-1.35, STUDIO_CYAN],
+    [1.35, STUDIO_CRIMSON],
+    [3.3, STUDIO_CYAN],
+  ]) {
+    pulsing.push(strip(0.06, 0.03, 9.0, color, x, 0.02, 0.6, 0.9));
   }
 
-  // Anchor desk in front of the host (frames the host from the waist up)
-  const deskBody = makeOutlinedBox(2.8, 1.05, 0.8, 0x0f172a);
-  deskBody.position.set(0, 0.55, 0.62);
-  const deskTop = makeOutlinedBox(3.0, 0.12, 0.95, 0x1e293b);
-  deskTop.position.set(0, 1.12, 0.62);
-  group.add(deskBody, deskTop);
-  const deskTex = makeBrandTexture(1024, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#0B1220";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#FF2E4C";
-    ctx.fillRect(0, h - 18, w, 18);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 104px ${FONT_STACK}`;
-    ctx.fillText("TRAPBLOCK", w / 2, h * 0.46);
-  });
-  disposables.push(deskTex);
-  const deskFront = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.6, 0.64),
-    new THREE.MeshBasicMaterial({ map: deskTex, toneMapped: false })
-  );
-  deskFront.position.set(0, 0.6, 1.03);
-  const deskGlow = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.04, 0.04), makeGlowMaterial(0x00e5ff, 0.95));
-  deskGlow.position.set(0, 1.19, 1.1);
-  group.add(deskFront, deskGlow);
+  // Ceiling slab + neon ceiling grid lines
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 10), makeToonMaterial(0x090c11));
+  ceiling.position.set(0, 4.95, 1.0);
+  group.add(ceiling);
+  pulsing.push(strip(10.2, 0.07, 0.1, STUDIO_CYAN, 0, 4.72, -2.9, 0.95));
+  pulsing.push(strip(10.2, 0.05, 0.08, STUDIO_CYAN, 0, 4.78, -1.2, 0.85));
+  pulsing.push(strip(0.08, 0.05, 6.0, STUDIO_CRIMSON, -2.2, 4.78, -0.4, 0.85));
+  pulsing.push(strip(0.08, 0.05, 6.0, STUDIO_CRIMSON, 2.2, 4.78, -0.4, 0.85));
 
-  const fill = new THREE.PointLight(0xffedd5, 1.1, 10, 0.8);
-  fill.position.set(-2.4, 2.6, 2.6);
+  // Wall neon: cyan cove line across the back wall, crimson frame lines on both sides
+  pulsing.push(strip(10.2, 0.08, 0.08, STUDIO_CYAN, 0, 3.72, -2.98, 0.95));
+  for (const sx of [-4.9, 4.9]) {
+    pulsing.push(strip(0.07, 0.07, 5.2, STUDIO_CYAN, sx, 3.72, -0.4, 0.9));
+    pulsing.push(strip(0.07, 0.07, 5.2, STUDIO_CRIMSON, sx, 2.2, -0.4, 0.85));
+  }
+  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, -4.4, 1.95, -2.98, 0.9));
+  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, 0.55, 1.95, -2.98, 0.75));
+  pulsing.push(strip(1.5, 0.07, 0.08, STUDIO_CRIMSON, -0.35, 3.1, -2.98, 0.9));
+  pulsing.push(strip(1.0, 0.07, 0.08, STUDIO_CRIMSON, -4.9, 1.3, -2.98, 0.8));
+
+  // Server racks with blinking cyan / crimson LEDs (right half of the back wall; the first column
+  // sits close enough to centre to stay in frame on the narrow 9:16 crop)
+  const leds = [];
+  for (const rx of [1.15, 2.2, 3.25, 4.3]) {
+    const rack = makeOutlinedBox(0.95, 3.5, 0.8, 0x1b2231, { outlineColor: 0x3b4a63, outlineOpacity: 0.7 });
+    rack.position.set(rx, 1.75, -2.5);
+    group.add(rack);
+    for (let row = 0; row < 7; row++) {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.26, 0.06), makeToonMaterial(0x0b0f16));
+      slot.position.set(rx, 0.5 + row * 0.44, -2.08);
+      group.add(slot);
+      for (let col = 0; col < 4; col++) {
+        const crimson = (row + col + Math.round(rx * 4)) % 3 === 0;
+        const led = new THREE.Mesh(
+          new THREE.BoxGeometry(0.13, 0.08, 0.04),
+          makeGlowMaterial(crimson ? STUDIO_CRIMSON : STUDIO_CYAN, 1.0)
+        );
+        led.position.set(rx - 0.27 + col * 0.18, 0.5 + row * 0.44, -2.04);
+        group.add(led);
+        leds.push({ mesh: led, phase: rx * 2.1 + row * 0.9 + col * 1.7 });
+      }
+    }
+  }
+
+  // Glowing code monitors on a console (back left)
+  const codeTex = makeBrandTexture(256, 160, (ctx, w, h) => {
+    ctx.fillStyle = "#07101A";
+    ctx.fillRect(0, 0, w, h);
+    const widths = [0.72, 0.5, 0.86, 0.38, 0.64, 0.8, 0.46, 0.7, 0.34, 0.6, 0.78, 0.42];
+    for (let i = 0; i < widths.length; i++) {
+      ctx.fillStyle = i % 5 === 3 ? "#FF0033" : i % 2 === 0 ? "#00E5FF" : "#9FB3C8";
+      ctx.fillRect(12 + (i % 3) * 8, 10 + i * 12, (w - 40) * widths[i], 5);
+    }
+  });
+  disposables.push(codeTex);
+  const consoleDesk = makeOutlinedBox(3.6, 0.14, 0.9, 0x1e2535, { outlineColor: 0x3b4a63, outlineOpacity: 0.7 });
+  consoleDesk.position.set(-2.7, 1.0, -2.35);
+  const consoleBase = makeOutlinedBox(3.4, 0.95, 0.7, 0x161c29, { outlineColor: 0x3b4a63, outlineOpacity: 0.6 });
+  consoleBase.position.set(-2.7, 0.48, -2.4);
+  group.add(consoleDesk, consoleBase);
+  const monitors = [];
+  for (const [mx, my, rot] of [
+    [-1.3, 1.75, 0.0],
+    [-2.45, 1.75, 0.12],
+    [-3.6, 1.75, 0.24],
+    [-1.85, 2.72, 0.06],
+    [-3.05, 2.72, 0.18],
+  ]) {
+    const frame = makeOutlinedBox(1.05, 0.72, 0.08, 0x080a0f, { outlineOpacity: 0.5 });
+    frame.position.set(mx, my, -2.55);
+    frame.rotation.y = rot;
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.93, 0.6),
+      new THREE.MeshBasicMaterial({ map: codeTex, toneMapped: false, transparent: true, opacity: 0.95 })
+    );
+    screen.position.z = 0.045;
+    frame.add(screen);
+    group.add(frame);
+    monitors.push(screen);
+  }
+
+  const fill = new THREE.PointLight(0xeaf6ff, 0.9, 12, 0.8);
+  fill.position.set(-2.6, 2.7, 3.2);
+  const crimsonWash = new THREE.PointLight(STUDIO_CRIMSON, 0.9, 9, 0.9);
+  crimsonWash.position.set(3.4, 1.6, -1.6);
+  // Background practicals so the racks / console read as a real room behind the host
+  const rackWash = new THREE.PointLight(0xa8e4ff, 2.6, 8, 0.9);
+  rackWash.position.set(2.0, 2.6, -0.9);
+  const consoleWash = new THREE.PointLight(0x7fd8ff, 2.2, 8, 0.9);
+  consoleWash.position.set(-2.2, 2.4, -1.0);
 
   return {
     group,
-    background: 0x070d1a,
-    fog: new THREE.Fog(0x070d1a, 12, 26),
+    background: STUDIO_CHARCOAL,
+    fog: new THREE.Fog(STUDIO_CHARCOAL, 7.5, 19),
     lights: makeStandardLighting({
-      sky: 0xe2e8f0,
-      ground: 0x0f172a,
-      hemiIntensity: 1.3,
-      keyColor: 0xffffff,
-      keyIntensity: 2.1,
-      keyPos: [2.4, 6.2, 6.0],
-      rimColor: 0x00e5ff,
-      rimIntensity: 1.5,
-      extraLights: [fill],
+      sky: 0xe6f4ff,
+      ground: 0x0b0e14,
+      hemiIntensity: 1.0,
+      keyColor: 0xf4fbff,
+      keyIntensity: 1.75,
+      keyPos: [2.2, 5.6, 6.0],
+      rimColor: STUDIO_CYAN,
+      rimIntensity: 2.4,
+      rimPos: [-3.0, 3.4, -1.8],
+      extraLights: [fill, crimsonWash, rackWash, consoleWash],
     }),
     screenAnchor: null,
     hasEmbeddedScreen: false,
     update(t) {
-      columns.forEach((c, i) => {
-        c.material.opacity = 0.6 + 0.3 * Math.sin(t * 2.2 + i * Math.PI);
+      for (const l of leds) {
+        l.mesh.visible = Math.sin(t * 8.0 + l.phase) > -0.35;
+      }
+      pulsing.forEach((m, i) => {
+        m.material.opacity = 0.78 + 0.17 * Math.sin(t * 1.9 + i * 0.8);
+      });
+      monitors.forEach((m, i) => {
+        m.material.opacity = 0.84 + 0.12 * Math.sin(t * 6.5 + i * 2.1);
       });
     },
     dispose() {

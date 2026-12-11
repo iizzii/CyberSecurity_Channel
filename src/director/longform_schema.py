@@ -695,8 +695,18 @@ def main(argv: list[str] | None = None) -> int:
     qa = script_qa_report(doc)
     for issue in qa:
         print(f"  SCRIPT QA {'FAIL' if args.strict else 'WARN'}: {issue}")
-    if args.strict and qa:
-        print(f"ERROR: {len(qa)} script QA issue(s); refusing to render.", file=sys.stderr)
+    # Brand style gates (config/style_guide.json): host lock, attacker pool, clean outro, continuity.
+    # Local import: style.py imports this module lazily, so a top-level import would be circular.
+    from src.director.style import longform_style_report
+
+    style_issues = longform_style_report(doc)
+    for issue in style_issues:
+        print(f"  STYLE QA {'FAIL' if args.strict else 'WARN'}: {issue}")
+    if args.strict and (qa or style_issues):
+        print(
+            f"ERROR: {len(qa)} script QA + {len(style_issues)} brand style issue(s); refusing to render.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

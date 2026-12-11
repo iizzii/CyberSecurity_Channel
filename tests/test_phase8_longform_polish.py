@@ -151,11 +151,13 @@ def test_outline_casts_distinct_archetypes_per_trap() -> None:
 
 def test_renderer_locks_host_and_guards_split_screen() -> None:
     cast = (STAGE_DIR / "cast.js").read_text(encoding="utf-8")
-    assert "export const HOST_CHARACTER = Object.freeze" in cast and '"jacket", "tie"' in cast
+    assert "export const HOST_WHITE_INVESTIGATOR = Object.freeze" in cast
+    assert "export const HOST_CHARACTER = HOST_WHITE_INVESTIGATOR" in cast
+    assert '"white_suit", "red_tie", "tie_bar", "pocket_square", "clear_glasses"' in cast
     assert 'if (role === "host") return "none";' in cast and "ensureSplitScreenCast" in cast
     stage = (STAGE_DIR / "stage.js").read_text(encoding="utf-8")
     assert "ensureSplitScreenCast(rawActors)" in stage and "isHostStudio" in stage
-    assert 'role === "host" ? null' in stage
+    assert 'role === "host" || role === "scammer"' in stage and "color_hex: lockedRole ? null" in stage
     assert "isHostStudio" in (STAGE_DIR / "camera.js").read_text(encoding="utf-8")
     sets = (STAGE_DIR / "sets.js").read_text(encoding="utf-8")
     assert "function buildHostStudio" in sets and "host_studio: buildHostStudio" in sets

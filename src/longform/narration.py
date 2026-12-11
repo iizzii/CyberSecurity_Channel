@@ -55,6 +55,7 @@ MIN_COVERAGE = 0.92
 MAX_INSERT_RUN = 4
 LEAD_IN_SEC = 0.12
 TAIL_SEC = 0.35
+CHAPTER_TAIL_BUFFER_SEC = 0.4  # audio tail after a chapter's final word (clean cut to cards)
 MIN_SHOT_SEC = 1.0
 _NORM_RE = re.compile(r"[^a-z0-9]+")
 _WHISPER_MODEL: Any = None
@@ -590,6 +591,9 @@ def rebuild_chapter(
             if is_block_end and b_idx < len(chapter.blocks) - 1 and n_pos + 1 < len(narrated):
                 natural_gap = max(0.0, speech[narrated[n_pos + 1]][0] - e)
                 extra += max(0.0, chapter.blocks[b_idx].pause_after_sec - natural_gap)
+            elif n_pos + 1 == len(narrated):
+                # Brand style guide: 0.4s audio tail before cutting to the next card / end card.
+                extra += max(0.0, CHAPTER_TAIL_BUFFER_SEC - TAIL_SEC)
             visual = (cursor - start) + extra
             if is_block_end and visual < MIN_SHOT_SEC:
                 extra += MIN_SHOT_SEC - visual
@@ -647,7 +651,10 @@ def _narrate_chapter_kokoro_exact(
             extra = shot.hold_sec
             if is_block_end and b_idx < len(chapter.blocks) - 1:
                 extra += max(0.18, chapter.blocks[b_idx].pause_after_sec)
-            elif not is_block_end:
+            elif is_block_end:
+                # Brand style guide: 0.4s audio tail before cutting to the next card / end card.
+                extra += CHAPTER_TAIL_BUFFER_SEC
+            else:
                 # Natural conversational breath between consecutive shots inside a block
                 extra += 0.14
             visual = (cursor - start) + extra

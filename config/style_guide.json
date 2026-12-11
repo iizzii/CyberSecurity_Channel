@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0.0",
+  "name": "TRAPBLOCK Unified Visual Style",
+  "applies_to": ["shorts_9x16", "longform_16x9"],
+  "references": {
+    "narrator": "assets/style_guides/reference_a_host_white_investigator.jpg",
+    "attackers": "assets/style_guides/reference_b_attacker_pool.jpg"
+  },
+  "art_direction": {
+    "engine_style": "Low-poly, flat-shaded 3D blocky characters: cube heads, blocky hands and bodies, clean bevels, 2D-printed cartoon eyes, eyebrows and mouths.",
+    "environment": "Dark charcoal server room / command studio with electric-cyan and crimson neon ceiling and floor grid lines, server racks and glowing code monitors.",
+    "lighting": {
+      "narrator": "Cool cyan / white key light with a cyan rim.",
+      "attackers": "Ominous crimson rim light."
+    }
+  },
+  "palette": {
+    "studio_charcoal": "#0B0E14",
+    "electric_cyan": "#00E5FF",
+    "crimson_red": "#FF0033",
+    "host_white": "#F5F7FA",
+    "host_tie_red": "#D90429",
+    "attacker_black": "#111318",
+    "caption_active": "#FFD60A",
+    "caption_inactive": "#FFFFFF"
+  },
+  "color_discipline": {
+    "narrator": ["#F5F7FA", "#D90429"],
+    "attackers": ["#111318", "#FF0033"],
+    "defense_and_neutral": ["#00E5FF", "#1E293B"],
+    "forbidden_on_attackers_and_threat_hud": "green"
+  },
+  "host": {
+    "id": "HOST_WHITE_INVESTIGATOR",
+    "immutable": true,
+    "role": "host",
+    "set_id": "host_studio",
+    "skin": "#E3A77B",
+    "hair_style": "investigator",
+    "hair": "#3B2A21",
+    "suit": "#F5F7FA",
+    "trousers": "#F5F7FA",
+    "shirt": "#FFFFFF",
+    "tie": "#D90429",
+    "tie_bar": "#C9CED6",
+    "pocket_square": "#D90429",
+    "shoes": "#DDE2EA",
+    "glasses_frame": "#15171C",
+    "extras": ["white_suit", "red_tie", "tie_bar", "pocket_square", "clear_glasses"],
+    "expressions": ["alert", "explaining", "warning", "confident"],
+    "presenting_anim": "presenting",
+    "framing": {
+      "portrait_with_phone_anchor_x": 0.31,
+      "portrait_with_phone_anchor_x_range": [0.28, 0.35],
+      "portrait_anchor_x": 0.5,
+      "landscape_anchor_x": 0.5,
+      "crop": "waist_up"
+    }
+  },
+  "attacker_pool": {
+    "phishing_ninja": {
+      "id": "PHISHING_NINJA",
+      "status_pill": "PHISHING ATTACK",
+      "use_for": "SMS / email phishing, fake links, credential harvesting",
+      "skin": "#D9A066",
+      "hair_style": "buzz",
+      "hair": "#111318",
+      "torso": "#111318",
+      "legs": "#0C0D11",
+      "shoes": "#111318",
+      "accent": "#FF0033",
+      "extras": ["black_hood", "balaclava_red_band"],
+      "signature": "skull_laptop",
+      "keywords": "\\b(phish\\w*|fake (link|site|page|login|app|ad)s?|credential\\w*|login page\\w*|password\\w*|spoof\\w*|lookalike\\w*|clone\\w*|malware|infostealer\\w*|qr codes?|emails?)\\b"
+    },
+    "sim_box_operator": {
+      "id": "SIM_BOX_OPERATOR",
+      "status_pill": "SIM BROADCAST",
+      "use_for": "Smishing blasts, fake toll / postal texts, SIM-box farms",
+      "skin": "#E3B07E",
+      "hair_style": "short",
+      "hair": "#15161B",
+      "torso": "#111318",
+      "legs": "#0C0D11",
+      "shoes": "#111318",
+      "accent": "#FF0033",
+      "extras": ["tactical_vest", "red_brim_cap", "red_visor", "red_headset"],
+      "signature": "comms",
+      "keywords": "\\b(smish\\w*|sim[- ]?box\\w*|sim farms?|bulk (text|sms)\\w*|text blasts?|robotexts?|toll\\w*|e-?zpass|usps|postal|parcels?|packages?|redelivery|delivery (text|scam|notice)s?)\\b"
+    },
+    "otp_interceptor": {
+      "id": "OTP_INTERCEPTOR",
+      "status_pill": "AUTH BYPASSED",
+      "use_for": "MFA / OTP proxy bypass, session hijacking, zero-day exploits",
+      "skin": "#D2996A",
+      "hair_style": "buzz",
+      "hair": "#111318",
+      "torso": "#111318",
+      "legs": "#0C0D11",
+      "shoes": "#111318",
+      "accent": "#FF0033",
+      "extras": ["red_stripe_beanie", "respirator", "red_piping"],
+      "signature": "interceptor_device",
+      "keywords": "\\b(otp|one[- ]time (code|passcode|password)s?|mfa|2fa|two[- ]factor|verification codes?|passcodes?|session (cookie|token|hijack)\\w*|cookies?|proxy|adversary[- ]in[- ]the[- ]middle|aitm|zero[- ]days?|exploit\\w*|bypass\\w*|sim[- ]swap\\w*)\\b"
+    },
+    "syndicate_boss": {
+      "id": "SYNDICATE_BOSS",
+      "status_pill": "DATA DRAIN",
+      "use_for": "Organized fraud rings, mobile wallet hijacks, enterprise breaches",
+      "skin": "#E0AC7A",
+      "hair_style": "spiky",
+      "hair": "#15161B",
+      "torso": "#111318",
+      "legs": "#0C0D11",
+      "shoes": "#111318",
+      "accent": "#FF0033",
+      "extras": ["glow_visor", "neon_seams"],
+      "signature": "arms_crossed",
+      "keywords": "\\b(rings?|syndicate\\w*|gangs?|cartels?|organi[sz]ed|crime groups?|mobile wallets?|digital wallets?|apple pay|google (pay|wallet)|ransomware|breach\\w*|enterprise\\w*|corporate|launder\\w*|mules?|deepfake\\w*|pig[- ]butchering)\\b"
+    }
+  },
+  "attacker_selection": {
+    "headline_weight": 3,
+    "tiebreak_order": ["otp_interceptor", "sim_box_operator", "syndicate_boss", "phishing_ninja"],
+    "default": "phishing_ninja",
+    "legacy_persona_map": {
+      "hoodie_hacker": "phishing_ninja",
+      "fake_recruiter": "phishing_ninja",
+      "catfish": "phishing_ninja",
+      "fake_courier": "sim_box_operator",
+      "call_center": "sim_box_operator",
+      "fake_agent": "otp_interceptor",
+      "cyber_gang": "syndicate_boss",
+      "syndicate_operator": "syndicate_boss"
+    }
+  },
+  "victim_pool": {
+    "shopper": "homeowner",
+    "commuter": "commuter",
+    "student": "student",
+    "business_owner": "shop_owner",
+    "split_screen_rule": "Victim | Attacker split-screens must bind a character on BOTH panels (renderer: ensureSplitScreenCast)."
+  },
+  "phone_ui": {
+    "templates": {
+      "sms_thread": "sms",
+      "imessage_thread": "imessage",
+      "phishing_webpage": "phishing_web",
+      "bank_otp_alert": "bank_alert",
+      "defense_action": "report_spam"
+    },
+    "device_aspect": 1.9091,
+    "red_flag_targets": ["sender", "url", "amount", "body"],
+    "portrait": {
+      "safe_box": {"x": [0.06, 0.94], "y": [0.12, 0.82]},
+      "pip": {"width": 0.32, "center_x": 0.725, "center_y": 0.335, "center_x_range": [0.68, 0.74], "center_y_range": [0.26, 0.42]},
+      "takeover": {"width": 0.72, "top": 0.165, "visible_bottom": 0.72}
+    },
+    "landscape": {
+      "safe_box": {"x": [0.04, 0.96], "y": [0.08, 0.92]},
+      "pip": {"height": 0.72, "center_x": 0.76, "center_y": 0.53},
+      "takeover": {"width": 0.4, "top": 0.11, "visible_bottom": 0.9}
+    }
+  },
+  "hud": {
+    "brand_badge": {"portrait": "TRAPBLOCK | SHORT", "landscape": "TRAPBLOCK", "portrait_x": 0.042, "portrait_y": 0.033},
+    "status_pill": {
+      "portrait_top": 0.104,
+      "portrait_height": 0.029,
+      "border": "#FF0033",
+      "defense_border": "#00E5FF",
+      "vocabulary": ["CRITICAL THREAT", "PHISHING ATTACK", "SIM BROADCAST", "AUTH BYPASSED", "DATA DRAIN", "DEFENSE ACTION"]
+    }
+  },
+  "captions": {
+    "active": "#FFD60A",
+    "inactive": "#FFFFFF",
+    "stroke": "#000000",
+    "stroke_px": 4,
+    "uppercase": true,
+    "portrait_y_range": [0.74, 0.8]
+  },
+  "audio": {
+    "tail_buffer_sec": 0.4,
+    "safe_trim_conjunctions": ["because", "so", "since"],
+    "fallback_outro_line": "Stay sharp. Stay safe.",
+    "trailing_conjunctions": [
+      "because", "so", "and", "but", "or", "nor", "unless", "although", "though", "while", "until", "if", "when",
+      "since", "than"
+    ],
+    "dangling_words": [
+      "then", "that", "which", "who", "whose", "where", "as", "to", "of", "for", "with", "from", "the", "a", "an",
+      "how", "why", "whether", "that's", "it's", "here's", "there's", "what's", "who's", "your", "their", "our", "my"
+    ]
+  },
+  "qa_gates": [
+    "host_lock",
+    "attacker_palette",
+    "phone_safe_zone_and_legibility",
+    "complete_sentence_audio",
+    "longform_continuity"
+  ]
+}

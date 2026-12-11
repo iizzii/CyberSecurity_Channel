@@ -10,7 +10,11 @@ Pipeline stages (100% Linux CPU / GitHub Actions friendly):
      music mute, sample-accurate SFX, two-pass ``-14 LUFS`` ``loudnorm``).
   6. Render deterministic Three.js blocky 3D video via Playwright SwiftShader + FFmpeg.
   7. Burn kinetic ASS captions using vendored OFL fonts (``-c:a copy`` preserves LUFS).
-  8. Execute 6-check pre-export QA gate (``src/qa/validator.py``), blocking on failure.
+  8. Execute the pre-export QA gate (6 core checks + brand style gates, ``src/qa/validator.py``),
+     blocking on failure.
+
+Before stage 3 the brand style normalizer (``src/director/style.py``) locks the host, selects the
+black & red attacker archetype and runs the pre-render style gates.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from src.audio.generate_sfx_bank import generate_bank, verify_bank
 from src.audio.mixer import mix_episode_audio
 from src.audio.tts_kokoro import synthesize_episode
 from src.director.schema import validate_episode_file
+from src.director.style import HOST_ID, style_episode_file
 from src.qa.validator import run_qa_gate
 
 MODE_SPECS: dict[str, tuple[int, int, int]] = {
@@ -130,6 +135,7 @@ def render_episode(
     skip_qa: bool = False,
     smoke: bool = False,
     notify_telegram_on_qa_fail: bool = False,
+    snapshot_dir: Path | None = None,
 ) -> dict[str, object]:
     if mode not in MODE_SPECS:
         raise ValueError(f"Unknown mode {mode!r}. Expected one of: {sorted(MODE_SPECS)}")
@@ -140,6 +146,26 @@ def render_episode(
 
     validate_episode_file(episode_path, smoke=smoke)
     work_dir.mkdir(parents=True, exist_ok=True)
+
+    # Brand style pre-render gates: lock HOST_WHITE_INVESTIGATOR, pick the black & red attacker
+    # archetype, upgrade message screens to the 2D phone component and verify safe zones / outro.
+    styled_episode = work_dir / "styled_episode.json"
+    style_result = style_episode_file(
+        episode_path,
+        styled_episode,
+        smoke=smoke,
+        aspect="16x9" if out_w > out_h else "9x16",
+    )
+    for note in style_result["notes"]:
+        print(f"STYLE: {note}")
+    if style_result["issues"]:
+        joined = "\n".join(f"  - {issue}" for issue in style_result["issues"])
+        raise RuntimeError(f"Brand style pre-render QA gate failed for {episode_path}:\n{joined}")
+    print(
+        f"OK: Brand style gates passed (host={HOST_ID}, attacker={style_result['scammer_persona']}) "
+        f"-> {styled_episode}"
+    )
+    episode_path = styled_episode
 
     # Ensure procedural CC0 SFX/BGM audio bank exists
     if verify_bank(audio_bank_dir):
@@ -221,6 +247,8 @@ def render_episode(
     ]
     if chapter_label:
         cmd.extend(["--chapter-label", chapter_label])
+    if snapshot_dir is not None:
+        cmd.extend(["--snapshot-dir", str(snapshot_dir)])
     subprocess.run(cmd, check=True)
 
     crf = 21 if out_w >= 1080 else 20
@@ -286,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-qa", action="store_true")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--notify-telegram-on-qa-fail", action="store_true")
+    parser.add_argument("--snapshot-dir", type=Path, default=None, help="Save one mid-shot frame per shot here.")
     args = parser.parse_args(argv)
 
     render_episode(
@@ -306,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         skip_qa=args.skip_qa,
         smoke=args.smoke,
         notify_telegram_on_qa_fail=args.notify_telegram_on_qa_fail,
+        snapshot_dir=args.snapshot_dir,
     )
     return 0
 

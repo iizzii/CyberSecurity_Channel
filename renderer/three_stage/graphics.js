@@ -43,9 +43,9 @@ const DEFAULT_COLORS = Object.freeze({
   surface_panel: "#141B2D",
   primary_accent: "#FFE600",
   secondary_accent: "#00E5FF",
-  danger_red: "#FF2E4C",
+  danger_red: "#FF0033",
   warning_amber: "#FF9F1C",
-  safe_green: "#00E676",
+  safe_green: "#00E5FF",
   text_primary: "#FFFFFF",
   text_muted: "#A9B4CC",
 });
@@ -192,13 +192,16 @@ function accentColor(pal, accent, fallback) {
   return fallback;
 }
 
-/** Threat segment colour graded green -> amber -> red by index (returns an {r, g, b} object). */
+/**
+ * Threat segment colour graded cyan -> amber -> crimson by index (returns an {r, g, b} object).
+ * Brand colour discipline: HUD threat elements never use green.
+ */
 export function threatSegmentColor(palette, index, count = 10) {
   const pal = palette || resolvePalette(null);
   const n = Math.max(2, Number(count) || 10);
   const u = clamp((Number(index) || 0) / (n - 1), 0, 1);
   return u <= 0.5
-    ? mixRgb(pal.safe, pal.warning, u / 0.5)
+    ? mixRgb(pal.secondary, pal.warning, u / 0.5)
     : mixRgb(pal.warning, pal.danger, (u - 0.5) / 0.5);
 }
 
@@ -3347,27 +3350,37 @@ function drawEndScreen(ctx, L, g, env) {
 // ---------------------------------------------------------------------------
 // Template: phone (readable smartphone screens + interactive "spot the red flag" reveal)
 //   phone_template: sms | imessage | phishing_web | bank_alert | report_spam
+//   (brand phone_ui aliases: sms_thread | imessage_thread | phishing_webpage | bank_otp_alert | defense_action)
 //   fields: sender, body, url, amount, stamp, items, highlight, kicker (callout), title (side caption),
-//           flag: sender | url | amount | body  -> clean 1.5-2.0s view, then zoom + glowing red box.
+//           flag: sender | url | amount | body  -> clean 1.5-2.0s view, then zoom + glowing red brackets.
+//   The SAME component is reused on the HUD layer (drawPhoneOverlay) for 9:16 / 16:9 PIP and takeover.
+//   Look: realistic light-mode Messages / browser UI on a black handset (style guide reference A).
 // ---------------------------------------------------------------------------
 
 const PHONE = Object.freeze({ w: 440, h: 840, bezel: 14, r: 66 });
 const PHONE_TOP = 158;
 const IOS = Object.freeze({
-  bg: "#000000",
-  header: "#121214",
-  divider: "rgba(255, 255, 255, 0.10)",
-  incoming: "#2C2C2E",
-  green: "#30D158",
+  bg: "#FFFFFF",
+  header: "#F6F6F8",
+  divider: "rgba(0, 0, 0, 0.12)",
+  incoming: "#E9E9EB",
+  green: "#34C759",
   blue: "#0A84FF",
-  link: "#64D2FF",
-  text: "#FFFFFF",
+  link: "#0A6CFF",
+  text: "#111111",
   muted: "#8E8E93",
-  red: "#FF453A",
+  red: "#FF0033",
   webBg: "#FFFFFF",
   webText: "#111827",
   webMuted: "#6B7280",
   field: "#C7C7CC",
+});
+const PHONE_TEMPLATE_ALIASES = Object.freeze({
+  sms_thread: "sms",
+  imessage_thread: "imessage",
+  phishing_webpage: "phishing_web",
+  bank_otp_alert: "bank_alert",
+  defense_action: "report_spam",
 });
 const PHONE_LABELS = Object.freeze({
   sms: "TEXT MESSAGE",
@@ -3416,9 +3429,11 @@ function phoneRevealStart(dur) {
 
 function layoutPhone(ctx, g, env) {
   const shotId = env.shotId;
-  const tpl = Object.prototype.hasOwnProperty.call(PHONE_LABELS, g.phone_template) ? g.phone_template : "sms";
+  const rawTpl = PHONE_TEMPLATE_ALIASES[g.phone_template] || g.phone_template;
+  const tpl = Object.prototype.hasOwnProperty.call(PHONE_LABELS, rawTpl) ? rawTpl : "sms";
   const flag = tpl !== "report_spam" && hasText(g.flag) ? String(g.flag) : null;
-  const hasSide = Boolean(flag || hasText(g.title) || hasText(g.kicker) || tpl === "report_spam");
+  // HUD-layer overlays (PIP / takeover) never draw the 16:9 side panel.
+  const hasSide = !g.__overlay && Boolean(flag || hasText(g.title) || hasText(g.kicker) || tpl === "report_spam");
   const cx = hasSide ? 600 : DESIGN_WIDTH / 2;
   const px = cx - PHONE.w / 2;
   const py = PHONE_TOP;
@@ -3471,12 +3486,23 @@ function layoutPhone(ctx, g, env) {
   } else {
     // Messaging thread (sms / imessage / bank_alert / report_spam)
     const sender = normalizeText(g.sender) || (tpl === "report_spam" ? "7726" : "Unknown");
+    // Defense screen: forwarding to 7726 (SPAM) gets the carrier reply; any other defense action
+    // (e.g. turning on app-based 2FA) is shown as a plain outgoing confirmation thread.
+    const spamReport = tpl === "report_spam" && /7726|spam/i.test(sender);
+    L.spamReport = spamReport;
     const headerTop = sy + 50;
     L.avatar = { cx: sx + sw / 2, cy: headerTop + 42, r: 34 };
     L.sender = phoneFit(ctx, sender, { maxWidth: sw - 70, maxFont: 26, minFont: 17, weight: 800, maxLines: 2, lineHeight: 1.12, maxHeight: 64 }, shotId, "sender");
     L.senderY = headerTop + 86;
     L.targets.sender = { x: L.avatar.cx - L.sender.width / 2 - 10, y: L.senderY - 5, w: L.sender.width + 20, h: L.sender.height + 10 };
-    const sub = tpl === "imessage" ? "iMessage" : tpl === "report_spam" ? "SPAM reporting (7726)" : "Text Message \u00B7 SMS";
+    const sub =
+      tpl === "imessage"
+        ? "iMessage"
+        : tpl === "report_spam"
+          ? spamReport
+            ? "SPAM reporting (7726)"
+            : "Security"
+          : "Text Message \u00B7 SMS";
     L.sub = fitText(ctx, sub, { maxWidth: sw - 60, maxFont: 17, minFont: 15, weight: 700, maxLines: 1, lineHeight: 1.0, report: false });
     L.subY = L.senderY + L.sender.height + 6;
     L.headerBottom = L.subY + L.sub.height + 16;
@@ -3486,7 +3512,7 @@ function layoutPhone(ctx, g, env) {
     const textW = Math.round(sw * 0.74) - 36;
     const outgoing = tpl === "report_spam";
     const mainColor = tpl === "imessage" ? IOS.blue : outgoing ? IOS.green : IOS.incoming;
-    const bodyText = outgoing ? `Fwd: ${normalizeText(g.body)}` : normalizeText(g.body);
+    const bodyText = spamReport ? `Fwd: ${normalizeText(g.body)}` : normalizeText(g.body);
     const body = phoneFit(ctx, bodyText, { maxWidth: textW, maxFont: 27, minFont: 19, weight: 700, maxLines: 10, lineHeight: 1.24, maxHeight: 10 * 19 * 1.24 + 2 }, shotId, "body");
     const url = hasText(g.url)
       ? phoneFit(ctx, normalizeText(g.url), { maxWidth: textW, maxFont: 24, minFont: 16, weight: 700, maxLines: 3, lineHeight: 1.18, maxHeight: 3 * 16 * 1.18 + 2 }, shotId, "url")
@@ -3512,7 +3538,9 @@ function layoutPhone(ctx, g, env) {
     }
     y += bh + 12;
     const extras = outgoing
-      ? [asList(g.items)[0] || "Thanks! Reply with the phone number the spam came from to finish your report."]
+      ? spamReport
+        ? [asList(g.items)[0] || "Thanks! Reply with the phone number the spam came from to finish your report."]
+        : asList(g.items).slice(0, 1)
       : asList(g.items).slice(0, 2);
     for (let i = 0; i < extras.length; i++) {
       const lay = phoneFit(ctx, normalizeText(extras[i]), { maxWidth: textW, maxFont: 24, minFont: 18, weight: 700, maxLines: 4, lineHeight: 1.22, maxHeight: 4 * 18 * 1.22 + 2 }, shotId, `item_${i}`);
@@ -3547,6 +3575,14 @@ function layoutPhone(ctx, g, env) {
       : null;
   }
   L.target = flag ? L.targets[flag] || L.targets.body || null : null;
+  // Left edge of the text container holding the red flag: the callout arrow stays OUTSIDE it, so a
+  // flag in the middle of a line ("Pay $1.99 fee now") never has the arrow covering the words before it.
+  L.arrowAnchorX = null;
+  if (L.target && flag !== "sender") {
+    if (tpl !== "phishing_web" && L.bubbles.length) L.arrowAnchorX = L.bubbles[0].x;
+    else if (tpl === "phishing_web" && flag === "body") L.arrowAnchorX = sx + 24;
+    else if (tpl === "phishing_web" && flag === "amount" && L.amountBox) L.arrowAnchorX = L.amountBox.x;
+  }
   return L;
 }
 
@@ -3628,7 +3664,7 @@ function drawPhoneScreen(ctx, L, g, env, z) {
     ctx.fill();
     drawTextLayout(ctx, L.buttonText, sx + sw / 2, L.button.y + (L.button.h - L.buttonText.height) / 2, { align: "center", color: "#FFFFFF" });
   } else {
-    drawStatusBar(ctx, L, true);
+    drawStatusBar(ctx, L, false);
     ctx.fillStyle = IOS.header;
     ctx.fillRect(sx, sy, sw, L.headerBottom - sy);
     ctx.fillStyle = IOS.divider;
@@ -3642,7 +3678,7 @@ function drawPhoneScreen(ctx, L, g, env, z) {
     ctx.lineTo(sx + 22, L.avatar.cy);
     ctx.lineTo(sx + 34, L.avatar.cy + 14);
     ctx.stroke();
-    ctx.fillStyle = L.tpl === "report_spam" ? "#1E7F3B" : "#5E5E66";
+    ctx.fillStyle = L.tpl === "report_spam" ? "#0E7490" : "#9A9AA2";
     ctx.beginPath();
     ctx.arc(L.avatar.cx, L.avatar.cy, L.avatar.r, 0, Math.PI * 2);
     ctx.fill();
@@ -3657,7 +3693,7 @@ function drawPhoneScreen(ctx, L, g, env, z) {
       ctx.fillStyle = b.color;
       drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 22);
       ctx.fill();
-      const textColor = b.color === IOS.green ? "#FFFFFF" : IOS.text;
+      const textColor = b.color === IOS.incoming ? IOS.text : "#FFFFFF";
       if (b.spans && b.spans.length) {
         drawRichLayout(ctx, b.body, b.bodyX, b.bodyY, {
           color: textColor,
@@ -3672,19 +3708,36 @@ function drawPhoneScreen(ctx, L, g, env, z) {
         drawLinkLines(ctx, b.url, b.urlX, b.urlY, L.flag === "url" ? rgba(mixRgb(linkColor, b.color === IOS.incoming ? IOS.red : "#FFE600", flagMix), 1) : linkColor);
       }
     }
-    // input bar
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    // input bar (light-mode Messages: camera/apps button, text field, green send arrow)
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.2)";
     ctx.lineWidth = 2;
     drawRoundedRect(ctx, sx + 64, L.inputY, sw - 90, 44, 22);
     ctx.stroke();
     drawTextLayout(ctx, L.inputText, sx + 84, L.inputY + 22 - L.inputText.height / 2, { color: IOS.muted });
-    ctx.fillStyle = "#3A3A3C";
+    ctx.fillStyle = "#E5E5EA";
     ctx.beginPath();
     ctx.arc(sx + 38, L.inputY + 22, 18, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#FFFFFF";
+    ctx.fillStyle = "#8E8E93";
     ctx.fillRect(sx + 30, L.inputY + 20.5, 16, 3);
     ctx.fillRect(sx + 36.5, L.inputY + 14, 3, 16);
+    const sendX = sx + sw - 48;
+    const sendY = L.inputY + 22;
+    ctx.fillStyle = L.tpl === "imessage" ? IOS.blue : IOS.green;
+    ctx.beginPath();
+    ctx.arc(sendX, sendY, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(sendX, sendY + 8);
+    ctx.lineTo(sendX, sendY - 8);
+    ctx.moveTo(sendX - 6.5, sendY - 1.5);
+    ctx.lineTo(sendX, sendY - 8);
+    ctx.lineTo(sendX + 6.5, sendY - 1.5);
+    ctx.stroke();
   }
 
   // Dynamic island
@@ -3769,24 +3822,299 @@ function drawPhone(ctx, L, g, env) {
     ctx.restore();
     const pulse = 0.5 + 0.5 * Math.sin((t - a) * 6);
     drawGlow(ctx, tcx, tcy, Math.max(T.w, T.h) * 0.9 + 40, pal.danger, (0.18 + 0.12 * pulse) * z);
-    const bx = T.x - pad;
-    const by = T.y - pad;
-    const bw = T.w + pad * 2;
-    const bh = T.h + pad * 2;
-    const perim = 2 * (bw + bh);
     const draw = easeOutCubic(ramp(t, a + 0.15, 0.5));
-    ctx.save();
-    ctx.setLineDash([perim * draw, perim]);
-    ctx.strokeStyle = rgba(pal.danger, 1);
-    ctx.lineWidth = 4.5 / scale;
-    drawRoundedRect(ctx, bx, by, bw, bh, 10);
-    ctx.stroke();
-    ctx.restore();
+    // Red-flag callout (reference A): glowing red brackets drawn directly onto the flagged element.
+    drawRedFlagCallout(ctx, T, draw, a, t, pal.danger, {
+      pad,
+      lineWidth: 5 / scale,
+      arrow: !L.hasSide,
+      anchorLeft: L.arrowAnchorX,
+    });
   }
   ctx.restore();
 
   if (!L.hasSide) return;
   drawPhoneSide(ctx, L, g, env, { a, z, tcx, tcy, scale });
+}
+
+/**
+ * Red-flag callout: glowing red [ ] brackets around the exact flagged element (URL, sender ID,
+ * amount or OTP warning) plus a bobbing red arrow pointing at it from the left.
+ * `T` = target rect in the current coordinate space, `k` = reveal progress 0..1.
+ */
+function drawRedFlagCallout(ctx, T, k, t0, t, color, opts = {}) {
+  if (!T || !(k > 0)) return;
+  const pad = Number.isFinite(opts.pad) ? opts.pad : 8;
+  const lw = Number.isFinite(opts.lineWidth) ? opts.lineWidth : 5;
+  const x = T.x - pad;
+  const y = T.y - pad;
+  const w = T.w + pad * 2;
+  const h = T.h + pad * 2;
+  const arm = Math.min(16, w * 0.22);
+  const pulse = 0.5 + 0.5 * Math.sin((t - t0) * 6);
+  ctx.save();
+  ctx.globalAlpha *= clamp(k, 0, 1);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = rgba(color, 1);
+  ctx.fillStyle = rgba(color, 1);
+  ctx.lineWidth = lw;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.shadowColor = rgba(color, 0.85);
+  ctx.shadowBlur = 8 + 8 * pulse;
+  const grow = 0.55 + 0.45 * clamp(k, 0, 1);
+  const hh = h * grow;
+  const y0 = y + (h - hh) / 2;
+  ctx.beginPath();
+  ctx.moveTo(x + arm, y0);
+  ctx.lineTo(x, y0);
+  ctx.lineTo(x, y0 + hh);
+  ctx.lineTo(x + arm, y0 + hh);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + w - arm, y0);
+  ctx.lineTo(x + w, y0);
+  ctx.lineTo(x + w, y0 + hh);
+  ctx.lineTo(x + w - arm, y0 + hh);
+  ctx.stroke();
+  if (opts.arrow !== false) {
+    // The bob only ever pulls the arrow AWAY from the flagged text (never over it).
+    const bob = (Math.sin((t - t0) * 5.5) - 1) * 4;
+    const len = Number.isFinite(opts.arrowLen) ? opts.arrowLen : 58;
+    const head = Number.isFinite(opts.arrowHead) ? opts.arrowHead : 22;
+    const shaft = Number.isFinite(opts.arrowShaft) ? opts.arrowShaft : 6.5;
+    const anchored = Number.isFinite(opts.anchorLeft) ? Math.min(x - 9, opts.anchorLeft - 4) : x - 9;
+    const tipX = anchored + bob - (1 - clamp(k, 0, 1)) * 26;
+    const cy = y + h / 2;
+    ctx.beginPath();
+    ctx.moveTo(tipX, cy);
+    ctx.lineTo(tipX - head, cy - head * 0.64);
+    ctx.lineTo(tipX - head, cy - shaft);
+    ctx.lineTo(tipX - len, cy - shaft);
+    ctx.lineTo(tipX - len, cy + shaft);
+    ctx.lineTo(tipX - head, cy + shaft);
+    ctx.lineTo(tipX - head, cy + head * 0.64);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Reusable HUD-layer phone component (brand `phone_ui`): the SAME readable phone as the 16:9
+// `phone` graphic, drawn OVER the 3D scene in two presentation modes for 9:16 and 16:9:
+//   Mode 1 "pip":      host + floating phone, locked to the upper-right safe zone (never clipped by
+//                      the right edge, never behind the character).
+//   Mode 2 "takeover": full-focus phone (~72% width on 9:16, ~40% on 16:9) over a dimmed scene.
+// ---------------------------------------------------------------------------
+
+export const PHONE_OVERLAY_LAYOUT = Object.freeze({
+  portrait: Object.freeze({
+    safeBox: Object.freeze({ x: Object.freeze([0.06, 0.94]), y: Object.freeze([0.12, 0.82]) }),
+    pip: Object.freeze({ width: 0.32, centerX: 0.725, centerY: 0.335 }),
+    takeover: Object.freeze({ width: 0.72, top: 0.165, visibleBottom: 0.72 }),
+    actorAnchorX: 0.31,
+  }),
+  landscape: Object.freeze({
+    safeBox: Object.freeze({ x: Object.freeze([0.04, 0.96]), y: Object.freeze([0.08, 0.92]) }),
+    pip: Object.freeze({ height: 0.72, centerX: 0.76, centerY: 0.53 }),
+    takeover: Object.freeze({ width: 0.4, top: 0.11, visibleBottom: 0.9 }),
+    actorAnchorX: 0.36,
+  }),
+});
+// Red-flag arrow tail overhang left of the bezel, as a fraction of the phone width (per mode)
+const PHONE_ARROW_OVERHANG = Object.freeze({ pip: 0.15, takeover: 0.07 });
+
+function phoneUiToGraphic(spec) {
+  const s = spec && typeof spec === "object" ? spec : {};
+  return {
+    type: "phone",
+    phone_template: PHONE_TEMPLATE_ALIASES[s.template] || s.template || s.phone_template || "sms",
+    sender: s.sender,
+    body: s.body,
+    url: s.url,
+    amount: s.amount,
+    stamp: s.stamp,
+    items: s.items,
+    highlight: s.highlight,
+    flag: s.flag,
+    __overlay: true,
+  };
+}
+
+/** Pixel box of the phone for a mode: {x, y, w, h, clipBottom|null, mode}. */
+export function phoneOverlayBox(width, height, mode) {
+  const W = Math.max(1, Number(width) || DESIGN_WIDTH);
+  const H = Math.max(1, Number(height) || DESIGN_HEIGHT);
+  const cfg = PHONE_OVERLAY_LAYOUT[H >= W ? "portrait" : "landscape"];
+  const aspect = PHONE.h / PHONE.w;
+  if (mode === "takeover") {
+    const w = cfg.takeover.width * W;
+    return { x: (W - w) / 2, y: cfg.takeover.top * H, w, h: w * aspect, clipBottom: cfg.takeover.visibleBottom * H, mode: "takeover" };
+  }
+  const w = cfg.pip.width ? cfg.pip.width * W : (cfg.pip.height * H) / aspect;
+  const h = w * aspect;
+  return { x: cfg.pip.centerX * W - w / 2, y: cfg.pip.centerY * H - h / 2, w, h, clipBottom: null, mode: "pip" };
+}
+
+/** Visible bounding box (frame fractions, incl. the red-flag arrow) + safe-zone verdict. */
+export function phoneOverlayBounds(width, height, mode) {
+  const W = Math.max(1, Number(width) || DESIGN_WIDTH);
+  const H = Math.max(1, Number(height) || DESIGN_HEIGHT);
+  const box = phoneOverlayBox(W, H, mode);
+  const safe = PHONE_OVERLAY_LAYOUT[H >= W ? "portrait" : "landscape"].safeBox;
+  const bottom = box.clipBottom === null ? box.y + box.h : Math.min(box.clipBottom, box.y + box.h);
+  const b = {
+    mode: box.mode,
+    x0: (box.x - PHONE_ARROW_OVERHANG[box.mode] * box.w) / W,
+    y0: box.y / H,
+    x1: (box.x + box.w) / W,
+    y1: bottom / H,
+  };
+  b.insideSafeZone = b.x0 >= safe.x[0] - 1e-6 && b.x1 <= safe.x[1] + 1e-6 && b.y0 >= safe.y[0] - 1e-6 && b.y1 <= safe.y[1] + 1e-6;
+  return b;
+}
+
+let overlayLayoutCache = new WeakMap();
+
+function getOverlayLayout(ctx, spec, env) {
+  const hit = overlayLayoutCache.get(spec);
+  if (hit) return hit;
+  const g = phoneUiToGraphic(spec);
+  const prevFont = ctx.font;
+  const L = layoutPhone(ctx, g, env);
+  ctx.font = prevFont;
+  const entry = { g, L };
+  overlayLayoutCache.set(spec, entry);
+  return entry;
+}
+
+/**
+ * Layout pre-pass + build-time assertions for every `phone_ui` shot (run during initScene):
+ * text must fit and be non-empty, and the phone box must stay inside the safe zone.
+ * Returns [{shot_id, mode, template, flag, x0, y0, x1, y1, insideSafeZone}].
+ */
+export function prepassPhoneOverlays(ctx, width, height, storyboard, brand = null) {
+  overlayLayoutCache = new WeakMap();
+  const shots = storyboard && Array.isArray(storyboard.shots) ? storyboard.shots : [];
+  const report = [];
+  ctx.save();
+  for (const shot of shots) {
+    if (!shot || typeof shot !== "object" || !shot.phone_ui || typeof shot.phone_ui !== "object") continue;
+    const dur = Number(shot.actual_duration_sec ?? shot.duration_sec) || 3;
+    const env = buildEnv(shot, storyboard, brand, 0, dur, 0);
+    const { L } = getOverlayLayout(ctx, shot.phone_ui, env);
+    const mode = shot.phone_ui.mode === "takeover" ? "takeover" : "pip";
+    const bounds = phoneOverlayBounds(width, height, mode);
+    const text = [shot.phone_ui.sender, shot.phone_ui.body, shot.phone_ui.url].map(normalizeText).join("");
+    if (text.length < 6) {
+      registerOverflow(env.shotId, "phone_ui", "", "phone_ui has no readable message text (blank phone screens are not allowed)");
+    }
+    if (!bounds.insideSafeZone) {
+      registerOverflow(
+        env.shotId,
+        "phone_ui",
+        mode,
+        `phone box x=${bounds.x0.toFixed(3)}..${bounds.x1.toFixed(3)} y=${bounds.y0.toFixed(3)}..${bounds.y1.toFixed(3)} leaves the safe zone`
+      );
+    }
+    if (L.flag && !L.target) {
+      registerOverflow(env.shotId, "phone_ui", String(L.flag), `red flag '${L.flag}' has no visible target on the phone screen`);
+    }
+    report.push({ shot_id: env.shotId, template: L.tpl, flag: L.flag, ...bounds });
+  }
+  ctx.restore();
+  return report;
+}
+
+/**
+ * Paint one frame of the HUD-layer phone. ctxState = {localT, duration, globalT, brand, storyboard, shot}.
+ * Returns the visible bounds (frame fractions) so the stage can assert the safe zone at render time.
+ */
+export function drawPhoneOverlay(ctx, width, height, spec, ctxState = {}) {
+  const W = Math.max(1, Number(width) || DESIGN_WIDTH);
+  const H = Math.max(1, Number(height) || DESIGN_HEIGHT);
+  const st = ctxState && typeof ctxState === "object" ? ctxState : {};
+  const env = buildEnv(st.shot, st.storyboard, st.brand, st.localT, st.duration, st.globalT);
+  const { g, L } = getOverlayLayout(ctx, spec, env);
+  const mode = spec && spec.mode === "takeover" ? "takeover" : "pip";
+  const box = phoneOverlayBox(W, H, mode);
+  const k = box.w / PHONE.w;
+  const t = env.t;
+  // A phone that carries over from the previous shot (same message) stays put: no second slide-in.
+  const intro = st.continued ? 1 : easeOutCubic(ramp(t, 0, 0.35));
+  // The flagged shot IS the narration call-out, so the red flag lands early in the shot.
+  const a = L.flag && L.target ? clamp(env.dur * 0.3, 0.45, 1.2) : Infinity;
+  const z = L.flag && L.target ? easeInOutQuad(ramp(t, a, 0.45)) : 0;
+  const dim = mode === "takeover" ? 0.82 * intro : 0;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.setLineDash([]);
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(6, 8, 13, ${dim.toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.save();
+  if (box.clipBottom !== null) {
+    ctx.beginPath();
+    ctx.rect(0, 0, W, box.clipBottom);
+    ctx.clip();
+  }
+  const floatY = mode === "pip" ? Math.sin(env.bgT * 1.6) * 3 * k : 0;
+  const slide = (1 - intro) * 46 * k;
+  ctx.globalAlpha = lerp(0.2, 1, intro);
+  ctx.translate(box.x - L.px * k + (mode === "pip" ? slide : 0), box.y - L.py * k + floatY + (mode === "pip" ? 0 : slide));
+  ctx.scale(k, k);
+  drawPhoneDevice(ctx, L, g, env, z);
+  if (L.target && z > 0) {
+    const T = L.target;
+    const pad = 8;
+    ctx.save();
+    drawRoundedRect(ctx, L.sx, L.sy, L.sw, L.sh, PHONE.r - 14);
+    ctx.clip();
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.26 * z).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.rect(L.sx, L.sy, L.sw, L.sh);
+    drawRoundedRect(ctx, T.x - pad, T.y - pad, T.w + pad * 2, T.h + pad * 2, 8);
+    ctx.fill("evenodd");
+    ctx.restore();
+    drawRedFlagCallout(
+      ctx,
+      T,
+      z,
+      a,
+      t,
+      env.pal.danger,
+      mode === "pip"
+        ? { pad, lineWidth: 6.5, arrowLen: 84, arrowHead: 30, arrowShaft: 10, anchorLeft: L.arrowAnchorX }
+        : { pad, lineWidth: 5, arrowLen: 46, arrowHead: 22, arrowShaft: 6.5, anchorLeft: L.arrowAnchorX }
+    );
+  }
+  ctx.restore();
+
+  if (box.clipBottom !== null && dim > 0) {
+    // The zoomed phone melts into the dimmed scene above the caption band (never a hard cut).
+    const fadeH = 0.055 * H;
+    const fx = box.x - 2;
+    const fw = box.w + 4;
+    const fy = box.clipBottom - fadeH;
+    const grad = ctx.createLinearGradient(0, fy, 0, box.clipBottom);
+    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 1)");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = grad;
+    ctx.fillRect(fx, fy, fw, fadeH);
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = `rgba(6, 8, 13, ${dim.toFixed(3)})`;
+    ctx.fillRect(fx, fy, fw, fadeH);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.restore();
+  return { ...phoneOverlayBounds(W, H, mode), template: L.tpl, flag: L.flag };
 }
 
 function drawPhoneSide(ctx, L, g, env, rv) {

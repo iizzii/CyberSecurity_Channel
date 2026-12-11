@@ -344,9 +344,9 @@ def mix_episode_audio(
     bgm_gain_lin = np.convolve(bgm_gain_lin, np.ones(smooth_win) / smooth_win, mode="same")
     bgm_stem = bgm_bed * (bgm_gain_lin * bgm_mute_mult)[:, None]
 
-    # Sum stems with subtle edge fade-out
+    # Sum stems with a smooth outro fade across the audio tail buffer (clean, uncut ending)
     combined = voice_stem + bgm_stem + sfx_stem
-    out_fade = min(int(0.03 * SAMPLE_RATE), total_samples // 10)
+    out_fade = min(int(0.3 * SAMPLE_RATE), total_samples // 10)
     if out_fade > 0:
         combined[-out_fade:] *= np.linspace(1.0, 0.0, out_fade)[:, None]
 

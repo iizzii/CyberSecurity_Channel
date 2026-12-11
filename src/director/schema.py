@@ -119,6 +119,12 @@ class ScammerPersona(StrEnum):
     FAKE_RECRUITER = "fake_recruiter"
     CYBER_GANG = "cyber_gang"
     SYNDICATE_OPERATOR = "syndicate_operator"
+    # Brand style guide ATTACKER_POOL (matte black + crimson red). Legacy personas above are
+    # mapped onto these four archetypes by src/director/style.py and renderer cast.js.
+    PHISHING_NINJA = "phishing_ninja"
+    SIM_BOX_OPERATOR = "sim_box_operator"
+    OTP_INTERCEPTOR = "otp_interceptor"
+    SYNDICATE_BOSS = "syndicate_boss"
 
 
 class AuthorityPersona(StrEnum):
@@ -171,6 +177,11 @@ class FaceExpression(StrEnum):
     PANICKED = "panicked"
     SUSPICIOUS = "suspicious"
     EVIL_GRIN = "evil_grin"
+    # Locked host (HOST_WHITE_INVESTIGATOR) presenter states.
+    ALERT = "alert"
+    EXPLAINING = "explaining"
+    WARNING = "warning"
+    CONFIDENT = "confident"
 
 
 class ActorAnim(StrEnum):
@@ -186,6 +197,7 @@ class ActorAnim(StrEnum):
     POINTING = "pointing"
     DOOR_KICK = "door_kick"
     SMUG_NOD = "smug_nod"
+    PRESENTING = "presenting"
 
 
 class ScreenUIType(StrEnum):
@@ -286,6 +298,95 @@ class ScreenUI(BaseModel):
         return value
 
 
+class PhoneUITemplate(StrEnum):
+    """Data-driven 2D smartphone screens drawn by the reusable brand phone component."""
+
+    SMS_THREAD = "sms_thread"
+    IMESSAGE_THREAD = "imessage_thread"
+    PHISHING_WEBPAGE = "phishing_webpage"
+    BANK_OTP_ALERT = "bank_otp_alert"
+    DEFENSE_ACTION = "defense_action"
+
+
+class PhoneUIMode(StrEnum):
+    """Presentation mode of the 2D smartphone component."""
+
+    PIP = "pip"
+    TAKEOVER = "takeover"
+
+
+PHONE_UI_FLAGS: tuple[str, ...] = ("sender", "url", "amount", "body")
+
+
+class PhoneUI(BaseModel):
+    """Readable 2D smartphone screen with an optional red-flag arrow and bracket callout."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    template: PhoneUITemplate
+    mode: PhoneUIMode = PhoneUIMode.PIP
+    sender: str | None = Field(default=None, max_length=48)
+    body: str | None = Field(default=None, max_length=220)
+    url: str | None = Field(default=None, max_length=60)
+    amount: str | None = Field(default=None, max_length=20)
+    stamp: str | None = Field(default=None, max_length=18)
+    items: list[str] = Field(default_factory=list, max_length=4)
+    highlight: str | None = Field(default=None, max_length=60)
+    flag: Literal["sender", "url", "amount", "body"] | None = None
+
+    @field_validator("sender", "body", "url", "amount", "stamp", "highlight")
+    @classmethod
+    def _text_clean(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        hits = find_meta_jargon(value)
+        if hits or BANNED_WORD_PATTERN.search(value):
+            raise ValueError(f"PhoneUI text contains internal meta jargon or placeholder tokens: {value!r}")
+        return value
+
+    @field_validator("items")
+    @classmethod
+    def _items_clean(cls, values: list[str]) -> list[str]:
+        out: list[str] = []
+        for item in values:
+            text = item.strip()
+            if not text or len(text) > 40:
+                raise ValueError("PhoneUI items must be 1-40 characters.")
+            out.append(text)
+        return out
+
+    @model_validator(mode="after")
+    def _template_requirements(self) -> PhoneUI:
+        tpl = self.template
+        if tpl in (
+            PhoneUITemplate.SMS_THREAD,
+            PhoneUITemplate.IMESSAGE_THREAD,
+            PhoneUITemplate.BANK_OTP_ALERT,
+        ) and not (self.sender and self.body):
+            raise ValueError(f"phone_ui '{tpl.value}' requires sender and body (the visible message text).")
+        if tpl == PhoneUITemplate.IMESSAGE_THREAD and self.sender and "@" not in self.sender:
+            raise ValueError("phone_ui 'imessage_thread' sender must be the attacker's email address.")
+        if tpl == PhoneUITemplate.PHISHING_WEBPAGE and not (self.url and self.sender):
+            raise ValueError("phone_ui 'phishing_webpage' requires url (address bar) and sender (fake site header).")
+        if tpl == PhoneUITemplate.DEFENSE_ACTION and not self.body:
+            raise ValueError("phone_ui 'defense_action' requires body (the action shown on screen).")
+        if self.flag:
+            if tpl == PhoneUITemplate.DEFENSE_ACTION:
+                raise ValueError("defense_action is a defense screen; it cannot carry a red flag.")
+            present = {
+                "sender": bool(self.sender),
+                "url": bool(self.url),
+                "amount": bool(self.amount),
+                "body": bool(self.highlight and self.body and self.highlight.lower() in self.body.lower()),
+            }
+            if not present[self.flag]:
+                raise ValueError(
+                    f"phone_ui flag '{self.flag}' must point at visible content"
+                    + (" (set highlight to a phrase that appears verbatim in body)." if self.flag == "body" else ".")
+                )
+        return self
+
+
 class Actor(BaseModel):
     """Single blocky character placed inside a shot."""
 
@@ -325,6 +426,7 @@ class Shot(BaseModel):
     camera_move: CameraMove
     actors: list[Actor] = Field(default_factory=list, max_length=3)
     screen_ui: ScreenUI | None = None
+    phone_ui: PhoneUI | None = None
     props: list[PropId] = Field(default_factory=list, max_length=6)
     sfx: SfxId = SfxId.NONE
     music_mood: MusicMood = MusicMood.TENSE_PULSE

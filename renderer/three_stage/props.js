@@ -37,7 +37,7 @@ function buildGlowingCable() {
   ]);
   const tube = new THREE.Mesh(
     new THREE.TubeGeometry(curve, 28, 0.048, 8, false),
-    makeGlowMaterial(0xff2e4c, 0.85)
+    makeGlowMaterial(0xff0033, 0.85)
   );
   group.add(tube);
 
@@ -128,7 +128,7 @@ function buildAiVoiceBox() {
   ctx.lineWidth = 6;
   drawRoundedRect(ctx, 6, 6, 372, 116, 14);
   ctx.stroke();
-  ctx.fillStyle = "#FF2E4C";
+  ctx.fillStyle = "#FF0033";
   ctx.font = `800 34px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.fillText("AI VOICE BOX", 192, 54);
@@ -148,7 +148,7 @@ function buildAiVoiceBox() {
   for (let i = 0; i < 7; i++) {
     const bar = new THREE.Mesh(
       new THREE.BoxGeometry(0.11, 0.24, 0.08),
-      makeGlowMaterial(i % 2 === 0 ? 0x00e5ff : 0xff2e4c)
+      makeGlowMaterial(i % 2 === 0 ? 0x00e5ff : 0xff0033)
     );
     bar.position.set(-0.54 + i * 0.18, 0.48, 0);
     group.add(bar);
@@ -178,7 +178,7 @@ function buildRedArrow() {
   group.position.set(-1.38, 2.75, -0.05);
   group.scale.setScalar(0.62);
 
-  const arrowMat = makeGlowMaterial(0xff2e4c, 0.98);
+  const arrowMat = makeGlowMaterial(0xff0033, 0.98);
   const rimMat = makeGlowMaterial(0xffe600, 0.95);
 
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.14), arrowMat);
@@ -214,7 +214,7 @@ function buildWarningStamp() {
   tri.rotation.y = Math.PI / 6;
   const border = new THREE.Mesh(
     new THREE.ConeGeometry(0.62, 0.9, 3),
-    makeGlowMaterial(0xff2e4c, 0.92)
+    makeGlowMaterial(0xff0033, 0.92)
   );
   border.rotation.y = Math.PI / 6;
   border.position.z = -0.05;
@@ -277,7 +277,7 @@ function buildWifiWaves() {
   for (let i = 0; i < 3; i++) {
     const arc = new THREE.Mesh(
       new THREE.TorusGeometry(0.42 + i * 0.3, 0.055, 8, 22, Math.PI * 0.65),
-      makeGlowMaterial(i === 2 ? 0xff2e4c : 0x00e5ff, 0.82)
+      makeGlowMaterial(i === 2 ? 0xff0033 : 0x00e5ff, 0.82)
     );
     arc.rotation.z = Math.PI * 0.175;
     group.add(arc);
@@ -312,7 +312,7 @@ function buildDataPackets() {
   for (let i = 0; i < 6; i++) {
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.32, 0.055, 0.055),
-      makeGlowMaterial(i % 3 === 0 ? 0xff2e4c : 0x00e5ff, 0.72)
+      makeGlowMaterial(i % 3 === 0 ? 0xff0033 : 0x00e5ff, 0.72)
     );
     group.add(mesh);
     dashes.push({ mesh, i, lane: i % 2 === 0 ? 3.68 : 3.48 });
