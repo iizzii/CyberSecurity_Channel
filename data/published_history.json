@@ -290,6 +290,30 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgzC9abBTbm/",
       "facebook_video_id": "1742068660813331",
       "facebook_permalink": "https://www.facebook.com/reel/1742068660813331/"
+    },
+    {
+      "episode_id": "2026_12_09_meta_platforms_whatsapp_meta_platforms_wha",
+      "title": "Meta Zero-Day: 1 WhatsApp Ad Leaks Your Live IP Address!",
+      "source_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-23871",
+      "source_name": "CISA KEV",
+      "topic_fingerprint": "5ef82d0466a0b4a6",
+      "entity_tags": [
+        "meta",
+        "whatsapp",
+        "cisa_kev",
+        "zero_day",
+        "ip_leak"
+      ],
+      "published_at_utc": "2026-12-11T13:03:50.047407+00:00",
+      "published_date_ist": "2026-12-11",
+      "publish_target": "all",
+      "youtube_id": "WQXQJwxCc-8",
+      "youtube_url": "https://www.youtube.com/shorts/WQXQJwxCc-8",
+      "youtube_privacy": "public",
+      "instagram_media_id": "18113277398194281",
+      "instagram_permalink": "https://www.instagram.com/reel/DgzynA1il6f/",
+      "facebook_video_id": "2348675799256205",
+      "facebook_permalink": "https://www.facebook.com/reel/2348675799256205/"
     }
   ]
 }
