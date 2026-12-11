@@ -1,0 +1,535 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_09_microsoft_patches_1_300_flaws_warns_of_exc",
+  "source_url": "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day",
+  "source_name": "Krebs on Security",
+  "published_date": "2026-12-09",
+  "verified_facts": [
+    "Microsoft patched over 1,300 vulnerabilities in December 2026, marking its second-largest Patch Tuesday update ever.",
+    "Attackers are actively exploiting an Outlook Web Access zero-day flaw (CVE-2026-145693) to read and send email from victim mailboxes.",
+    "The Outlook Web Access exploit requires admins to re-enable temporary mitigations while Microsoft works on a permanent fix."
+  ],
+  "title": "Microsoft Fixed 1,300 Flaws But Left Your Email Exposed!",
+  "description": "Microsoft just patched 1,300 security flaws, but your Outlook email could still be totally exposed. Hackers are actively targeting a zero-day bug in Outlook Web Access right now. How it worked: 1. Attackers send a hidden script inside a standard email. 2. Viewing the message on Outlook Web Access triggers the script automatically. 3. Hackers can instantly read or send emails straight from your inbox. How to stay safe: Make sure your IT team updates Exchange servers and re-enables official Microsoft mitigations immediately. Sources: Krebs on Security",
+  "pinned_comment": "Should Microsoft automatically block vulnerable emails before admins patch them? Yes or No",
+  "tags": [
+    "microsoft security update",
+    "outlook web access hack",
+    "exchange zero day flaw",
+    "microsoft patch tuesday",
+    "email hacking scam",
+    "outlook web bug",
+    "cybersecurity warning",
+    "hacker email exploit",
+    "microsoft zero day",
+    "tech safety tips",
+    "online safety",
+    "hacking explained",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "microsoft",
+    "outlook",
+    "exchange_server",
+    "zero_day",
+    "email_security"
+  ],
+  "threat_level": 9,
+  "hook_visual_match_check": "Shot 1 opens in a server rack room showing a critical security patch alert to immediately frame Microsoft's 1,300 vulnerability disclosures.",
+  "loop_bridge_note": "Shot 17 cuts mid-clause on 'Protect your inbox right now, because' which seamlessly loops into Shot 1's opening 'Microsoft just patched 1,300 security flaws'.",
+  "victim_persona": "office_worker",
+  "scammer_persona": "cyber_gang",
+  "authority_persona": "it_security",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Microsoft just patched 1,300 security flaws",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "MICROSOFT PATCH TUESDAY",
+        "body": "1,326 Flaws Addressed",
+        "highlight_red_text": "105 CRITICAL BUGS",
+        "badge_text": "MASSIVE UPDATE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "CRITICAL UPDATE"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "while your Outlook email sits exposed",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": null
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "You have 60 seconds before hackers read your inbox",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "OUTLOOK WEB ACCESS",
+        "body": "Active Email Session Hijack",
+        "highlight_red_text": "CVE-2026-145693",
+        "badge_text": "UNAUTH ACCESS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "SESSION RISK"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "because they're exploiting a zero-day right now",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "left",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        },
+        {
+          "role": "victim",
+          "slot": "right",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "without needing your password or security code",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "AUTH BYPASSED"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "It all starts with a simple email",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "gamer_bedroom",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "that carries a hidden script inside",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "MALICIOUS INBOX PAYLOAD",
+        "body": "outlook.office.com/owa",
+        "highlight_red_text": "MALICIOUS XSS SCRIPT",
+        "badge_text": "ZERO-DAY INJECTED",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "SCRIPT DETECTED"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "The moment you open it in Outlook Web Access",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "shocked",
+          "anim": "panic_wave",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "TRIGGERED"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "that code fires off silently behind the scenes",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "smug_nod",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "giving attackers control over your private messages",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "left",
+          "face": "suspicious",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "cookie_hijack",
+        "header": "MAILBOX TAKEOVER",
+        "body": "Reading Confidential Mail",
+        "highlight_red_text": "FULL INBOX EXPOSURE",
+        "badge_text": "UNAUTH ACCESS",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "DATA DRAIN"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "They can read your threads and send fake emails",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "while your team thinks everything is fine!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "idle",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "escalation_drive",
+      "hud_label": null
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Check your Outlook Web Access server!",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "EXCHANGE SERVER AUDIT",
+        "body": "Outlook Web Access Status",
+        "highlight_red_text": "MITIGATION REMOVED",
+        "badge_text": "EXPOSED SERVER",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Microsoft says temporary mitigations must stay enabled",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "left",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        },
+        {
+          "role": "victim",
+          "slot": "right",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "MICROSOFT SECURITY HUB",
+        "body": "microsoft.com/security",
+        "highlight_red_text": "RE-ENABLE OWA MITIGATION",
+        "badge_text": "VERIFIED ADVICE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "DEFENSE ACTION"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "so have your IT team patch Exchange today",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "smug_nod",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "and secure all Microsoft servers immediately",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "server_rack_room",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "idle",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "PATCH APPLIED"
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "Protect your inbox right now, because",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "calm",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "TRAPBLOCK"
+    }
+  ]
+}
