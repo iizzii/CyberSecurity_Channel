@@ -82,6 +82,10 @@ const ROLE_PRESETS = {
 
 const CRIMSON = 0xff0033;
 const ATTACKER_BLACK = 0x111318;
+// Matte-black attacker gear gets a small emissive lift + lighter edge lines so it reads as charcoal
+// cloth (reference B) instead of a black void on the dark, crimson-lit attacker sets.
+const VILLAIN_LIFT = Object.freeze({ emissive: 0x3a3f4d, emissiveIntensity: 0.45 });
+const VILLAIN_EDGE = Object.freeze({ outlineColor: 0x596075, outlineOpacity: 0.7 });
 
 // Presenter states fall back to the classic expressions for every non-host character.
 const FACE_ALIAS = {
@@ -488,20 +492,19 @@ function drawFaceCanvas(ctx, face, headHex, blinkClosed, mouthOpen, role = "vict
 
 /** Blocky hood (back, top and side panels) with an optional rim trim across the brow. */
 function addHood(headGroup, hoodHex, rimMat = null) {
-  const hoodMat = makeToonMaterial(hoodHex);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.72), hoodMat);
-  back.position.set(0, 0.04, -0.14);
-  back.castShadow = true;
-  headGroup.add(back);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.96), hoodMat);
-  top.position.set(0, 0.44, 0.02);
-  headGroup.add(top);
-  const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 0.9), hoodMat);
-  leftSide.position.set(-0.42, 0.02, 0.0);
-  headGroup.add(leftSide);
-  const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 0.9), hoodMat);
-  rightSide.position.set(0.42, 0.02, 0.0);
-  headGroup.add(rightSide);
+  const villain = hoodHex === ATTACKER_BLACK;
+  const part = (w, h, d, x, y, z) => {
+    const m = villain
+      ? makeOutlinedBox(w, h, d, hoodHex, { ...VILLAIN_LIFT, ...VILLAIN_EDGE })
+      : new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeToonMaterial(hoodHex));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    headGroup.add(m);
+  };
+  part(0.92, 0.92, 0.72, 0, 0.04, -0.14);
+  part(0.94, 0.2, 0.96, 0, 0.44, 0.02);
+  part(0.14, 0.88, 0.9, -0.42, 0.02, 0.0);
+  part(0.14, 0.88, 0.9, 0.42, 0.02, 0.0);
   if (rimMat) {
     const neonTrim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.05), rimMat);
     neonTrim.position.set(0, 0.4, 0.48);
@@ -601,18 +604,19 @@ function addHair(headGroup, look, accessory) {
   if (style === "investigator") {
     // Locked host hair (reference A): short, dark, blocky volume with a swept fringe, sideburns
     // and a few raised pixel tufts. Stays above the brows / behind the face plane.
-    const tuftMat = makeToonMaterial(new THREE.Color(look.hairHex || "#2A1D17").multiplyScalar(1.35).getHex());
-    add(0.84, 0.2, 0.84, 0, 0.47, -0.01);
+    const tuftMat = makeToonMaterial(new THREE.Color(look.hairHex || "#3B2A21").multiplyScalar(1.5).getHex());
+    add(0.84, 0.15, 0.84, 0, 0.455, -0.01);
     add(0.86, 0.5, 0.14, 0, 0.2, -0.39);
     add(0.07, 0.34, 0.5, -0.41, 0.24, -0.1);
     add(0.07, 0.34, 0.5, 0.41, 0.24, -0.1);
-    add(0.6, 0.11, 0.12, -0.1, 0.355, 0.37, 0.05);
-    add(0.2, 0.09, 0.12, 0.3, 0.37, 0.37);
+    add(0.6, 0.085, 0.12, -0.1, 0.345, 0.37, 0.05);
+    add(0.2, 0.075, 0.12, 0.3, 0.352, 0.37);
     for (const [w, h, d, x, y, z] of [
-      [0.24, 0.09, 0.22, 0.2, 0.6, 0.12],
-      [0.22, 0.08, 0.22, -0.2, 0.595, -0.14],
-      [0.2, 0.07, 0.18, -0.04, 0.59, 0.26],
-      [0.18, 0.07, 0.2, 0.24, 0.59, -0.2],
+      [0.24, 0.06, 0.22, 0.2, 0.555, 0.12],
+      [0.22, 0.055, 0.22, -0.2, 0.552, -0.14],
+      [0.2, 0.05, 0.18, -0.04, 0.55, 0.26],
+      [0.18, 0.05, 0.2, 0.24, 0.55, -0.2],
+      [0.16, 0.05, 0.16, -0.3, 0.55, 0.2],
     ]) {
       const tuft = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tuftMat);
       tuft.position.set(x, y, z);
@@ -692,8 +696,10 @@ function addOutfitExtras(headGroup, torso, look, torsoColor, accessory, parts = 
     [parts.leftArmPivot, -1],
     [parts.rightArmPivot, 1],
   ].filter(([pivot]) => Boolean(pivot));
+  const villainGear = Boolean(look.locked && look.archetypeId);
   const box = (parent, w, h, d, color, x, y, z, opts = {}) => {
-    const m = makeOutlinedBox(w, h, d, color, { outlineOpacity: 0.3, ...opts });
+    const lift = villainGear && luminance(color) < 0.03 ? { ...VILLAIN_LIFT, ...VILLAIN_EDGE } : {};
+    const m = makeOutlinedBox(w, h, d, color, { outlineOpacity: 0.3, ...lift, ...opts });
     m.position.set(x, y, z);
     parent.add(m);
     return m;
@@ -990,10 +996,16 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   hips.position.y = 0.92;
   root.add(hips);
 
+  // Black & red attackers: charcoal emissive lift + lighter edge lines (never a pure-black silhouette)
+  const isVillain = role === "scammer";
+  const villainBody = isVillain && Boolean(look && look.locked);
+  const bodyLift = villainBody ? VILLAIN_LIFT : {};
+  const bodyEdge = villainBody ? VILLAIN_EDGE : {};
+
   // Torso (chunky beveled block)
   const torso = new THREE.Mesh(
     createBeveledBoxGeometry(0.92, 1.04, 0.54, 0.08, 0.04),
-    makeToonMaterial(torsoColor)
+    makeToonMaterial(torsoColor, bodyLift)
   );
   torso.position.y = 0.54;
   torso.castShadow = true;
@@ -1104,7 +1116,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const leftArmPivot = new THREE.Group();
   leftArmPivot.position.set(-0.66, 0.94, 0);
   hips.add(leftArmPivot);
-  const leftArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32 });
+  const leftArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32, ...bodyLift, ...bodyEdge });
   leftArm.position.y = -0.36;
   leftArmPivot.add(leftArm);
   const leftHand = makeOutlinedBox(0.3, 0.22, 0.32, headColor, { outlineOpacity: 0.28 });
@@ -1114,7 +1126,7 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const rightArmPivot = new THREE.Group();
   rightArmPivot.position.set(0.66, 0.94, 0);
   hips.add(rightArmPivot);
-  const rightArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32 });
+  const rightArm = makeOutlinedBox(0.32, 0.88, 0.36, torsoColor, { outlineOpacity: 0.32, ...bodyLift, ...bodyEdge });
   rightArm.position.y = -0.36;
   rightArmPivot.add(rightArm);
   const rightHand = makeOutlinedBox(0.3, 0.22, 0.32, headColor, { outlineOpacity: 0.28 });
@@ -1123,7 +1135,6 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
 
   addOutfitExtras(headGroup, torso, look, torsoColor, accessory, { leftArmPivot, rightArmPivot });
 
-  const isVillain = role === "scammer";
   const accentHex = isVillain ? CRIMSON : 0x38bdf8;
   const deviceShell = isVillain ? ATTACKER_BLACK : 0x334155;
 
@@ -1284,20 +1295,20 @@ export function createBlockyCharacter(actorSpec, slotIndex = 0) {
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.23, 0.02, 0);
   hips.add(leftLegPivot);
-  const leftLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35 });
+  const leftLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35, ...bodyLift, ...bodyEdge });
   leftLeg.position.y = -0.4;
   leftLegPivot.add(leftLeg);
-  const leftShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3 });
+  const leftShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3, ...bodyLift, ...bodyEdge });
   leftShoe.position.set(0, -0.84, 0.05);
   leftLegPivot.add(leftShoe);
 
   const rightLegPivot = new THREE.Group();
   rightLegPivot.position.set(0.23, 0.02, 0);
   hips.add(rightLegPivot);
-  const rightLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35 });
+  const rightLeg = makeOutlinedBox(0.38, 0.78, 0.44, legColor, { outlineOpacity: 0.35, ...bodyLift, ...bodyEdge });
   rightLeg.position.y = -0.4;
   rightLegPivot.add(rightLeg);
-  const rightShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3 });
+  const rightShoe = makeOutlinedBox(0.4, 0.18, 0.54, shoeColor, { outlineOpacity: 0.3, ...bodyLift, ...bodyEdge });
   rightShoe.position.set(0, -0.84, 0.05);
   rightLegPivot.add(rightShoe);
 
@@ -1556,11 +1567,11 @@ export function updateBlockyCharacter(rig, localT, globalT, isFrozen) {
       // Host gesture (reference A): screen-right arm raised toward the floating phone in the
       // upper-right, the other hand open and low; a small torso turn toward the phone.
       const beat = Math.sin(t * 5.2);
-      rig.hips.rotation.y = 0.12;
+      rig.hips.rotation.y = 0.06;
       rig.hips.position.y = 0.92 + Math.sin(t * 3.4) * 0.018;
-      rig.headGroup.rotation.set(Math.sin(t * 4.1) * 0.035, -0.07 + Math.sin(t * 1.7) * 0.03, 0.02);
-      rig.rightArmPivot.rotation.set(-1.75 + beat * 0.05, 0, 0.25 + beat * 0.02);
-      rig.leftArmPivot.rotation.set(-0.95 + Math.sin(t * 5.2 + 1.3) * 0.07, 0, 0.9);
+      rig.headGroup.rotation.set(Math.sin(t * 4.1) * 0.035, -0.04 + Math.sin(t * 1.7) * 0.03, 0.02);
+      rig.rightArmPivot.rotation.set(-1.6 + beat * 0.05, 0, 0.1 + beat * 0.02);
+      rig.leftArmPivot.rotation.set(-0.55 + Math.sin(t * 5.2 + 1.3) * 0.06, 0, 0.75);
       break;
     }
     case "idle":

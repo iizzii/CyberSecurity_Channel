@@ -48,7 +48,7 @@ export const HOST_WHITE_INVESTIGATOR = Object.freeze({
   locked: true,
   skinHex: "#E3A77B",
   hair: "investigator",
-  hairHex: "#2A1D17",
+  hairHex: "#3B2A21",
   torsoHex: "#F5F7FA",
   stripeHex: "#F5F7FA",
   legHex: "#F5F7FA",

@@ -44,7 +44,7 @@ EMBEDDED_SCREEN_SETS = frozenset(
     {"hacker_den", "atm_street", "office_hr_desk", "gamer_bedroom", "parking_lot_qr", "cyber_ops_center"}
 )
 HERO_PHONE_SET = "giant_phone_ui"
-PHONE_ARROW_OVERHANG = 0.1  # red-flag arrow tail, as a fraction of the phone width (mirrors graphics.js)
+PHONE_ARROW_OVERHANG = {"pip": 0.15, "takeover": 0.07}  # red-flag arrow tail / phone width (mirrors graphics.js)
 _DOMAIN_RE = re.compile(r"\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:/[^\s,;]*)?", re.IGNORECASE)
 _MONEY_RE = re.compile(r"[$£€]\s?\d[\d,]*(?:\.\d+)?")
 _CODE_RE = re.compile(r"\b\d{4,8}\b")
@@ -157,7 +157,8 @@ def phone_ui_box(mode: str, aspect: str = "9x16", style: dict[str, Any] | None =
         x0 = float(spec["center_x"]) - w / 2.0
         y0 = float(spec["center_y"]) - h / 2.0
         y1 = y0 + h
-    arrow = PHONE_ARROW_OVERHANG * w  # the red-flag arrow tail starts just left of the phone bezel
+    # the red-flag arrow tail starts just left of the phone bezel
+    arrow = PHONE_ARROW_OVERHANG["takeover" if mode == "takeover" else "pip"] * w
     return {"x0": round(x0 - arrow, 4), "y0": round(y0, 4), "x1": round(x0 + w, 4), "y1": round(y1, 4)}
 
 

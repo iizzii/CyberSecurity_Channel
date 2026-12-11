@@ -270,8 +270,13 @@ function mountShot(shotIdx) {
       rim.position.set(rig.root.position.x + side * 1.5, 2.9, rig.root.position.z - 1.5);
       const kicker = new THREE.PointLight(0xff0033, 1.1, 7, 1.0);
       kicker.position.set(rig.root.position.x - side * 1.3, 1.4, rig.root.position.z - 0.9);
-      state.scene.add(rim, kicker);
-      state.extraLights.push(rim, kicker);
+      // Crimson side key + a dim cool fill from the front so black gear keeps its shape
+      const key = new THREE.PointLight(0xff3355, 3.0, 10, 0.8);
+      key.position.set(rig.root.position.x + side * 2.0, 2.7, rig.root.position.z + 2.3);
+      const fill = new THREE.PointLight(0xb8c4ff, 1.2, 9, 0.9);
+      fill.position.set(rig.root.position.x - side * 1.8, 2.2, rig.root.position.z + 2.6);
+      state.scene.add(rim, kicker, key, fill);
+      state.extraLights.push(rim, kicker, key, fill);
     }
   }
 

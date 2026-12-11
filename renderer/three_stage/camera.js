@@ -57,7 +57,7 @@ export function updateCamera(camera, opts) {
     // Locked waist-up anchor framing for HOST_WHITE_INVESTIGATOR: same angle, height and lens in
     // every appearance (9:16 and 16:9), with only a slow, subtle push-in so the shot is never frozen.
     const dist = (isPortrait ? 4.05 : 4.3) - easeInOutQuad(progress) * 0.16;
-    const lookY = isPortrait ? 2.15 : 2.03;
+    const lookY = isPortrait ? 2.28 : 2.03;
     const shiftX = anchorShift(isPortrait ? 4.05 : 4.3);
     camera.fov = baseFov;
     camera.aspect = aspect;

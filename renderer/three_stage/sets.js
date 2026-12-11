@@ -1473,8 +1473,8 @@ const STUDIO_CRIMSON = 0xff0033;
 function buildHostStudio() {
   const group = new THREE.Group();
   const disposables = [];
-  disposables.push(addBaseFloor(group, "#10141c", "#0c1017", "#1a2432"));
-  addBackdropWalls(group, 0x0d1119, 0x0a0d13, null);
+  disposables.push(addBaseFloor(group, "#161c28", "#111620", "#243248"));
+  addBackdropWalls(group, 0x141a26, 0x0f141d, null);
 
   const pulsing = [];
   const strip = (w, h, d, color, x, y, z, opacity = 0.95) => {
@@ -1516,25 +1516,26 @@ function buildHostStudio() {
     pulsing.push(strip(0.07, 0.07, 5.2, STUDIO_CYAN, sx, 3.72, -0.4, 0.9));
     pulsing.push(strip(0.07, 0.07, 5.2, STUDIO_CRIMSON, sx, 2.2, -0.4, 0.85));
   }
-  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, -4.05, 1.95, -2.98, 0.9));
-  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, 0.95, 1.95, -2.98, 0.75));
-  pulsing.push(strip(2.2, 0.07, 0.08, STUDIO_CRIMSON, -2.95, 2.75, -2.98, 0.9));
-  pulsing.push(strip(1.0, 0.07, 0.08, STUDIO_CRIMSON, -4.5, 1.3, -2.98, 0.8));
+  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, -4.4, 1.95, -2.98, 0.9));
+  pulsing.push(strip(0.08, 3.5, 0.08, STUDIO_CRIMSON, 0.55, 1.95, -2.98, 0.75));
+  pulsing.push(strip(1.5, 0.07, 0.08, STUDIO_CRIMSON, -0.35, 3.1, -2.98, 0.9));
+  pulsing.push(strip(1.0, 0.07, 0.08, STUDIO_CRIMSON, -4.9, 1.3, -2.98, 0.8));
 
-  // Server racks with blinking cyan / crimson LEDs (back right)
+  // Server racks with blinking cyan / crimson LEDs (right half of the back wall; the first column
+  // sits close enough to centre to stay in frame on the narrow 9:16 crop)
   const leds = [];
-  for (const rx of [1.75, 2.8, 3.85]) {
-    const rack = makeOutlinedBox(0.95, 3.5, 0.8, 0x121722, { outlineOpacity: 0.5 });
+  for (const rx of [1.15, 2.2, 3.25, 4.3]) {
+    const rack = makeOutlinedBox(0.95, 3.5, 0.8, 0x1b2231, { outlineColor: 0x3b4a63, outlineOpacity: 0.7 });
     rack.position.set(rx, 1.75, -2.5);
     group.add(rack);
     for (let row = 0; row < 7; row++) {
-      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.26, 0.06), makeToonMaterial(0x080a0f));
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.26, 0.06), makeToonMaterial(0x0b0f16));
       slot.position.set(rx, 0.5 + row * 0.44, -2.08);
       group.add(slot);
       for (let col = 0; col < 4; col++) {
         const crimson = (row + col + Math.round(rx * 4)) % 3 === 0;
         const led = new THREE.Mesh(
-          new THREE.BoxGeometry(0.1, 0.06, 0.04),
+          new THREE.BoxGeometry(0.13, 0.08, 0.04),
           makeGlowMaterial(crimson ? STUDIO_CRIMSON : STUDIO_CYAN, 1.0)
         );
         led.position.set(rx - 0.27 + col * 0.18, 0.5 + row * 0.44, -2.04);
@@ -1555,16 +1556,18 @@ function buildHostStudio() {
     }
   });
   disposables.push(codeTex);
-  const consoleDesk = makeOutlinedBox(3.0, 0.14, 0.9, 0x151a25, { outlineOpacity: 0.5 });
-  consoleDesk.position.set(-2.95, 1.0, -2.35);
-  const consoleBase = makeOutlinedBox(2.8, 0.95, 0.7, 0x0e121a, { outlineOpacity: 0.45 });
-  consoleBase.position.set(-2.95, 0.48, -2.4);
+  const consoleDesk = makeOutlinedBox(3.6, 0.14, 0.9, 0x1e2535, { outlineColor: 0x3b4a63, outlineOpacity: 0.7 });
+  consoleDesk.position.set(-2.7, 1.0, -2.35);
+  const consoleBase = makeOutlinedBox(3.4, 0.95, 0.7, 0x161c29, { outlineColor: 0x3b4a63, outlineOpacity: 0.6 });
+  consoleBase.position.set(-2.7, 0.48, -2.4);
   group.add(consoleDesk, consoleBase);
   const monitors = [];
   for (const [mx, my, rot] of [
-    [-3.75, 1.75, 0.22],
-    [-2.6, 1.75, 0.0],
-    [-3.2, 2.72, 0.1],
+    [-1.3, 1.75, 0.0],
+    [-2.45, 1.75, 0.12],
+    [-3.6, 1.75, 0.24],
+    [-1.85, 2.72, 0.06],
+    [-3.05, 2.72, 0.18],
   ]) {
     const frame = makeOutlinedBox(1.05, 0.72, 0.08, 0x080a0f, { outlineOpacity: 0.5 });
     frame.position.set(mx, my, -2.55);
@@ -1583,6 +1586,11 @@ function buildHostStudio() {
   fill.position.set(-2.6, 2.7, 3.2);
   const crimsonWash = new THREE.PointLight(STUDIO_CRIMSON, 0.9, 9, 0.9);
   crimsonWash.position.set(3.4, 1.6, -1.6);
+  // Background practicals so the racks / console read as a real room behind the host
+  const rackWash = new THREE.PointLight(0xa8e4ff, 2.6, 8, 0.9);
+  rackWash.position.set(2.0, 2.6, -0.9);
+  const consoleWash = new THREE.PointLight(0x7fd8ff, 2.2, 8, 0.9);
+  consoleWash.position.set(-2.2, 2.4, -1.0);
 
   return {
     group,
@@ -1598,7 +1606,7 @@ function buildHostStudio() {
       rimColor: STUDIO_CYAN,
       rimIntensity: 2.4,
       rimPos: [-3.0, 3.4, -1.8],
-      extraLights: [fill, crimsonWash],
+      extraLights: [fill, crimsonWash, rackWash, consoleWash],
     }),
     screenAnchor: null,
     hasEmbeddedScreen: false,

@@ -3867,16 +3867,17 @@ function drawRedFlagCallout(ctx, T, k, t0, t, color, opts = {}) {
   if (opts.arrow !== false) {
     const bob = Math.sin((t - t0) * 5.5) * 5;
     const len = Number.isFinite(opts.arrowLen) ? opts.arrowLen : 58;
-    const head = 22;
+    const head = Number.isFinite(opts.arrowHead) ? opts.arrowHead : 22;
+    const shaft = Number.isFinite(opts.arrowShaft) ? opts.arrowShaft : 6.5;
     const tipX = x - 9 + bob - (1 - clamp(k, 0, 1)) * 26;
     const cy = y + h / 2;
     ctx.beginPath();
     ctx.moveTo(tipX, cy);
     ctx.lineTo(tipX - head, cy - head * 0.64);
-    ctx.lineTo(tipX - head, cy - 6.5);
-    ctx.lineTo(tipX - len, cy - 6.5);
-    ctx.lineTo(tipX - len, cy + 6.5);
-    ctx.lineTo(tipX - head, cy + 6.5);
+    ctx.lineTo(tipX - head, cy - shaft);
+    ctx.lineTo(tipX - len, cy - shaft);
+    ctx.lineTo(tipX - len, cy + shaft);
+    ctx.lineTo(tipX - head, cy + shaft);
     ctx.lineTo(tipX - head, cy + head * 0.64);
     ctx.closePath();
     ctx.fill();
@@ -3906,7 +3907,8 @@ export const PHONE_OVERLAY_LAYOUT = Object.freeze({
     actorAnchorX: 0.36,
   }),
 });
-const PHONE_ARROW_OVERHANG = 0.1; // red-flag arrow tail, as a fraction of the phone width
+// Red-flag arrow tail overhang left of the bezel, as a fraction of the phone width (per mode)
+const PHONE_ARROW_OVERHANG = Object.freeze({ pip: 0.15, takeover: 0.07 });
 
 function phoneUiToGraphic(spec) {
   const s = spec && typeof spec === "object" ? spec : {};
@@ -3949,7 +3951,7 @@ export function phoneOverlayBounds(width, height, mode) {
   const bottom = box.clipBottom === null ? box.y + box.h : Math.min(box.clipBottom, box.y + box.h);
   const b = {
     mode: box.mode,
-    x0: (box.x - PHONE_ARROW_OVERHANG * box.w) / W,
+    x0: (box.x - PHONE_ARROW_OVERHANG[box.mode] * box.w) / W,
     y0: box.y / H,
     x1: (box.x + box.w) / W,
     y1: bottom / H,
@@ -4029,7 +4031,7 @@ export function drawPhoneOverlay(ctx, width, height, spec, ctxState = {}) {
   // The flagged shot IS the narration call-out, so the red flag lands early in the shot.
   const a = L.flag && L.target ? clamp(env.dur * 0.3, 0.45, 1.2) : Infinity;
   const z = L.flag && L.target ? easeInOutQuad(ramp(t, a, 0.45)) : 0;
-  const dim = mode === "takeover" ? 0.62 * intro : 0;
+  const dim = mode === "takeover" ? 0.82 * intro : 0;
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -4065,13 +4067,23 @@ export function drawPhoneOverlay(ctx, width, height, spec, ctxState = {}) {
     drawRoundedRect(ctx, T.x - pad, T.y - pad, T.w + pad * 2, T.h + pad * 2, 8);
     ctx.fill("evenodd");
     ctx.restore();
-    drawRedFlagCallout(ctx, T, z, a, t, env.pal.danger, { pad, lineWidth: 5.5, arrowLen: 60 });
+    drawRedFlagCallout(
+      ctx,
+      T,
+      z,
+      a,
+      t,
+      env.pal.danger,
+      mode === "pip"
+        ? { pad, lineWidth: 6.5, arrowLen: 84, arrowHead: 30, arrowShaft: 10 }
+        : { pad, lineWidth: 5, arrowLen: 46, arrowHead: 22, arrowShaft: 6.5 }
+    );
   }
   ctx.restore();
 
   if (box.clipBottom !== null && dim > 0) {
     // The zoomed phone melts into the dimmed scene above the caption band (never a hard cut).
-    const fadeH = 0.045 * H;
+    const fadeH = 0.055 * H;
     const fx = box.x - 2;
     const fw = box.w + 4;
     const fy = box.clipBottom - fadeH;
