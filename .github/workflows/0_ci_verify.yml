@@ -253,7 +253,8 @@ jobs:
             --output out/sample_delivery_scam_360p.mp4 \
             --work-dir out/work_sample \
             --mode preview \
-            --whisper-model base.en
+            --whisper-model base.en \
+            --snapshot-dir out/sample_snaps
 
       - name: Smoke-render 9:16 brand style verification Short (locked host, floating SMS phone red flag, black & red attacker, karaoke captions)
         run: |
@@ -408,6 +409,7 @@ jobs:
             out/work_style/qa_report_*.json
             out/work_style/render_stats_*.json
             out/work_sample/styled_episode.json
+            out/sample_snaps/*.jpg
           retention-days: 3
 
       - name: Send voiced & captioned sample scam reel to Telegram
