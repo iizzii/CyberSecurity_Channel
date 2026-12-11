@@ -44,6 +44,7 @@ DEFAULT_INTER_SHOT_GAP_SEC = 0.065
 CONTINUATION_GAP_SEC = 0.02
 MAX_INTERNAL_SILENCE_SEC = 0.22
 MIN_SHOT_DURATION_SEC = 0.45
+OUTRO_TAIL_BUFFER_SEC = 0.4  # brand style guide: audio tail buffer after the final spoken word
 
 
 def _safe_child(root: Path, filename: str) -> Path:
@@ -274,6 +275,7 @@ def synthesize_episode(
     speed = max(MIN_SPEED, min(MAX_SPEED, float(raw_speed)))
     inter_gap_sec = min(float(audio_cfg.get("max_inter_shot_gap_sec", 0.12)), DEFAULT_INTER_SHOT_GAP_SEC)
     max_trim_pad = min(float(audio_cfg.get("max_shot_silence_trim_sec", 0.08)), DEFAULT_TRAIL_PAD_SEC)
+    outro_tail_sec = max(OUTRO_TAIL_BUFFER_SEC, float(audio_cfg.get("outro_tail_buffer_sec", OUTRO_TAIL_BUFFER_SEC)))
 
     sanitizer = PronunciationSanitizer.from_file(pronunciation_path)
     model_path, voices_path = ensure_kokoro_models(models_dir)
@@ -360,8 +362,10 @@ def synthesize_episode(
                 gap_after = inter_gap_sec
                 gap_buf = gap_terminal
         else:
-            gap_after = 0.03
-            gap_buf = np.zeros(int(round(0.03 * TARGET_SAMPLE_RATE)), dtype=np.float32)
+            # Brand style guide: clean, uncut outro. Hold a short audio tail after the final word so
+            # the last syllable (and the music bed) never gets clipped by the end of the video.
+            gap_after = outro_tail_sec
+            gap_buf = np.zeros(int(round(outro_tail_sec * TARGET_SAMPLE_RATE)), dtype=np.float32)
         slot_dur = round(speech_dur + gap_after, 4)
 
         stitched.append(tightened)
@@ -407,6 +411,7 @@ def synthesize_episode(
         "speed": speed,
         "sample_rate": TARGET_SAMPLE_RATE,
         "total_duration_sec": total_dur,
+        "outro_tail_buffer_sec": round(outro_tail_sec, 4),
         "max_internal_silence_sec": max_gap,
         "narration_wav": str(narration_wav),
         "timed_episode_json": str(timed_episode_path),

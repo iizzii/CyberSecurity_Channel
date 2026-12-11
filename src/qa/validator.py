@@ -9,7 +9,10 @@ Telegram if ANY of the 6 mandatory quality/compliance checks fails:
      frames > 2.5s (and intentional freeze_frame shots <= 1.5s static hold).
   5. Stereo audio stream (48 kHz, 2ch), integrated loudness in [-16, -12] LUFS,
      and zero internal silence gaps > 0.35s inside speech.
-  6. 9:16 safe-zone bounding check (top >= 220, bottom >= 420, left >= 60, right >= 160).
+  6. 9:16 safe-zone bounding check (top >= 220, bottom >= 384, left >= 60, right >= 160).
+  7. Brand style gates (config/style_guide.json): locked HOST_WHITE_INVESTIGATOR, black & red
+     ATTACKER_POOL, 2D phone UI safe-zone / legibility, complete-sentence outro and the
+     karaoke caption band (y = 74%..80% on 9:16).
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ import numpy as np
 from src.audio.mixer import measure_loudness
 from src.audio.tts_kokoro import measure_max_internal_silence_sec
 from src.director.schema import EpisodeDirector, find_banned_terms, validate_episode_file
+from src.director.style import load_style_guide, style_qa_report
 from src.publish.telegram_bot import send_message
 
 ASS_DIALOGUE_RE = re.compile(
@@ -515,7 +519,7 @@ def check_safe_zones(
     bottom_m = int(safe.get("bottom", 0))
     left_m = int(safe.get("left", 0))
     right_m = int(safe.get("right", 0))
-    if top_m < 220 or bottom_m < 420 or left_m < 60 or right_m < 160:
+    if top_m < 220 or bottom_m < 384 or left_m < 60 or right_m < 160:
         issues.append(
             f"brand.json safe_zone_9x16 below platform minimums: {safe}"
         )
@@ -528,8 +532,8 @@ def check_safe_zones(
             issues.append(f"Chunk {c['index']} right={bbox.get('right')} > 920px")
         if bbox.get("top", 0) < 220:
             issues.append(f"Chunk {c['index']} top={bbox.get('top')} < 220px")
-        if bbox.get("bottom", 1920) > 1920 - 420:
-            issues.append(f"Chunk {c['index']} bottom={bbox.get('bottom')} > 1500px")
+        if bbox.get("bottom", 1920) > 1920 - 384:
+            issues.append(f"Chunk {c['index']} bottom={bbox.get('bottom')} > 1536px")
 
     if ass_path and ass_path.is_file():
         text = ass_path.read_text(encoding="utf-8")
@@ -540,7 +544,7 @@ def check_safe_zones(
         for m in ASS_POS_RE.finditer(text):
             x_1080 = int(m.group(1)) * (1080.0 / res_x)
             y_1920 = int(m.group(2)) * (1920.0 / res_y)
-            if not (60 <= x_1080 <= 920 and 220 <= y_1920 <= 1500):
+            if not (60 <= x_1080 <= 920 and 220 <= y_1920 <= 1536):
                 issues.append(
                     f"ASS \\pos({m.group(1)},{m.group(2)}) maps outside 9:16 safe zone ({x_1080:.0f},{y_1920:.0f})."
                 )
@@ -550,10 +554,52 @@ def check_safe_zones(
     return CheckResult(
         "6_safe_zone_bounds",
         ok,
-        f"All {len(cap.get('chunks', []))} caption bounds inside 9:16 safe zone [L>=60, R<=920, T>=220, B<=1500]"
+        f"All {len(cap.get('chunks', []))} caption bounds inside 9:16 safe zone [L>=60, R<=920, T>=220, B<=1536]"
         if ok
         else "; ".join(issues[:5]),
         {"safe_zone_9x16": safe, "issues": issues[:10]},
+    )
+
+
+def check_brand_style(
+    episode_data: dict[str, Any],
+    captions_json_path: Path | None,
+    ass_path: Path | None = None,
+) -> CheckResult:
+    """Brand style gates: host lock, attacker palette, phone safe-zone / legibility, clean outro, caption band."""
+    style = load_style_guide()
+    cap: dict[str, Any] = {}
+    if captions_json_path and captions_json_path.is_file():
+        cap = json.loads(captions_json_path.read_text(encoding="utf-8"))
+    is_landscape = str(cap.get("aspect_mode") or "") == "16x9"
+    if not is_landscape and ass_path and ass_path.is_file():
+        ass_head = ass_path.read_text(encoding="utf-8")
+        mx = PLAYRES_X_RE.search(ass_head)
+        my = PLAYRES_Y_RE.search(ass_head)
+        is_landscape = bool(mx and my and int(mx.group(1)) > int(my.group(1)))
+    issues = style_qa_report(episode_data, aspect="16x9" if is_landscape else "9x16", style=style)
+
+    band = style["captions"]["portrait_y_range"]
+    band_top = float(band[0]) * 1920.0
+    band_bottom = float(band[1]) * 1920.0
+    if not is_landscape:
+        for c in cap.get("chunks", []):
+            bbox = c.get("bbox_1080", {})
+            if bbox.get("top", band_top) < band_top - 1 or bbox.get("bottom", band_bottom) > band_bottom + 1:
+                issues.append(
+                    f"Caption band: chunk {c.get('index')} y={bbox.get('top')}..{bbox.get('bottom')} leaves the "
+                    f"{band_top:.0f}..{band_bottom:.0f}px (74%-80%) karaoke band."
+                )
+                break
+    persona = episode_data.get("scammer_persona")
+    ok = len(issues) == 0
+    return CheckResult(
+        "7_brand_style_gates",
+        ok,
+        f"host={style['host']['id']}, attacker={persona or 'n/a'}, phone UI + outro + caption band OK"
+        if ok
+        else "; ".join(issues[:5]),
+        {"host": style["host"]["id"], "scammer_persona": persona, "issues": issues[:12]},
     )
 
 
@@ -708,7 +754,7 @@ def run_qa_gate(
     smoke: bool = False,
     notify_telegram_on_fail: bool = False,
 ) -> dict[str, Any]:
-    """Execute all 6 automated pre-export QA checks and return structured report."""
+    """Execute all automated pre-export QA checks (6 core + brand style gates) and return structured report."""
     brand = json.loads(brand_path.read_text(encoding="utf-8"))
     episode_raw = json.loads(episode_path.read_text(encoding="utf-8"))
     audio_cfg = brand.get("audio", {})
@@ -740,6 +786,7 @@ def run_qa_gate(
         )
 
     results.append(check_safe_zones(brand, captions_json_path, ass_path))
+    results.append(check_brand_style(episode_raw, captions_json_path, ass_path))
 
     overall_passed = all(r.passed for r in results)
     report: dict[str, Any] = {

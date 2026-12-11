@@ -18,14 +18,25 @@
     "surface_panel": "#141B2D",
     "primary_accent": "#FFE600",
     "secondary_accent": "#00E5FF",
-    "danger_red": "#FF2E4C",
+    "danger_red": "#FF0033",
     "warning_amber": "#FF9F1C",
-    "safe_green": "#00E676",
+    "safe_green": "#00E5FF",
     "text_primary": "#FFFFFF",
     "text_muted": "#A9B4CC",
     "caption_stroke": "#000000",
-    "caption_active_primary": "#FFE600",
-    "caption_active_secondary": "#00E5FF"
+    "caption_active_primary": "#FFD60A",
+    "caption_active_secondary": "#FFFFFF",
+    "studio_charcoal": "#0B0E14",
+    "host_white": "#F5F7FA",
+    "host_tie_red": "#D90429",
+    "attacker_black": "#111318"
+  },
+  "style_guide": {
+    "config": "config/style_guide.json",
+    "host": "HOST_WHITE_INVESTIGATOR",
+    "attacker_pool": ["phishing_ninja", "sim_box_operator", "otp_interceptor", "syndicate_boss"],
+    "reference_narrator": "assets/style_guides/reference_a_host_white_investigator.jpg",
+    "reference_attackers": "assets/style_guides/reference_b_attacker_pool.jpg"
   },
   "fonts": {
     "display_family": "Montserrat",
@@ -60,11 +71,11 @@
     },
     "safe_zone_9x16": {
       "top": 220,
-      "bottom": 420,
+      "bottom": 384,
       "left": 60,
       "right": 160,
-      "caption_y_min": 1320,
-      "caption_y_max": 1440
+      "caption_y_min": 1421,
+      "caption_y_max": 1536
     }
   },
   "audio": {
@@ -74,6 +85,7 @@
     "max_shot_silence_trim_sec": 0.08,
     "max_inter_shot_gap_sec": 0.12,
     "max_internal_silence_sec": 0.35,
+    "outro_tail_buffer_sec": 0.4,
     "sample_rate": 48000,
     "channels": 2,
     "target_lufs": -14.0,

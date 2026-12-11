@@ -1,32 +1,34 @@
 /**
- * Deterministic episode casting + colour grading for TrapBlock.
+ * TRAPBLOCK unified cast registry + colour grading (mirrors config/style_guide.json).
  *
- * Problem this solves: every Short used to show the exact same victim (yellow head, blue shirt,
- * glasses), the same hooded scammer and the same officer. Now each episode (Shorts) / chapter
- * (long-form) gets its OWN cast and look:
- *   - per-role skin tone, hair style + colour, outfit colours, body build, accessory and outfit
- *     extras (tie, jacket, apron, hi-vis vest, backpack, mask, sunglasses, lanyard, robe...)
- *   - steered by optional story personas from the Director JSON (victim_persona, scammer_persona,
- *     authority_persona), e.g. a grey-haired senior for grandparent scams, a teen gamer with a
- *     headset for Roblox scams, a hi-vis "courier" for parcel smishing, a suited fake bank agent.
- *   - a per-episode lighting grade (golden hour, neon noir, cold steel, ...) applied to every set.
- * Everything is seeded from the storyboard (episode_id + title) so renders stay frame-deterministic.
+ * Brand locks (see assets/style_guides/reference_a_* and reference_b_*):
+ *   - HOST_WHITE_INVESTIGATOR: the ONE immutable narrator. White suit, white trousers, white shirt,
+ *     crimson tie with a silver tie bar, crimson pocket square, short dark blocky hair, warm skin and
+ *     thick dark CLEAR-lens glasses. Never seeded, never persona-swapped, never recoloured.
+ *   - ATTACKER_POOL: exactly four matte-black + crimson-red attacker archetypes
+ *     (phishing_ninja, sim_box_operator, otp_interceptor, syndicate_boss), auto-selected from the
+ *     episode's threat category. Legacy scammer personas are mapped onto the pool; attackers never
+ *     accept Director colour or accessory overrides (zero green accents).
+ *   - Victims / authorities / bystanders stay seeded per episode (Shopper, Commuter, Student,
+ *     Business Owner...) so every story still gets its own everyday cast.
+ * Everything is derived from the storyboard so renders stay frame-deterministic.
  */
 
 import * as THREE from "/vendor/three/three.module.js";
 import { createRng } from "./materials.js";
 
-// Stylized (non-uncanny) skin palette, all light enough for the dark face features to read.
-const SKIN_TONES = [
-  "#FFD166", // classic blocky yellow
-  "#F9D7B5",
-  "#F1C27D",
-  "#E8B48A",
-  "#E0AC69",
-  "#C68642",
-  "#B07848",
-  "#FCD34D",
-];
+/** Brand palette shared by sets, HUD and characters. */
+export const STYLE_PALETTE = Object.freeze({
+  studioCharcoal: "#0B0E14",
+  electricCyan: "#00E5FF",
+  crimsonRed: "#FF0033",
+  hostWhite: "#F5F7FA",
+  hostTieRed: "#D90429",
+  attackerBlack: "#111318",
+});
+
+// Natural, stylized skin palette (no yellow toy-brick skin), light enough for dark face features.
+const SKIN_TONES = ["#F9D7B5", "#F1C27D", "#E8B48A", "#E0AC69", "#D9A066", "#C68642", "#B07848", "#EBC29B"];
 const HAIR_COLORS = ["#1F2937", "#3B2314", "#6B3E1E", "#A0522D", "#D6A75C", "#111827", "#7C2D12", "#4B5563"];
 const GREY_HAIR = ["#D1D5DB", "#E5E7EB", "#9CA3AF", "#F3F4F6"];
 const LEGACY_DEFAULT_ACCESSORY = {
@@ -38,24 +40,187 @@ const LEGACY_DEFAULT_ACCESSORY = {
 };
 
 /**
- * The ONE immutable channel host / narrator anchor. Never seeded, never persona-swapped:
- * tailored charcoal suit, crisp white shirt, red tie, neat dark hair, no sunglasses.
+ * The ONE immutable channel host / narrator (style guide: HOST_WHITE_INVESTIGATOR).
  */
-export const HOST_CHARACTER = Object.freeze({
+export const HOST_WHITE_INVESTIGATOR = Object.freeze({
+  id: "HOST_WHITE_INVESTIGATOR",
   persona: "host",
-  skinHex: "#E8B48A",
-  hair: "short",
-  hairHex: "#1F2937",
-  torsoHex: "#1F2937",
-  stripeHex: "#E11D48",
-  legHex: "#111827",
-  shoeHex: "#020617",
+  locked: true,
+  skinHex: "#E3A77B",
+  hair: "investigator",
+  hairHex: "#2A1D17",
+  torsoHex: "#F5F7FA",
+  stripeHex: "#F5F7FA",
+  legHex: "#F5F7FA",
+  shoeHex: "#DDE2EA",
+  shirtHex: "#FFFFFF",
+  tieHex: "#D90429",
+  tieBarHex: "#C9CED6",
+  pocketSquareHex: "#D90429",
+  glassesFrameHex: "#15171C",
   accessory: "none",
-  extras: Object.freeze(["jacket", "tie"]),
+  noStripe: true,
+  faceStyle: "host",
+  extras: Object.freeze(["white_suit", "red_tie", "tie_bar", "pocket_square", "clear_glasses"]),
   build: Object.freeze([1.03, 1.05]),
 });
 
-/** Persona wardrobe definitions. Arrays are picked from with the seeded RNG. */
+/** Backwards-compatible alias: every host reference resolves to the locked investigator. */
+export const HOST_CHARACTER = HOST_WHITE_INVESTIGATOR;
+
+/**
+ * ATTACKER_POOL: four black & red archetypes. `keywords` are the threat-category patterns
+ * (identical strings live in config/style_guide.json and src/director/style.py scores them the same way).
+ */
+export const ATTACKER_POOL = Object.freeze({
+  phishing_ninja: Object.freeze({
+    id: "PHISHING_NINJA",
+    statusPill: "PHISHING ATTACK",
+    skinHex: "#D9A066",
+    hair: "buzz",
+    hairHex: "#111318",
+    torsoHex: "#111318",
+    legHex: "#0C0D11",
+    shoeHex: "#111318",
+    accentHex: "#FF0033",
+    extras: Object.freeze(["black_hood", "balaclava_red_band"]),
+    signature: "skull_laptop",
+    build: Object.freeze([1.0, 1.0]),
+    keywords: "\\b(phish\\w*|fake (link|site|page|login|app|ad)s?|credential\\w*|login page\\w*|password\\w*|spoof\\w*|lookalike\\w*|clone\\w*|malware|infostealer\\w*|qr codes?|emails?)\\b",
+  }),
+  sim_box_operator: Object.freeze({
+    id: "SIM_BOX_OPERATOR",
+    statusPill: "SIM BROADCAST",
+    skinHex: "#E3B07E",
+    hair: "short",
+    hairHex: "#15161B",
+    torsoHex: "#111318",
+    legHex: "#0C0D11",
+    shoeHex: "#111318",
+    accentHex: "#FF0033",
+    extras: Object.freeze(["tactical_vest", "red_brim_cap", "red_visor", "red_headset"]),
+    signature: "comms",
+    build: Object.freeze([1.04, 1.02]),
+    keywords: "\\b(smish\\w*|sim[- ]?box\\w*|sim farms?|bulk (text|sms)\\w*|text blasts?|robotexts?|toll\\w*|e-?zpass|usps|postal|parcels?|packages?|redelivery|delivery (text|scam|notice)s?)\\b",
+  }),
+  otp_interceptor: Object.freeze({
+    id: "OTP_INTERCEPTOR",
+    statusPill: "AUTH BYPASSED",
+    skinHex: "#D2996A",
+    hair: "buzz",
+    hairHex: "#111318",
+    torsoHex: "#111318",
+    legHex: "#0C0D11",
+    shoeHex: "#111318",
+    accentHex: "#FF0033",
+    extras: Object.freeze(["red_stripe_beanie", "respirator", "red_piping"]),
+    signature: "interceptor_device",
+    build: Object.freeze([1.02, 1.02]),
+    keywords: "\\b(otp|one[- ]time (code|passcode|password)s?|mfa|2fa|two[- ]factor|verification codes?|passcodes?|session (cookie|token|hijack)\\w*|cookies?|proxy|adversary[- ]in[- ]the[- ]middle|aitm|zero[- ]days?|exploit\\w*|bypass\\w*|sim[- ]swap\\w*)\\b",
+  }),
+  syndicate_boss: Object.freeze({
+    id: "SYNDICATE_BOSS",
+    statusPill: "DATA DRAIN",
+    skinHex: "#E0AC7A",
+    hair: "spiky",
+    hairHex: "#15161B",
+    torsoHex: "#111318",
+    legHex: "#0C0D11",
+    shoeHex: "#111318",
+    accentHex: "#FF0033",
+    extras: Object.freeze(["glow_visor", "neon_seams"]),
+    signature: "arms_crossed",
+    build: Object.freeze([1.06, 1.04]),
+    keywords: "\\b(rings?|syndicate\\w*|gangs?|cartels?|organi[sz]ed|crime groups?|mobile wallets?|digital wallets?|apple pay|google (pay|wallet)|ransomware|breach\\w*|enterprise\\w*|corporate|launder\\w*|mules?|deepfake\\w*|pig[- ]butchering)\\b",
+  }),
+});
+
+export const ATTACKER_POOL_IDS = Object.freeze(Object.keys(ATTACKER_POOL));
+const ATTACKER_HEADLINE_WEIGHT = 3;
+const ATTACKER_TIEBREAK_ORDER = Object.freeze(["otp_interceptor", "sim_box_operator", "syndicate_boss", "phishing_ninja"]);
+const ATTACKER_DEFAULT = "phishing_ninja";
+
+/** Legacy scammer personas -> ATTACKER_POOL archetype (old drafts keep rendering on-brand). */
+export const LEGACY_SCAMMER_MAP = Object.freeze({
+  hoodie_hacker: "phishing_ninja",
+  fake_recruiter: "phishing_ninja",
+  catfish: "phishing_ninja",
+  fake_courier: "sim_box_operator",
+  call_center: "sim_box_operator",
+  fake_agent: "otp_interceptor",
+  cyber_gang: "syndicate_boss",
+  syndicate_operator: "syndicate_boss",
+});
+
+function countMatches(pattern, text) {
+  if (!text) return 0;
+  const found = text.match(new RegExp(pattern, "gi"));
+  return found ? found.length : 0;
+}
+
+function textOf(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Pick the attacker archetype for a storyboard from its threat category.
+ * Priority: explicit pool persona > keyword score (headline weighted x3) > legacy persona map > default.
+ */
+export function selectAttackerArchetype(storyboard) {
+  const sb = storyboard || {};
+  const explicit = textOf(sb.scammer_persona);
+  if (Object.prototype.hasOwnProperty.call(ATTACKER_POOL, explicit)) return explicit;
+  const headParts = [textOf(sb.title), textOf(sb.chapter_label)];
+  for (const key of ["tags", "entity_tags"]) {
+    for (const t of Array.isArray(sb[key]) ? sb[key] : []) headParts.push(textOf(t));
+  }
+  const bodyParts = [textOf(sb.description)];
+  for (const f of Array.isArray(sb.verified_facts) ? sb.verified_facts : []) bodyParts.push(textOf(f));
+  for (const shot of Array.isArray(sb.shots) ? sb.shots : []) {
+    if (!shot || typeof shot !== "object") continue;
+    bodyParts.push(textOf(shot.narration_text), textOf(shot.hud_label), textOf(shot.beat_label));
+  }
+  const head = headParts.filter(Boolean).join(" ");
+  const body = bodyParts.filter(Boolean).join(" ");
+  const scores = {};
+  let best = 0;
+  for (const key of ATTACKER_POOL_IDS) {
+    const pattern = ATTACKER_POOL[key].keywords;
+    scores[key] = ATTACKER_HEADLINE_WEIGHT * countMatches(pattern, head) + countMatches(pattern, body);
+    best = Math.max(best, scores[key]);
+  }
+  if (best > 0) {
+    for (const key of ATTACKER_TIEBREAK_ORDER) {
+      if (scores[key] === best) return key;
+    }
+  }
+  return LEGACY_SCAMMER_MAP[explicit] || ATTACKER_DEFAULT;
+}
+
+function attackerLook(key) {
+  const a = ATTACKER_POOL[key] || ATTACKER_POOL[ATTACKER_DEFAULT];
+  return {
+    persona: Object.prototype.hasOwnProperty.call(ATTACKER_POOL, key) ? key : ATTACKER_DEFAULT,
+    archetypeId: a.id,
+    statusPill: a.statusPill,
+    locked: true,
+    skinHex: a.skinHex,
+    hair: a.hair,
+    hairHex: a.hairHex,
+    torsoHex: a.torsoHex,
+    stripeHex: a.accentHex,
+    accentHex: a.accentHex,
+    legHex: a.legHex,
+    shoeHex: a.shoeHex,
+    accessory: "none",
+    noStripe: true,
+    signature: a.signature,
+    extras: [...a.extras],
+    build: [...a.build],
+  };
+}
+
+/** Persona wardrobe definitions (victims / authorities). Arrays are picked from with the seeded RNG. */
 const PERSONAS = {
   victim: {
     teen: {
@@ -159,88 +324,6 @@ const PERSONAS = {
       extras: [["jacket"], []],
     },
   },
-  scammer: {
-    hoodie_hacker: {
-      build: [1.0, 1.0],
-      hair: ["short", "buzz"],
-      torso: ["#18181B", "#1E1B4B", "#3F3F46", "#14532D", "#450A0A"],
-      stripe: ["#FF2E4C", "#F59E0B", "#FF2E4C"],
-      legs: ["#0F172A", "#18181B"],
-      shoes: ["#991B1B", "#0F172A", "#4C1D95"],
-      accessory: ["hoodie"],
-      extras: [["mask"]],
-    },
-    syndicate_operator: {
-      build: [1.04, 1.03],
-      hair: ["short", "buzz", "bald", "fringe"],
-      torso: ["#111827", "#1C1917", "#1E1B4B"],
-      stripe: ["#F59E0B", "#FF2E4C"],
-      legs: ["#0F172A", "#111827"],
-      shoes: ["#020617"],
-      accessory: ["headset"],
-      extras: [["jacket"], ["jacket", "lanyard"]],
-    },
-    fake_agent: {
-      build: [1.04, 1.04],
-      hair: ["short", "buzz", "fringe", "bald"],
-      torso: ["#111827", "#1F2937", "#312E81", "#3F3F46"],
-      stripe: ["#E5E7EB", "#FACC15"],
-      legs: ["#111827", "#0F172A"],
-      shoes: ["#020617"],
-      accessory: ["none"],
-      extras: [["jacket", "tie", "sunglasses"], ["jacket", "tie", "lanyard"], ["jacket", "tie"]],
-    },
-    call_center: {
-      build: [1.0, 0.98],
-      hair: ["short", "bun", "fringe", "buzz", "long"],
-      torso: ["#1D4ED8", "#0F766E", "#B91C1C", "#374151"],
-      stripe: ["#FDE047", "#FFFFFF"],
-      legs: ["#1E293B", "#111827"],
-      shoes: ["#0F172A"],
-      accessory: ["headset"],
-      extras: [["lanyard"], []],
-    },
-    fake_courier: {
-      build: [1.02, 1.0],
-      hair: ["short", "buzz"],
-      torso: ["#F59E0B", "#FACC15", "#EA580C"],
-      stripe: ["#E5E7EB", "#FFFFFF"],
-      legs: ["#1E293B", "#334155"],
-      shoes: ["#0F172A"],
-      accessory: ["cap"],
-      extras: [["hivis"]],
-    },
-    catfish: {
-      build: [0.98, 1.02],
-      hair: ["long", "fringe", "bun", "short"],
-      torso: ["#DB2777", "#F472B6", "#7C3AED", "#F8FAFC", "#0EA5E9"],
-      stripe: ["#FDE68A", "#FFFFFF"],
-      legs: ["#111827", "#F8FAFC", "#1E3A8A"],
-      shoes: ["#F8FAFC", "#B91C1C"],
-      accessory: ["none"],
-      extras: [["sunglasses"], ["jacket", "sunglasses"], []],
-    },
-    fake_recruiter: {
-      build: [1.0, 1.02],
-      hair: ["short", "bun", "fringe"],
-      torso: ["#F1F5F9", "#E0F2FE", "#FDE68A"],
-      stripe: ["#1E3A8A", "#0F172A"],
-      legs: ["#1E293B", "#111827"],
-      shoes: ["#0F172A"],
-      accessory: ["glasses", "none"],
-      extras: [["jacket", "lanyard"], ["tie", "lanyard"]],
-    },
-    cyber_gang: {
-      build: [1.06, 1.04],
-      hair: ["buzz", "mohawk", "bald", "spiky"],
-      torso: ["#09090B", "#18181B", "#1C1917"],
-      stripe: ["#FF2E4C", "#84CC16", "#F97316"],
-      legs: ["#09090B", "#18181B"],
-      shoes: ["#7F1D1D", "#09090B"],
-      accessory: ["none", "hoodie"],
-      extras: [["mask"], ["mask", "jacket"]],
-    },
-  },
   authority: {
     police: {
       build: [1.04, 1.04],
@@ -275,8 +358,8 @@ const PERSONAS = {
     it_security: {
       build: [1.0, 1.0],
       hair: ["short", "fringe", "afro", "bun", "spiky"],
-      torso: ["#0F172A", "#134E4A", "#1E1B4B", "#14532D"],
-      stripe: ["#22D3EE", "#34D399", "#A78BFA"],
+      torso: ["#0F172A", "#1E293B", "#1E1B4B", "#0B2A3A"],
+      stripe: ["#22D3EE", "#00E5FF", "#7DD3FC"],
       legs: ["#1E293B", "#18181B"],
       shoes: ["#F8FAFC", "#0F172A"],
       accessory: ["glasses", "headset", "none"],
@@ -311,23 +394,23 @@ PERSONAS.bystander = {
 };
 
 // Weighted fallback pools when the Director JSON doesn't name a persona.
+// VICTIM_POOL (style guide): Shopper = homeowner, Commuter, Student, Business Owner = shop_owner.
 const DEFAULT_POOLS = {
   victim: ["homeowner", "commuter", "student", "shop_owner", "senior", "parent", "office_worker", "young_adult"],
-  scammer: ["hoodie_hacker", "hoodie_hacker", "syndicate_operator", "fake_agent", "call_center", "cyber_gang"],
   authority: ["police", "federal_agent", "it_security", "bank_fraud_team"],
   bystander: ["neighbor", "worker", "kid"],
 };
 
-/** Per-episode lighting grades (amount = how far light colours are pulled toward the tint). */
+/**
+ * Per-episode lighting grades (amount = how far light colours are pulled toward the tint).
+ * Brand colour discipline: only charcoal / cyan / crimson families (no green or magenta grades).
+ */
 export const EPISODE_GRADES = [
   { name: "signature", tint: null, amount: 0 },
-  { name: "golden_hour", tint: 0xffa65c, amount: 0.3 },
-  { name: "neon_noir", tint: 0xff3dbb, amount: 0.3 },
-  { name: "cold_steel", tint: 0x7dd3fc, amount: 0.28 },
-  { name: "emerald_hack", tint: 0x34d399, amount: 0.24 },
-  { name: "crimson_alert", tint: 0xff5a5a, amount: 0.22 },
-  { name: "violet_dusk", tint: 0xa78bfa, amount: 0.28 },
-  { name: "teal_orange", tint: 0x2dd4bf, amount: 0.22 },
+  { name: "cold_steel", tint: 0x7dd3fc, amount: 0.26 },
+  { name: "crimson_alert", tint: 0xff3355, amount: 0.2 },
+  { name: "slate_night", tint: 0x8aa0c8, amount: 0.22 },
+  { name: "cyan_grid", tint: 0x00e5ff, amount: 0.16 },
 ];
 
 export function hashString(text) {
@@ -355,7 +438,7 @@ function buildLook(role, personaName, rng, usedSkins) {
   const persona = table[personaName] || table[pick(rng, DEFAULT_POOLS[role] || DEFAULT_POOLS.victim)];
   // Distinct skin tones inside one cast so two characters never read as the same person.
   let skin = pick(rng, SKIN_TONES);
-  for (let tries = 0; tries < 4 && usedSkins.has(skin); tries++) skin = pick(rng, SKIN_TONES);
+  for (let tries = 0; tries < 6 && usedSkins.has(skin); tries++) skin = pick(rng, SKIN_TONES);
   usedSkins.add(skin);
   const hair = pick(rng, persona.hair);
   const isGrey = hair.startsWith("grey_");
@@ -377,29 +460,36 @@ function buildLook(role, personaName, rng, usedSkins) {
 }
 
 /**
- * Build {victim, scammer, authority, bystander} looks for one episode / chapter.
+ * Build {victim, scammer, authority, bystander, host} looks for one episode / chapter.
+ * The host and the attacker come from the locked brand registries; the rest is seeded.
  */
 export function buildEpisodeCast(storyboard) {
   const sb = storyboard || {};
   const rng = createRng(hashString(`cast|${storyboardSeed(sb)}`));
-  const usedSkins = new Set();
+  const scammer = attackerLook(selectAttackerArchetype(sb));
+  const usedSkins = new Set([HOST_WHITE_INVESTIGATOR.skinHex, scammer.skinHex]);
   return {
     victim: buildLook("victim", sb.victim_persona, rng, usedSkins),
-    scammer: buildLook("scammer", sb.scammer_persona, rng, usedSkins),
+    scammer,
     authority: buildLook("authority", sb.authority_persona, rng, usedSkins),
     bystander: buildLook("bystander", null, rng, usedSkins),
     // Locked brand anchor: identical in every episode, chapter and studio shot.
-    host: { ...HOST_CHARACTER, extras: [...HOST_CHARACTER.extras], build: [...HOST_CHARACTER.build] },
+    host: {
+      ...HOST_WHITE_INVESTIGATOR,
+      extras: [...HOST_WHITE_INVESTIGATOR.extras],
+      build: [...HOST_WHITE_INVESTIGATOR.build],
+    },
   };
 }
 
 /**
- * Resolve the accessory to render: an explicit, non-legacy Director choice wins (e.g. 'headset'
- * on a call-centre scammer); legacy auto-defaults (victim=glasses, scammer=hoodie...) or empty
- * values defer to the episode cast so episodes stop looking identical.
+ * Resolve the accessory to render. The host and every attacker are brand-locked (their full outfit
+ * lives in the registry extras), so Director accessories are ignored for them. For the seeded roles an
+ * explicit, non-legacy Director choice wins; legacy auto-defaults defer to the episode cast.
  */
 export function resolveAccessory(role, requested, look) {
   if (role === "host") return "none";
+  if (role === "scammer") return "none";
   const req = requested && requested !== "none" ? requested : null;
   if (req && req !== LEGACY_DEFAULT_ACCESSORY[role]) return req;
   if (look && look.accessory) return look.accessory;

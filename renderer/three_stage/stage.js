@@ -13,11 +13,22 @@
 
 import * as THREE from "/vendor/three/three.module.js";
 import { updateCamera } from "./camera.js";
-import { applyGradeToSet, buildEpisodeCast, ensureSplitScreenCast, pickEpisodeGrade, resolveAccessory } from "./cast.js";
+import {
+  HOST_WHITE_INVESTIGATOR,
+  applyGradeToSet,
+  buildEpisodeCast,
+  ensureSplitScreenCast,
+  pickEpisodeGrade,
+  resolveAccessory,
+} from "./cast.js";
 import { createBlockyCharacter, updateBlockyCharacter } from "./characters.js";
 import {
+  PHONE_OVERLAY_LAYOUT,
+  drawPhoneOverlay,
   getOverflowReport,
   layoutStoryboardGraphics,
+  prepassPhoneOverlays,
+  registerOverflow,
   renderGraphic,
   resetOverflowReport,
 } from "./graphics.js";
@@ -44,6 +55,8 @@ const state = {
   activeSet: null,
   activeActors: [],
   activeProps: [],
+  extraLights: [],
+  phoneUiReport: [],
   floatingPhone: null,
   screenSurface: null,
   activeGraphic: null,
@@ -117,6 +130,11 @@ function clearActiveShot() {
   }
   state.activeProps = [];
 
+  for (const light of state.extraLights) {
+    state.scene.remove(light);
+  }
+  state.extraLights = [];
+
   if (state.floatingPhone) {
     state.scene.remove(state.floatingPhone);
     disposeObjectGeometries(state.floatingPhone);
@@ -155,8 +173,12 @@ function mountShot(shotIdx) {
     (shot.screen_ui && shot.screen_ui.type === "caller_id") ||
     actors.some((a) => a.anim === "answering_call");
 
+  // Brand 2D phone UI (HUD layer): replaces every in-world / floating 3D phone screen for this shot.
+  const hasPhoneUi = Boolean(shot.phone_ui && typeof shot.phone_ui === "object");
+  const phonePip = hasPhoneUi && shot.phone_ui.mode !== "takeover";
+
   // Build mini-set & lights
-  const miniSet = createMiniSet(shot.set_id, state.screenSurface.texture, { isCallShot });
+  const miniSet = createMiniSet(shot.set_id, state.screenSurface.texture, { isCallShot, hidePhone: hasPhoneUi });
   applyGradeToSet(miniSet, state.grade, shot.set_id);
   state.activeSet = miniSet;
   state.scene.background = new THREE.Color(miniSet.background);
@@ -175,14 +197,22 @@ function mountShot(shotIdx) {
     const role = actorSpec.role || "victim";
     const locked = state.roleContinuity.get(role);
     const look = state.cast ? state.cast[role] || null : null;
+    // Brand-locked roles: the host and every ATTACKER_POOL archetype ignore Director outfit overrides.
+    const lockedRole = role === "host" || role === "scammer";
     const effectiveSpec = {
       ...actorSpec,
       look,
       accessory: resolveAccessory(role, locked ? locked.accessory : actorSpec.accessory, look),
-      color_hex: role === "host" ? null : locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
+      color_hex: lockedRole ? null : locked && locked.color_hex ? locked.color_hex : actorSpec.color_hex,
     };
     // If single center actor stands right in front of an active embedded screen, shift right for clean sightline
-    if (hasSingleCenter && shot.screen_ui && miniSet.hasEmbeddedScreen && shot.set_id !== "giant_phone_ui") {
+    if (
+      hasSingleCenter &&
+      shot.screen_ui &&
+      !hasPhoneUi &&
+      miniSet.hasEmbeddedScreen &&
+      shot.set_id !== "giant_phone_ui"
+    ) {
       effectiveSpec.slot = "right";
     }
     const rig = createBlockyCharacter(effectiveSpec, idx);
@@ -201,11 +231,18 @@ function mountShot(shotIdx) {
         rig.root.rotation.y = -0.22;
       }
     } else if (shot.set_id === "host_studio") {
-      // Locked anchor framing: the host always faces camera squarely behind the desk.
+      // Locked anchor framing: the host always faces camera squarely (waist-up, no desk).
       rig.baseRotY = 0;
       rig.root.rotation.y = 0;
       rig.baseX = 0;
       rig.root.position.x = 0;
+    } else if (phonePip && actors.length === 1) {
+      // Solo character sharing the frame with the floating phone: stand on the mark so the camera
+      // can place them left-of-centre, turned slightly toward the phone.
+      rig.baseX = 0;
+      rig.root.position.x = 0;
+      rig.baseRotY = 0.14;
+      rig.root.rotation.y = 0.14;
     } else if (effectiveSpec.slot === "center") {
       // Counter-turn slightly AGAINST camera azimuth so the 3/4 blocky profile truly reads (instead of cancelling out!)
       const sign = (shotIdx + repeatIdx) % 2 === 0 ? -1 : 1;
@@ -216,8 +253,31 @@ function mountShot(shotIdx) {
     state.activeActors.push(rig);
   });
 
+  // Split-screen layout assertion: a `Victim | Attacker` scene must render a character on BOTH panels.
+  if (shot.set_id === "split_screen_call") {
+    const slots = new Set(state.activeActors.map((rig) => rig.spec.slot));
+    if (!(slots.has("left") && slots.has("right"))) {
+      registerOverflow(shot.shot_id, "split_screen", "", "split-screen scene is missing a character on one panel");
+    }
+  }
+
+  // Lighting discipline: ominous crimson rim light on attackers (the host studio owns the cyan/white key).
+  const attackers = state.activeActors.filter((rig) => rig.spec.role === "scammer");
+  if (attackers.length > 0 && shot.set_id !== "host_studio") {
+    for (const rig of attackers) {
+      const side = rig.root.position.x >= 0 ? 1 : -1;
+      const rim = new THREE.PointLight(0xff0033, 2.6, 9, 0.9);
+      rim.position.set(rig.root.position.x + side * 1.5, 2.9, rig.root.position.z - 1.5);
+      const kicker = new THREE.PointLight(0xff0033, 1.1, 7, 1.0);
+      kicker.position.set(rig.root.position.x - side * 1.3, 1.4, rig.root.position.z - 0.9);
+      state.scene.add(rim, kicker);
+      state.extraLights.push(rim, kicker);
+    }
+  }
+
   // If shot includes a screen_ui on a set WITHOUT an embedded screen, place a compact floating phone
-  if (shot.screen_ui && !miniSet.hasEmbeddedScreen) {
+  // (never when the brand 2D phone_ui is present: that one is drawn on the HUD layer instead).
+  if (shot.screen_ui && !miniSet.hasEmbeddedScreen && !hasPhoneUi) {
     const phone = createHeroPhoneMesh(state.screenSurface.texture, 0.56);
     const hasCenterActor = actors.some((a) => a.slot === "center");
     phone.position.set(hasCenterActor ? 1.15 : 0.0, 2.38, -0.78);
@@ -229,7 +289,7 @@ function mountShot(shotIdx) {
   // Spawn collision-safe animated storytelling props (skip bezel-anchored red_arrow when no screen_ui exists)
   const propIds = Array.isArray(shot.props) ? shot.props : [];
   for (const propId of propIds) {
-    if (propId === "red_arrow" && !shot.screen_ui) {
+    if (propId === "red_arrow" && (!shot.screen_ui || hasPhoneUi)) {
       continue;
     }
     const inst = createPropInstance(propId);
@@ -238,6 +298,21 @@ function mountShot(shotIdx) {
       state.activeProps.push(inst);
     }
   }
+}
+
+/** True when this shot shows the same phone message as the previous shot (so it must not re-animate in). */
+function phoneUiContinues(idx) {
+  if (idx <= 0) return false;
+  const prev = state.timeline[idx - 1].shot.phone_ui;
+  const cur = state.timeline[idx].shot.phone_ui;
+  if (!prev || !cur) return false;
+  return (
+    (prev.mode || "pip") === (cur.mode || "pip") &&
+    prev.template === cur.template &&
+    prev.sender === cur.sender &&
+    prev.body === cur.body &&
+    prev.url === cur.url
+  );
 }
 
 function findShotIndex(timeSeconds) {
@@ -401,6 +476,22 @@ async function initScene(storyboard, options = {}) {
     });
   }
 
+  // Brand style build-time assertions (registered as blocking layout errors before any frame renders):
+  //   - every phone_ui stays inside the safe zone with readable, fitting text and a valid red-flag target
+  //   - the locked host only ever appears alone in host_studio
+  state.phoneUiReport = prepassPhoneOverlays(state.hudCtx, width, height, storyboard, state.brand);
+  for (const entry of state.timeline) {
+    const actors = Array.isArray(entry.shot.actors) ? entry.shot.actors : [];
+    if (actors.some((a) => a && a.role === "host") && (entry.shot.set_id !== "host_studio" || actors.length !== 1)) {
+      registerOverflow(
+        entry.shot.shot_id,
+        "host_lock",
+        "",
+        `${HOST_WHITE_INVESTIGATOR.id} may only appear alone in set 'host_studio'`
+      );
+    }
+  }
+
   if (state.timeline.length > 0) {
     renderFrame(0);
   }
@@ -416,7 +507,20 @@ async function initScene(storyboard, options = {}) {
     height,
     loadedFonts: document.fonts ? document.fonts.size : 0,
     graphicShotCount,
+    styleGuide: styleGuideSummary(),
     overflow: getOverflowReport(),
+  };
+}
+
+function styleGuideSummary() {
+  const scammer = state.cast ? state.cast.scammer : null;
+  return {
+    host: HOST_WHITE_INVESTIGATOR.id,
+    hostOutfit: [...HOST_WHITE_INVESTIGATOR.extras],
+    attacker: scammer ? scammer.persona : null,
+    attackerId: scammer ? scammer.archetypeId : null,
+    attackerStatusPill: scammer ? scammer.statusPill : null,
+    phoneUi: state.phoneUiReport,
   };
 }
 
@@ -499,11 +603,13 @@ function renderFrame(timeSeconds) {
   }
 
   const isPhoneHero = shot.set_id === "giant_phone_ui";
+  const phoneUi = shot.phone_ui && typeof shot.phone_ui === "object" ? shot.phone_ui : null;
+  const isPortraitFrame = state.height >= state.width;
   // ONLY aim phone_close_up directly at a screenAnchor when a real screen_ui is present!
   let screenAnchor = null;
   if (isPhoneHero) {
     screenAnchor = state.activeSet ? state.activeSet.screenAnchor : null;
-  } else if (shot.screen_ui) {
+  } else if (shot.screen_ui && !phoneUi) {
     if (state.activeSet && state.activeSet.screenAnchor) {
       screenAnchor = state.activeSet.screenAnchor;
     } else if (state.floatingPhone) {
@@ -535,6 +641,11 @@ function renderFrame(timeSeconds) {
     setRepeatIndex,
     isSplitScreen: shot.set_id === "split_screen_call",
     isHostStudio: shot.set_id === "host_studio",
+    // Mode 1 (host + floating phone): the solo character stands left-of-centre, clear of the phone.
+    actorAnchorX:
+      phoneUi && phoneUi.mode !== "takeover" && state.activeActors.length === 1
+        ? PHONE_OVERLAY_LAYOUT[isPortraitFrame ? "portrait" : "landscape"].actorAnchorX
+        : null,
   });
 
   state.renderer.render(state.scene, state.camera);
@@ -553,6 +664,19 @@ function renderFrame(timeSeconds) {
     globalTimeSec: t,
     totalDurationSec: state.totalDurationSec,
     threatRevealSec: state.hudMeta.threatRevealSec,
+    // The readable 2D phone sits above the scene grade but below the brand badge / status pill.
+    drawMidLayer: phoneUi
+      ? () =>
+          drawPhoneOverlay(state.hudCtx, state.width, state.height, phoneUi, {
+            localT,
+            duration: entry.duration,
+            globalT: t,
+            brand: state.brand,
+            storyboard: state.storyboard,
+            shot,
+            continued: phoneUiContinues(idx),
+          })
+      : null,
   });
 
   state.framesRendered += 1;
@@ -577,6 +701,7 @@ function getSceneStats() {
     geometries: info ? info.memory.geometries : 0,
     textures: info ? info.memory.textures : 0,
     grade: state.grade ? state.grade.name : null,
+    styleGuide: styleGuideSummary(),
     cast: state.cast
       ? Object.fromEntries(
           Object.entries(state.cast).map(([role, look]) => [

@@ -126,6 +126,7 @@ jobs:
 
           for rel in (
               "config/brand.json",
+              "config/style_guide.json",
               "config/pronunciation.json",
               "data/published_history.json",
               "data/compilations_history.json",
@@ -133,6 +134,7 @@ jobs:
               "assets/fonts/MANIFEST.json",
               "fixtures/smoke_3shot.json",
               "fixtures/sample_delivery_scam.json",
+              "fixtures/style_verification_short.json",
               "renderer/package.json",
           ):
               p = Path(rel)
@@ -147,9 +149,32 @@ jobs:
 
       - name: Check director_schema.json & episode fixtures
         run: |
-          python -m src.director.schema --check src/director/director_schema.json
+          if ! python -m src.director.schema --check src/director/director_schema.json; then
+            echo "::group::Expected director_schema.json (diff vs committed)"
+            python -m src.director.schema --export out/expected_director_schema.json
+            python - <<'PY'
+          import difflib
+          import json
+          from pathlib import Path
+
+          have = json.dumps(json.loads(Path("src/director/director_schema.json").read_text()), indent=2, sort_keys=True).splitlines()
+          want = json.dumps(json.loads(Path("out/expected_director_schema.json").read_text()), indent=2, sort_keys=True).splitlines()
+          print("\n".join(difflib.unified_diff(have, want, "committed", "expected", lineterm="", n=2)))
+          PY
+            echo "::endgroup::"
+            exit 1
+          fi
           python -m src.director.schema --validate fixtures/smoke_3shot.json --smoke
           python -m src.director.schema --validate fixtures/sample_delivery_scam.json
+          python -m src.director.schema --validate fixtures/style_verification_short.json --smoke
+
+      - name: Brand style gates (host lock, attacker palette, phone safe-zone, clean outro, long-form continuity)
+        run: |
+          test -f assets/style_guides/reference_a_host_white_investigator.jpg
+          test -f assets/style_guides/reference_b_attacker_pool.jpg
+          python -m src.director.style --check fixtures/style_verification_short.json --smoke --out out/styled/style_verification_short.json
+          python -m src.director.style --check fixtures/sample_delivery_scam.json --out out/styled/sample_delivery_scam.json
+          python -m src.director.style --longform longform_drafts/2026_12_10_5_fake_text_scams_that_steal_your_credit_card_in.json
 
       - name: Verify vendored OFL fonts & SHA256 hashes
         run: python scripts/vendor_fonts.py --output-dir assets/fonts --verify
@@ -229,6 +254,21 @@ jobs:
             --work-dir out/work_sample \
             --mode preview \
             --whisper-model base.en
+
+      - name: Smoke-render 9:16 brand style verification Short (locked host, floating SMS phone red flag, black & red attacker, karaoke captions)
+        run: |
+          python -m scripts.render_episode \
+            --input fixtures/style_verification_short.json \
+            --output out/style_short_360p.mp4 \
+            --work-dir out/work_style \
+            --mode preview \
+            --smoke \
+            --whisper-model base.en \
+            --snapshot-dir out/style_snaps
+          mkdir -p out/style_frames
+          ffmpeg -y -hide_banner -loglevel error -i out/style_short_360p.mp4 -vf "fps=1" -q:v 3 out/style_frames/frame_%02d.jpg </dev/null
+          ffprobe -v error -show_entries format=duration -of default=nw=1 out/style_short_360p.mp4
+          head -c 1500 out/work_style/qa_report_360x640.json
 
       - name: Smoke-render 16:9 long-form v2 cards & all graphics (1920x1080 @ 2fps, overflow-checked)
         run: |
@@ -344,6 +384,7 @@ jobs:
             --whisper-model base.en
 
       - name: Upload Phase 3 sample episode & QA reports artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: phase3-sample-episode
@@ -360,6 +401,13 @@ jobs:
             out/lf_smoke_stats.json
             out/verify_snaps/*.jpg
             out/verify_stats.json
+            out/style_short_360p.mp4
+            out/style_frames/*.jpg
+            out/style_snaps/*.jpg
+            out/work_style/styled_episode.json
+            out/work_style/qa_report_*.json
+            out/work_style/render_stats_*.json
+            out/work_sample/styled_episode.json
           retention-days: 3
 
       - name: Send voiced & captioned sample scam reel to Telegram

@@ -127,10 +127,10 @@ def test_brand_config_identity_and_safe_zones() -> None:
 
     safe = brand["video"]["safe_zone_9x16"]
     assert safe["top"] >= 220
-    assert safe["bottom"] >= 420
+    assert safe["bottom"] >= 384  # captions are locked to the 74%-80% band (1421..1536 px)
     assert safe["left"] >= 60
     assert safe["right"] >= 160
-    assert safe["top"] < safe["caption_y_min"] < safe["caption_y_max"] < (1920 - safe["bottom"])
+    assert safe["top"] < safe["caption_y_min"] < safe["caption_y_max"] <= (1920 - safe["bottom"])
 
     assert brand["llm"]["scoring_model"] == "gemini-3.5-flash-lite"
     assert brand["llm"]["director_model"] == "gemini-3.8-flash"

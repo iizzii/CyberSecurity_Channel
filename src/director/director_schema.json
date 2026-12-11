@@ -71,7 +71,8 @@
         "running",
         "pointing",
         "door_kick",
-        "smug_nod"
+        "smug_nod",
+        "presenting"
       ],
       "title": "ActorAnim",
       "type": "string"
@@ -145,7 +146,11 @@
         "smug",
         "panicked",
         "suspicious",
-        "evil_grin"
+        "evil_grin",
+        "alert",
+        "explaining",
+        "warning",
+        "confident"
       ],
       "title": "FaceExpression",
       "type": "string"
@@ -159,6 +164,149 @@
         "defense_resolve"
       ],
       "title": "MusicMood",
+      "type": "string"
+    },
+    "PhoneUI": {
+      "additionalProperties": false,
+      "description": "Readable 2D smartphone screen with an optional red-flag arrow and bracket callout.",
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "maxLength": 220,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "enum": [
+                "sender",
+                "url",
+                "amount",
+                "body"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flag"
+        },
+        "highlight": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Highlight"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Items",
+          "type": "array"
+        },
+        "mode": {
+          "$ref": "#/$defs/PhoneUIMode",
+          "default": "pip"
+        },
+        "sender": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sender"
+        },
+        "stamp": {
+          "anyOf": [
+            {
+              "maxLength": 18,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stamp"
+        },
+        "template": {
+          "$ref": "#/$defs/PhoneUITemplate"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "template"
+      ],
+      "title": "PhoneUI",
+      "type": "object"
+    },
+    "PhoneUIMode": {
+      "description": "Presentation mode of the 2D smartphone component.",
+      "enum": [
+        "pip",
+        "takeover"
+      ],
+      "title": "PhoneUIMode",
+      "type": "string"
+    },
+    "PhoneUITemplate": {
+      "description": "Data-driven 2D smartphone screens drawn by the reusable brand phone component.",
+      "enum": [
+        "sms_thread",
+        "imessage_thread",
+        "phishing_webpage",
+        "bank_otp_alert",
+        "defense_action"
+      ],
+      "title": "PhoneUITemplate",
       "type": "string"
     },
     "PropId": {
@@ -186,7 +334,11 @@
         "catfish",
         "fake_recruiter",
         "cyber_gang",
-        "syndicate_operator"
+        "syndicate_operator",
+        "phishing_ninja",
+        "sim_box_operator",
+        "otp_interceptor",
+        "syndicate_boss"
       ],
       "title": "ScammerPersona",
       "type": "string"
@@ -400,6 +552,17 @@
           "minLength": 2,
           "title": "Narration Text",
           "type": "string"
+        },
+        "phone_ui": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhoneUI"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "props": {
           "items": {

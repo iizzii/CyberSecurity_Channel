@@ -21,6 +21,7 @@ import numpy as np
 
 from src.audio.mixer import _apply_two_pass_loudnorm, _highpass_fft, _read_wav_float
 from src.director.longform_schema import BlockMood, LongformDocumentary
+from src.director.style import chapter_selection_storyboard, select_attacker_archetype
 from src.longform.narration import SR, ChapterNarration
 from src.longform.score import CueSpec, duck_gain, render_score, room_tone
 
@@ -358,8 +359,10 @@ def chapter_storyboard(
         "chapter_marks": list(chapter_marks) if chapter_marks else [0.0],
         "caption_mode": doc.caption_mode,
         # Renderer casting hints: each chapter is a different real case, so it gets its own cast.
+        # The attacker is always one of the four black & red ATTACKER_POOL archetypes, picked from
+        # the chapter's threat category (config/style_guide.json).
         "victim_persona": chapter.victim_persona.value if chapter.victim_persona else None,
-        "scammer_persona": chapter.scammer_persona.value if chapter.scammer_persona else None,
+        "scammer_persona": select_attacker_archetype(chapter_selection_storyboard(chapter)),
         "authority_persona": chapter.authority_persona.value if chapter.authority_persona else None,
         "shots": out,
     }

@@ -40,21 +40,30 @@ export function updateCamera(camera, opts) {
     setRepeatIndex = 0,
     isSplitScreen = false,
     isHostStudio = false,
+    actorAnchorX = null,
   } = opts;
 
   const isPortrait = aspect < 1.0;
   const baseFov = isPortrait ? BASE_FOV_PORTRAIT : BASE_FOV_LANDSCAPE;
   const progress = clamp(localT / Math.max(duration, 0.01), 0, 1);
+  // Horizontal pan (world units) that places the actor at `actorAnchorX` (0..1 of frame width) when a
+  // floating 2D phone shares the frame: the host stands left-of-centre and gestures at the phone.
+  const anchorShift = (dist) =>
+    Number.isFinite(actorAnchorX) && actorAnchorX !== null
+      ? (0.5 - clamp(actorAnchorX, 0.15, 0.85)) * 2 * dist * Math.tan((baseFov * Math.PI) / 360) * aspect
+      : 0;
 
   if (isHostStudio) {
-    // Locked broadcast framing for the channel host: same angle, height and lens in every appearance,
-    // with only a slow, subtle push-in so the shot is never frozen.
-    const dist = (isPortrait ? 6.3 : 4.95) - easeInOutQuad(progress) * 0.22;
+    // Locked waist-up anchor framing for HOST_WHITE_INVESTIGATOR: same angle, height and lens in
+    // every appearance (9:16 and 16:9), with only a slow, subtle push-in so the shot is never frozen.
+    const dist = (isPortrait ? 4.05 : 4.3) - easeInOutQuad(progress) * 0.16;
+    const lookY = isPortrait ? 2.15 : 2.03;
+    const shiftX = anchorShift(isPortrait ? 4.05 : 4.3);
     camera.fov = baseFov;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    camera.position.set(0.42, isPortrait ? 2.0 : 2.08, -0.15 + dist);
-    camera.lookAt(0.06, isPortrait ? 1.72 : 1.86, -0.15);
+    camera.position.set(shiftX + 0.1, lookY + 0.05, -0.15 + dist);
+    camera.lookAt(shiftX, lookY, -0.15);
     return;
   }
 
@@ -159,7 +168,7 @@ export function updateCamera(camera, opts) {
   let azimuth = baseAzimuth;
   let dist = baseDist;
   let posY = baseHeight;
-  let lookX = 0;
+  let lookX = anchorShift(baseDist);
   let lookZ = -0.15;
   let targetY = lookY;
   let fov = baseFov;
@@ -234,7 +243,7 @@ export function updateCamera(camera, opts) {
       const shakeX = Math.sin(localT * 58.0) * 0.24 * decay;
       const shakeY = Math.cos(localT * 71.0) * 0.18 * decay;
       dist = Math.max(minActorDist, lerp(baseDist + 0.15, baseDist - 0.65, easeOutCubic(progress)));
-      lookX = shakeX * 0.4;
+      lookX += shakeX * 0.4;
       targetY = lookY + shakeY * 0.35;
       posY = baseHeight + shakeY;
       rollZ = Math.sin(localT * 52.0) * 0.045 * decay;

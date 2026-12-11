@@ -1,14 +1,29 @@
-name: 7 - Polish Verification Clip (TrapBlock)
+name: 7 - Style Verification Clips (TrapBlock)
 
-# Renders a 30-second 1920x1080 @ 24fps clip that exercises the long-form polish features:
-#   (a) the locked suited channel host in host_studio (twice, deliberately fed a wrong accessory/colour),
-#   (b) a Victim | Attacker split-screen fed only ONE actor (the renderer must bind both halves),
-#   (c) readable SMS / bank OTP / phishing-page phone screens with the "Pause, spot the red flag" reveal.
-# Sends the MP4 + mid-shot snapshots to Telegram and uploads them as an artifact.
+# Renders the brand-style verification clips and sends them to Telegram + an artifact:
+#
+#   style_short (default): ~15-second 1080x1920 @ 30fps Short through the REAL Shorts pipeline
+#     (brand style gates -> Kokoro TTS -> Whisper karaoke captions -> mix -> render -> QA gate) showing:
+#       (a) the locked White Cyber Investigator host (HOST_WHITE_INVESTIGATOR) + an uncropped floating
+#           SMS phone with the red arrow / bracket red-flag callout,
+#       (b) a cut to a black & red ATTACKER_POOL archetype (phishing_ninja),
+#       (c) yellow / white karaoke captions in the 74%-80% band and a clean, uncut outro.
+#
+#   longform_polish: the 30-second 1920x1080 @ 24fps long-form polish clip (locked host, split-screen
+#     guard, readable phone red-flag reveals) from fixtures/verification_clip_storyboard.json.
 
 on:
   workflow_dispatch:
     inputs:
+      clip:
+        description: "Which verification clip to render"
+        required: false
+        default: "style_short"
+        type: choice
+        options:
+          - style_short
+          - longform_polish
+          - both
       notify_telegram:
         description: "Send the clip and snapshots to Telegram"
         required: false
@@ -19,8 +34,123 @@ permissions:
   contents: read
 
 jobs:
+  render-style-short:
+    name: Render 15s 9:16 Brand Style Verification Short
+    if: inputs.clip == 'style_short' || inputs.clip == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python dependencies (schema, kokoro-onnx, faster-whisper)
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Cache procedural CC0 SFX & BGM bank
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/audio/*.wav
+            assets/audio/MANIFEST.json
+          key: sfx-bank-v1-${{ hashFiles('src/audio/generate_sfx_bank.py', 'src/director/schema.py') }}
+      - name: Cache renderer node_modules
+        id: cache-node-modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: renderer-node-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Install Node renderer dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        working-directory: renderer
+        run: npm install --no-audit --no-fund
+      - name: Cache Playwright Chromium browser
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ hashFiles('renderer/package.json') }}
+      - name: Cache Kokoro ONNX int8 weights
+        uses: actions/cache@v4
+        with:
+          path: models/kokoro
+          key: kokoro-onnx-v1.0-int8-${{ runner.os }}
+      - name: Cache faster-whisper base.en model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-en-v1-${{ runner.os }}
+      - name: Install Playwright Chromium, system libs, FFmpeg & espeak-ng
+        working-directory: renderer
+        run: |
+          if [ "${{ steps.cache-playwright.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          fi
+      - name: Brand style pre-render QA gates (host lock, attacker palette, phone safe-zone, clean outro)
+        run: |
+          python -m src.director.schema --validate fixtures/style_verification_short.json --smoke
+          python -m src.director.style --check fixtures/style_verification_short.json --smoke --out out/style_short/styled_episode.json
+      - name: Render style verification Short (1080x1920 @ 30fps) + TTS + karaoke captions + QA gate
+        run: |
+          python -m scripts.render_episode \
+            --input fixtures/style_verification_short.json \
+            --output out/trapblock_style_short.mp4 \
+            --work-dir out/work_style \
+            --mode shorts \
+            --smoke \
+            --whisper-model base.en \
+            --snapshot-dir out/style_snaps
+          ffprobe -v error -show_entries format=duration -of default=nw=1 out/trapblock_style_short.mp4
+          mkdir -p out/style_frames
+          ffmpeg -y -hide_banner -loglevel error -i out/trapblock_style_short.mp4 -vf "fps=1,scale=540:-2" -q:v 3 out/style_frames/frame_%02d.jpg </dev/null
+          ffmpeg -y -hide_banner -loglevel error -i out/trapblock_style_short.mp4 -vf "fps=1/2,scale=270:-2,tile=8x1:padding=4:margin=4" -frames:v 1 -q:v 3 out/style_contact_sheet.jpg </dev/null
+          ls -lh out/trapblock_style_short.mp4 out/style_frames out/style_snaps
+          cat out/work_style/qa_report_1080x1920.json | head -c 3000
+      - name: Upload style Short artifact
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trapblock-style-verification-short
+          path: |
+            out/trapblock_style_short.mp4
+            out/style_frames/*
+            out/style_snaps/*
+            out/style_contact_sheet.jpg
+            out/style_short/styled_episode.json
+            out/work_style/styled_episode.json
+            out/work_style/qa_report_*.json
+            out/work_style/render_stats_*.json
+            out/work_style/captions_*/captions_*.ass
+            out/work_style/audio/tts_manifest.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Send style Short & frames to Telegram
+        if: inputs.notify_telegram == true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          DUR=$(python -c "import json; print(int(round(float(json.load(open('out/work_style/audio/tts_manifest.json'))['total_duration_sec']))))")
+          python -m src.publish.telegram_bot \
+            --video out/trapblock_style_short.mp4 \
+            --width 1080 --height 1920 --duration "$DUR" \
+            --caption "TrapBlock unified style check (9:16): locked White Cyber Investigator host + floating SMS phone red-flag callout, black & red attacker (phishing_ninja), yellow/white karaoke captions, clean outro. Artifact: ${ARTIFACT_URL}" \
+            --skip-if-unconfigured || true
+          python -m src.publish.telegram_bot --photo out/style_contact_sheet.jpg --caption "Style Short contact sheet (1 frame / 2s)" --skip-if-unconfigured || true
+
   render-verification-clip:
-    name: Render 30s Polish Verification Clip
+    name: Render 30s 16:9 Polish Verification Clip
+    if: inputs.clip == 'longform_polish' || inputs.clip == 'both'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

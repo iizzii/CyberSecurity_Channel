@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "style_verification_short",
+  "source_url": "https://consumer.ftc.gov/articles/how-recognize-and-report-spam-text-messages",
+  "source_name": "FTC Consumer Advice",
+  "published_date": "2026-12-11",
+  "verified_facts": [
+    "Scammers send fake bank fraud alert texts that push people to tap a lookalike link.",
+    "The link leads to a phishing page built to steal online banking logins and card details.",
+    "Carriers ask customers to forward scam texts to 7726 (SPAM) and then delete them."
+  ],
+  "title": "Brand Style Check: The Fake Bank Alert Text",
+  "description": "A 15-second TRAPBLOCK unified style verification Short: the locked White Cyber Investigator host, a floating SMS phone with a red-flag callout, a black and red attacker, and yellow and white karaoke captions. Sources: FTC Consumer Advice",
+  "pinned_comment": null,
+  "tags": ["phishing", "bank alert text", "scam alert", "style verification"],
+  "entity_tags": ["bank_alert_sms", "phishing"],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens on the locked host presenting the fake bank alert text on the floating phone.",
+  "loop_bridge_note": "Style verification fixture (6 shots, about 15 seconds).",
+  "victim_persona": "homeowner",
+  "scammer_persona": "phishing_ninja",
+  "authority_persona": null,
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Your bank just texted about a $1,200 transfer.",
+      "duration_sec": 2.6,
+      "set_id": "host_studio",
+      "camera_move": "static",
+      "actors": [{ "role": "host", "slot": "center", "face": "alert", "anim": "presenting" }],
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "pip",
+        "sender": "Bank Alert",
+        "body": "ALERT: Fraudulent Zelle transfer of $1,200.00 to unknown account. To stop this charge, click:",
+        "url": "bank-fraud-alert.com/cancel",
+        "stamp": "Today 11:24 AM"
+      },
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "CRITICAL THREAT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "Look at that link. That's not your bank.",
+      "duration_sec": 2.6,
+      "set_id": "host_studio",
+      "camera_move": "static",
+      "actors": [{ "role": "host", "slot": "center", "face": "warning", "anim": "presenting" }],
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "pip",
+        "sender": "Bank Alert",
+        "body": "ALERT: Fraudulent Zelle transfer of $1,200.00 to unknown account. To stop this charge, click:",
+        "url": "bank-fraud-alert.com/cancel",
+        "stamp": "Today 11:24 AM",
+        "flag": "url"
+      },
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "CRITICAL THREAT"
+    },
+    {
+      "shot_id": 3,
+      "beat": "escalation",
+      "narration_text": "A phishing crew built it to steal your login.",
+      "duration_sec": 2.6,
+      "set_id": "hacker_den",
+      "camera_move": "whip_pan",
+      "actors": [{ "role": "scammer", "slot": "center", "face": "evil_grin", "anim": "typing" }],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "FAKE BANK LOGIN",
+        "body": "bank-fraud-alert.com/cancel",
+        "highlight_red_text": "bank-fraud-alert.com",
+        "badge_text": "PHISHING KIT LIVE"
+      },
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "PHISHING ATTACK"
+    },
+    {
+      "shot_id": 4,
+      "beat": "escalation",
+      "narration_text": "One tap, and the trap closes.",
+      "duration_sec": 2.0,
+      "set_id": "server_rack_room",
+      "camera_move": "dramatic_zoom",
+      "actors": [{ "role": "scammer", "slot": "center", "face": "smug", "anim": "smug_nod" }],
+      "props": [],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "PHISHING ATTACK"
+    },
+    {
+      "shot_id": 5,
+      "beat": "twist_defense",
+      "narration_text": "Forward it to 7-7-2-6.",
+      "duration_sec": 2.2,
+      "set_id": "host_studio",
+      "camera_move": "static",
+      "actors": [{ "role": "host", "slot": "center", "face": "explaining", "anim": "presenting" }],
+      "phone_ui": {
+        "template": "defense_action",
+        "mode": "takeover",
+        "sender": "7726",
+        "body": "ALERT: Fraudulent Zelle transfer of $1,200.00 to unknown account. To stop this charge, click: bank-fraud-alert.com/cancel",
+        "stamp": "Today 11:26 AM"
+      },
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "DEFENSE ACTION"
+    },
+    {
+      "shot_id": 6,
+      "beat": "loop_ending",
+      "narration_text": "Stay sharp. Stay safe.",
+      "duration_sec": 2.0,
+      "set_id": "host_studio",
+      "camera_move": "dramatic_zoom",
+      "actors": [{ "role": "host", "slot": "center", "face": "confident", "anim": "idle" }],
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": null
+    }
+  ]
+}
