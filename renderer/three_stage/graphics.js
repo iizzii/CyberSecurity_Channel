@@ -3575,6 +3575,14 @@ function layoutPhone(ctx, g, env) {
       : null;
   }
   L.target = flag ? L.targets[flag] || L.targets.body || null : null;
+  // Left edge of the text container holding the red flag: the callout arrow stays OUTSIDE it, so a
+  // flag in the middle of a line ("Pay $1.99 fee now") never has the arrow covering the words before it.
+  L.arrowAnchorX = null;
+  if (L.target && flag !== "sender") {
+    if (tpl !== "phishing_web" && L.bubbles.length) L.arrowAnchorX = L.bubbles[0].x;
+    else if (tpl === "phishing_web" && flag === "body") L.arrowAnchorX = sx + 24;
+    else if (tpl === "phishing_web" && flag === "amount" && L.amountBox) L.arrowAnchorX = L.amountBox.x;
+  }
   return L;
 }
 
@@ -3816,7 +3824,12 @@ function drawPhone(ctx, L, g, env) {
     drawGlow(ctx, tcx, tcy, Math.max(T.w, T.h) * 0.9 + 40, pal.danger, (0.18 + 0.12 * pulse) * z);
     const draw = easeOutCubic(ramp(t, a + 0.15, 0.5));
     // Red-flag callout (reference A): glowing red brackets drawn directly onto the flagged element.
-    drawRedFlagCallout(ctx, T, draw, a, t, pal.danger, { pad, lineWidth: 5 / scale, arrow: !L.hasSide });
+    drawRedFlagCallout(ctx, T, draw, a, t, pal.danger, {
+      pad,
+      lineWidth: 5 / scale,
+      arrow: !L.hasSide,
+      anchorLeft: L.arrowAnchorX,
+    });
   }
   ctx.restore();
 
@@ -3865,11 +3878,13 @@ function drawRedFlagCallout(ctx, T, k, t0, t, color, opts = {}) {
   ctx.lineTo(x + w - arm, y0 + hh);
   ctx.stroke();
   if (opts.arrow !== false) {
-    const bob = Math.sin((t - t0) * 5.5) * 5;
+    // The bob only ever pulls the arrow AWAY from the flagged text (never over it).
+    const bob = (Math.sin((t - t0) * 5.5) - 1) * 4;
     const len = Number.isFinite(opts.arrowLen) ? opts.arrowLen : 58;
     const head = Number.isFinite(opts.arrowHead) ? opts.arrowHead : 22;
     const shaft = Number.isFinite(opts.arrowShaft) ? opts.arrowShaft : 6.5;
-    const tipX = x - 9 + bob - (1 - clamp(k, 0, 1)) * 26;
+    const anchored = Number.isFinite(opts.anchorLeft) ? Math.min(x - 9, opts.anchorLeft - 4) : x - 9;
+    const tipX = anchored + bob - (1 - clamp(k, 0, 1)) * 26;
     const cy = y + h / 2;
     ctx.beginPath();
     ctx.moveTo(tipX, cy);
@@ -4075,8 +4090,8 @@ export function drawPhoneOverlay(ctx, width, height, spec, ctxState = {}) {
       t,
       env.pal.danger,
       mode === "pip"
-        ? { pad, lineWidth: 6.5, arrowLen: 84, arrowHead: 30, arrowShaft: 10 }
-        : { pad, lineWidth: 5, arrowLen: 46, arrowHead: 22, arrowShaft: 6.5 }
+        ? { pad, lineWidth: 6.5, arrowLen: 84, arrowHead: 30, arrowShaft: 10, anchorLeft: L.arrowAnchorX }
+        : { pad, lineWidth: 5, arrowLen: 46, arrowHead: 22, arrowShaft: 6.5, anchorLeft: L.arrowAnchorX }
     );
   }
   ctx.restore();

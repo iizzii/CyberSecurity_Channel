@@ -190,11 +190,14 @@ def test_apply_brand_style_upgrades_legacy_episode() -> None:
     payload = episode.model_dump(mode="json")
     assert style_qa_report(payload) == []
 
-    # Host outro + complete closing sentence (the legacy fixture ended mid-clause on "...that's how").
+    # Host outro + complete closing sentence. The legacy fixture ended mid-clause on "Skip that check,
+    # and that's how": trimming it to "Skip that check." would invert the advice, so the neutral brand
+    # sign-off is used instead.
     last = payload["shots"][-1]
     assert last["set_id"] == "host_studio"
     assert [a["role"] for a in last["actors"]] == ["host"]
-    assert last["narration_text"] == "Skip that check."
+    assert last["actors"][0]["anim"] == "idle", "no floating phone beside the host -> no 'presenting' gesture"
+    assert last["narration_text"] == "Stay sharp. Stay safe."
     assert final_clause_issue(last["narration_text"]) is None
 
     # Attackers and host never keep Director outfit overrides.
@@ -300,9 +303,14 @@ def test_phone_ui_schema_and_safe_zone_geometry() -> None:
 
 def test_complete_sentence_gate_and_audio_tail_buffer() -> None:
     assert repair_final_narration("Protect your account now, because") == "Protect your account now."
-    assert repair_final_narration("Skip that check, and that's how") == "Skip that check."
     assert repair_final_narration("Lock it down because.") == "Lock it down."
     assert repair_final_narration("Stay sharp. Stay safe.") == "Stay sharp. Stay safe."
+    assert repair_final_narration("Check the sender first") == "Check the sender first."
+    # Cuts whose meaning depends on unwritten words are never trimmed (that could invert the advice).
+    fallback = load_style_guide()["audio"]["fallback_outro_line"]
+    for risky in ("Skip that check, and that's how", "You're safe if", "It looks real, but", "Tap the link unless"):
+        assert repair_final_narration(risky) == fallback
+    assert final_clause_issue(fallback) is None
     assert final_clause_issue("Stay sharp. Stay safe.") is None
     assert final_clause_issue("That's when the trap closes.") is None
     assert final_clause_issue("Know who you're talking to.") is None
@@ -420,7 +428,8 @@ def test_renderer_sources_implement_host_attackers_phone_and_hud() -> None:
 
     gfx = _js("graphics.js")
     for needle in ("export function drawPhoneOverlay", "export function prepassPhoneOverlays",
-                   "function drawRedFlagCallout", "PHONE_TEMPLATE_ALIASES", "leaves the safe zone"):
+                   "function drawRedFlagCallout", "PHONE_TEMPLATE_ALIASES", "leaves the safe zone",
+                   "L.arrowAnchorX", "opts.anchorLeft"):
         assert needle in gfx
     for name, internal in style["phone_ui"]["templates"].items():
         assert f'{name}: "{internal}"' in gfx

@@ -281,36 +281,43 @@ def final_clause_issue(text: str, style: dict[str, Any] | None = None) -> str | 
     return None
 
 
-def repair_final_narration(text: str, style: dict[str, Any] | None = None) -> str:
-    """Deterministically close a cut-off outro line.
+def _bare_word(word: str) -> str:
+    return re.sub(r"[^a-z']", "", word.lower().replace("\u2019", "'"))
 
-    '...account now, because'        -> '...account now.'
-    'Skip that check, and that's how' -> 'Skip that check.'
+
+def repair_final_narration(text: str, style: dict[str, Any] | None = None) -> str:
+    """Deterministically close a cut-off outro line without ever changing what it means.
+
+    Only a single trailing reason/result conjunction is trimmed, because the main clause before it
+    stands on its own:
+
+        '...account now, because'         -> '...account now.'
+
+    Any other cut ("Skip that check, and that's how", "You're safe if") depends on words that were
+    never written, so trimming could invert the advice. Those lines are replaced by the neutral brand
+    sign-off from the style guide (``audio.fallback_outro_line``).
     """
     style = style or load_style_guide()
+    audio = style["audio"]
     strict = _trailing_conjunctions(style)
-    conj = _dangling_words(style)
-
-    def _bare(word: str) -> str:
-        return re.sub(r"[^a-z']", "", word.lower().replace("\u2019", "'"))
+    dangling_set = _dangling_words(style)
+    safe = frozenset(str(w).lower() for w in audio.get("safe_trim_conjunctions", []))
+    fallback = str(audio.get("fallback_outro_line") or "Stay sharp. Stay safe.")
 
     stripped = (text or "").strip()
-    dangling = not _has_terminal_punctuation(stripped)
     words = stripped.split()
-    while len(words) > 2 and _bare(words[-1]) in (conj if dangling else strict):
-        words.pop()
-        dangling = True
-    out = " ".join(words)
-    if dangling:
-        # Drop a short leftover clause fragment that starts with a conjunction ("..., and that's").
-        head, sep, tail = out.rpartition(", ")
-        tail_words = tail.split()
-        if sep and len(head.split()) >= 2 and 0 < len(tail_words) <= 3 and _bare(tail_words[0]) in conj:
-            out = head
-    out = out.rstrip(" ,;:-\u2013\u2014")
-    if out and not _has_terminal_punctuation(out):
-        out += "."
-    return out
+    if not words:
+        return fallback
+    cut_off = not _has_terminal_punctuation(stripped)
+    last = _bare_word(words[-1])
+    if last in (dangling_set if cut_off else strict):
+        if last in safe and len(words) > 2 and _bare_word(words[-2]) not in dangling_set:
+            out = " ".join(words[:-1]).rstrip(" ,;:-\u2013\u2014")
+            return out if _has_terminal_punctuation(out) else f"{out}."
+        return fallback
+    if cut_off:
+        return stripped.rstrip(" ,;:-\u2013\u2014") + "."
+    return stripped
 
 
 def _last_narrated_shot(shots: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -390,6 +397,10 @@ def apply_brand_style(
         phone = shot.get("phone_ui")
         if isinstance(phone, dict) and phone.get("mode", "pip") == "pip" and len(actors) >= 2:
             phone["mode"] = "takeover"
+        # The 'presenting' pose gestures at the floating phone, so it needs one beside the host.
+        has_pip_phone = isinstance(phone, dict) and phone.get("mode", "pip") == "pip"
+        if set_id == HOST_SET_ID and actors and actors[0].get("anim") == "presenting" and not has_pip_phone:
+            actors[0]["anim"] = "idle"
 
         if not _as_text(shot.get("hud_label")):
             label: str | None = None

@@ -182,6 +182,8 @@
   },
   "audio": {
     "tail_buffer_sec": 0.4,
+    "safe_trim_conjunctions": ["because", "so", "since"],
+    "fallback_outro_line": "Stay sharp. Stay safe.",
     "trailing_conjunctions": [
       "because", "so", "and", "but", "or", "nor", "unless", "although", "though", "while", "until", "if", "when",
       "since", "than"
