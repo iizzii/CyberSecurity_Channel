@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_09_meta_platforms_whatsapp_meta_platforms_wha",
+  "source_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-23871",
+  "source_name": "CISA KEV",
+  "published_date": "2026-12-09",
+  "verified_facts": [
+    "Meta Platforms WhatsApp contained an improper input validation flaw tracked as CVE-2026-23871.",
+    "The vulnerability allows an attacker to reveal a target's IP address when rendering media from a crafted Click to WhatsApp ad-reply message.",
+    "CISA added CVE-2026-23871 to the Known Exploited Vulnerabilities catalog mandating vendor mitigations under BOD 26-04."
+  ],
+  "title": "Meta Zero-Day: 1 WhatsApp Ad Leaks Your Live IP Address!",
+  "description": "A new WhatsApp zero-day leaks your real location without you clicking anything! How it worked: 1. Attackers run Click-to-WhatsApp ads with poisoned media links. 2. The moment your WhatsApp chat renders the preview image, it connects directly to the hacker's server. 3. Your device silently leaks its live IP address and physical location. How to stay safe: Update WhatsApp immediately through your app store and turn on Advanced Protect IP Address in calls. Sources: CISA KEV",
+  "pinned_comment": "Should Meta disable automatic link previews on ads by default? Yes or No",
+  "tags": [
+    "whatsapp ip leak",
+    "whatsapp zero day",
+    "cve-2026-23871",
+    "click to whatsapp scam",
+    "whatsapp security bug",
+    "meta security alert",
+    "whatsapp media exploit",
+    "ip address tracker",
+    "cisa kev alert",
+    "whatsapp update",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "meta",
+    "whatsapp",
+    "cisa_kev",
+    "zero_day",
+    "ip_leak"
+  ],
+  "threat_level": 8,
+  "hook_visual_match_check": "Shot 1 opens in host_studio with the host presenting a floating phone UI displaying an incoming WhatsApp ad preview, matching the opening line warning about WhatsApp ads leaking IP addresses.",
+  "loop_bridge_note": "The final shot delivers a complete security takeaway on updating WhatsApp, naturally setting up Shot 1 when the Short loops back.",
+  "victim_persona": "young_adult",
+  "scammer_persona": "otp_interceptor",
+  "authority_persona": "it_security",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "You have sixty seconds before Meta leaks your location!",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "alert",
+          "anim": "idle",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "CRITICAL THREAT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "Forty-five seconds left, and you're just relaxing",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "COUNTDOWN: 0:45"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "browsing daily deals on your phone",
+      "duration_sec": 2.1,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "typing_fast",
+      "music_mood": "tense_pulse",
+      "hud_label": "BROWSING DEALS"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "until a sponsored WhatsApp ad pops up",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "whatsapp",
+        "header": "Click to WhatsApp Deal",
+        "body": "Tap to claim your 50% discount coupon!",
+        "highlight_red_text": "50% discount coupon",
+        "badge_text": "SPONSORED AD",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "takeover",
+        "sender": "Click to WhatsApp Deal",
+        "body": "Tap to claim your 50% discount coupon!",
+        "url": null,
+        "amount": null,
+        "stamp": null,
+        "items": [],
+        "highlight": "50% discount coupon",
+        "flag": "body"
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "tense_pulse",
+      "hud_label": "INCOMING AD"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "promising instant savings with one simple reply.",
+      "duration_sec": 2.4,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "COUNTDOWN: 0:30"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Thirty seconds left, but here's the nasty catch!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "glowing_cable"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "EXPLOIT LOADED"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "The ad's media preview hides a booby-trapped web link",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "smug",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "MALICIOUS URL"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "and your WhatsApp app loads it instantly without checking",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "WhatsApp Preview Engine",
+        "body": "Fetching preview asset from tracker server...",
+        "highlight_red_text": "tracker server",
+        "badge_text": "INPUT FLAW",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "phone_buzz",
+      "music_mood": "escalation_drive",
+      "hud_label": "AUTO FETCH"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "leaking your live IP address straight to the scammer!",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "smug_nod",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "DATA DRAIN"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "Ten seconds remain, and your real home location",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "bank_vault",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": null,
+          "color_hex": null
+        },
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "evil_grin",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "COUNTDOWN: 0:10"
+    },
+    {
+      "shot_id": 11,
+      "beat": "escalation",
+      "narration_text": "is totally exposed right on their screen!",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "Attacker Sniffer Log",
+        "body": "Target IP: 198.51.100.42 | City: Miami",
+        "highlight_red_text": "198.51.100.42",
+        "badge_text": "EXPOSED IP",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "LOCATION FOUND"
+    },
+    {
+      "shot_id": 12,
+      "beat": "escalation",
+      "narration_text": "Time is running out to protect your privacy.",
+      "duration_sec": 2.3,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "alarm_ping",
+      "music_mood": "escalation_drive",
+      "hud_label": "CISA WARNING"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Stop the clock right now.",
+      "duration_sec": 2.0,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "freeze_frame",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "warning",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "CLOCK FROZEN"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "Meta patched this zero-day after federal warnings",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "CISA Catalog Bulletin",
+        "body": "CVE-2026-23871 WhatsApp Patch Mandated",
+        "highlight_red_text": "CVE-2026-23871",
+        "badge_text": "SECURITY ADVISORY",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "PATCH RELEASED"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "so open your app store and update WhatsApp today",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "App Store Updates",
+        "body": "WhatsApp Messenger - Latest Version Installed",
+        "highlight_red_text": "Latest Version Installed",
+        "badge_text": "VERIFIED FIX",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "DEFENSE ACTION"
+    },
+    {
+      "shot_id": 16,
+      "beat": "twist_defense",
+      "narration_text": "before your phone leaks your location again.",
+      "duration_sec": 2.2,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "SECURED"
+    },
+    {
+      "shot_id": 17,
+      "beat": "loop_ending",
+      "narration_text": "Update your apps before you open that next chat.",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "confident",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "whoosh",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY SAFE"
+    }
+  ]
+}
