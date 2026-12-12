@@ -314,6 +314,30 @@
       "instagram_permalink": "https://www.instagram.com/reel/DgzynA1il6f/",
       "facebook_video_id": "2348675799256205",
       "facebook_permalink": "https://www.facebook.com/reel/2348675799256205/"
+    },
+    {
+      "episode_id": "2026_12_11_ryanair_data_breach_at_payment_provider_im",
+      "title": "500k Ryanair Flight Records Leaked in APEXX Data Breach!",
+      "source_url": "https://www.bleepingcomputer.com/news/security/ryanair-data-breach-at-payment-provider-impacts-500-000-passengers",
+      "source_name": "BleepingComputer",
+      "topic_fingerprint": "6055e6789df22f01",
+      "entity_tags": [
+        "ryanair",
+        "apexx_global",
+        "data_breach",
+        "phishing_scam",
+        "booking_reference"
+      ],
+      "published_at_utc": "2026-12-12T13:05:40.893164+00:00",
+      "published_date_ist": "2026-12-12",
+      "publish_target": "all",
+      "youtube_id": "gBX36uQ30HY",
+      "youtube_url": "https://www.youtube.com/shorts/gBX36uQ30HY",
+      "youtube_privacy": "public",
+      "instagram_media_id": "17969514336213673",
+      "instagram_permalink": "https://www.instagram.com/reel/Dg2XnhEog05/",
+      "facebook_video_id": "1161471496258489",
+      "facebook_permalink": "https://www.facebook.com/reel/1161471496258489/"
     }
   ]
 }
