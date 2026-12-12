@@ -1,0 +1,533 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "2026_12_11_ryanair_data_breach_at_payment_provider_im",
+  "source_url": "https://www.bleepingcomputer.com/news/security/ryanair-data-breach-at-payment-provider-impacts-500-000-passengers",
+  "source_name": "BleepingComputer",
+  "published_date": "2026-12-11",
+  "verified_facts": [
+    "Irish airline Ryanair disclosed a security incident at third-party payment provider APEXX affecting approximately 500,000 passengers.",
+    "Exposed data includes passenger names, contact info, and flight booking references, but no card details or passwords were stolen.",
+    "Ryanair disabled online flight modifications like name, date, and route changes for affected customers to block unauthorized booking hijacks."
+  ],
+  "title": "500k Ryanair Flight Records Leaked in APEXX Data Breach!",
+  "description": "500,000 Ryanair passenger booking records were leaked after third-party payment vendor APEXX suffered a security breach. How it worked:\n1. Attackers breached payment vendor APEXX and accessed flight booking references.\n2. Phishers used real passenger names and codes to send highly convincing SMS scams.\n3. Victims were trick-linked into fake portals asking for card security numbers. How to stay safe: Never share card CVV codes over text or email, and manage flight changes only inside official airline apps. Sources: BleepingComputer",
+  "pinned_comment": "Should airlines refund flight changes caused by third-party data breaches? Yes or No",
+  "tags": [
+    "ryanair data breach",
+    "apexx payment breach",
+    "ryanair scam text",
+    "flight booking phishing",
+    "third party data leak",
+    "airline scam 2026",
+    "smishing attack",
+    "passenger data leak",
+    "travel security",
+    "cybersecurity",
+    "scam alert",
+    "online safety",
+    "trapblock"
+  ],
+  "entity_tags": [
+    "ryanair",
+    "apexx_global",
+    "data_breach",
+    "phishing_scam",
+    "booking_reference"
+  ],
+  "threat_level": 7,
+  "hook_visual_match_check": "Shot 1 shows the channel host presenting an urgent text alert overlay with half a million leaked flight records on screen.",
+  "loop_bridge_note": "Host completes defense tip in studio, bridging into the auto-looping initial callout of 500,000 leaked flight records.",
+  "victim_persona": "commuter",
+  "scammer_persona": "phishing_ninja",
+  "authority_persona": "it_security",
+  "shots": [
+    {
+      "shot_id": 1,
+      "beat": "hook",
+      "narration_text": "Half a million Ryanair flight details just leaked!",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "alert",
+          "anim": "presenting",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "pip",
+        "sender": "Ryanair Alert",
+        "body": "CRITICAL: 500,000 passenger records exposed via APEXX breach.",
+        "url": null,
+        "amount": null,
+        "stamp": "LEAK DETECTED",
+        "items": [],
+        "highlight": null,
+        "flag": null
+      },
+      "props": [
+        "warning_stamp"
+      ],
+      "sfx": "alarm_ping",
+      "music_mood": "tense_pulse",
+      "hud_label": "CRITICAL THREAT"
+    },
+    {
+      "shot_id": 2,
+      "beat": "setup",
+      "narration_text": "You just booked your holiday flight",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "tense_pulse",
+      "hud_label": "FLIGHT BOOKED"
+    },
+    {
+      "shot_id": 3,
+      "beat": "setup",
+      "narration_text": "and suddenly get an urgent text from the airline",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "phone_close_up",
+      "actors": [],
+      "screen_ui": {
+        "type": "sms",
+        "header": "Ryanair Support",
+        "body": "Booking Ref RY8921 requires immediate card confirmation.",
+        "highlight_red_text": "immediate card confirmation",
+        "badge_text": "URGENT TEXT",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "takeover",
+        "sender": "Ryanair Support",
+        "body": "Booking Ref RY8921 requires immediate card confirmation.",
+        "url": null,
+        "amount": null,
+        "stamp": null,
+        "items": [],
+        "highlight": "immediate card confirmation",
+        "flag": "body"
+      },
+      "props": [],
+      "sfx": "phone_buzz",
+      "music_mood": "tense_pulse",
+      "hud_label": "INCOMING SMISHING"
+    },
+    {
+      "shot_id": 4,
+      "beat": "setup",
+      "narration_text": "claiming your booking code needs immediate confirmation",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "front_door_delivery",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "pop_msg",
+      "music_mood": "escalation_drive",
+      "hud_label": "BOOKING CHECK"
+    },
+    {
+      "shot_id": 5,
+      "beat": "setup",
+      "narration_text": "showing your real name and exact reservation code",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "checkout_counter",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "shocked",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "PASSENGER DATA MATCHED",
+        "body": "Passenger Name & Booking Reference Confirmed",
+        "highlight_red_text": "Booking Reference Confirmed",
+        "badge_text": "REAL DATA LEAK",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "TARGETED DATA"
+    },
+    {
+      "shot_id": 6,
+      "beat": "escalation",
+      "narration_text": "Payment processor APEXX suffered a major breach",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "hacker_den",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "center",
+          "face": "evil_grin",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "data_packets"
+      ],
+      "sfx": "typing_fast",
+      "music_mood": "escalation_drive",
+      "hud_label": "VENDOR BREACH"
+    },
+    {
+      "shot_id": 7,
+      "beat": "escalation",
+      "narration_text": "leaking data for five hundred thousand passengers",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "calm",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "APEXX SYSTEM INCIDENT",
+        "body": "500,000 Passenger Records Accessed by Unauthorized Party",
+        "highlight_red_text": "500,000 Passenger Records",
+        "badge_text": "BREACH CONFIRMED",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [],
+      "sfx": "bass_drop",
+      "music_mood": "escalation_drive",
+      "hud_label": "DATA DRAIN"
+    },
+    {
+      "shot_id": 8,
+      "beat": "escalation",
+      "narration_text": "Scammers are using these real details",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "living_room_night",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "scammer",
+          "slot": "right",
+          "face": "smug",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "escalation_drive",
+      "hud_label": "PHISHING ATTACK"
+    },
+    {
+      "shot_id": 9,
+      "beat": "escalation",
+      "narration_text": "to send fake texts demanding your payment info",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "left",
+          "face": "panicked",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "phishing_url",
+        "header": "Fake Booking Update",
+        "body": "Enter Card CVV to confirm flight seat",
+        "highlight_red_text": "Enter Card CVV",
+        "badge_text": "SPOOFED PAGE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [],
+      "sfx": "glitch_zap",
+      "music_mood": "escalation_drive",
+      "hud_label": "TRAP LAUNCHED"
+    },
+    {
+      "shot_id": 10,
+      "beat": "escalation",
+      "narration_text": "so one tap can hand over your card!",
+      "duration_sec": 2.7,
+      "actual_duration_sec": null,
+      "set_id": "atm_street",
+      "camera_move": "shake_impact",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "panicked",
+          "anim": "panic_wave",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [
+        "cash_stacks"
+      ],
+      "sfx": "cash_drain",
+      "music_mood": "escalation_drive",
+      "hud_label": "PAYMENT EXPOSED"
+    },
+    {
+      "shot_id": 11,
+      "beat": "twist_defense",
+      "narration_text": "Freeze! Spot the red flag on this message",
+      "duration_sec": 2.8,
+      "actual_duration_sec": null,
+      "set_id": "giant_phone_ui",
+      "camera_move": "freeze_frame",
+      "actors": [],
+      "screen_ui": null,
+      "phone_ui": {
+        "template": "sms_thread",
+        "mode": "takeover",
+        "sender": "Ryanair Support",
+        "body": "Booking RY8921: Enter card security code to keep your seat.",
+        "url": null,
+        "amount": null,
+        "stamp": "FAKE TEXT",
+        "items": [],
+        "highlight": "Enter card security code",
+        "flag": "body"
+      },
+      "props": [
+        "red_arrow"
+      ],
+      "sfx": "record_scratch",
+      "music_mood": "freeze_cut",
+      "hud_label": "RED FLAG FOUND"
+    },
+    {
+      "shot_id": 12,
+      "beat": "twist_defense",
+      "narration_text": "Ryanair never asks for card codes over text",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "cyber_ops_center",
+      "camera_move": "orbit_reveal",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "confident",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "safe_verified_site",
+        "header": "OFFICIAL AIRLINE POLICY",
+        "body": "Ryanair will never request card security codes via text or email.",
+        "highlight_red_text": null,
+        "badge_text": "VERIFIED RULE",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "DEFENSE ACTION"
+    },
+    {
+      "shot_id": 13,
+      "beat": "twist_defense",
+      "narration_text": "and they've locked online route changes to protect you",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "office_hr_desk",
+      "camera_move": "dramatic_zoom",
+      "actors": [
+        {
+          "role": "authority",
+          "slot": "center",
+          "face": "confident",
+          "anim": "typing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": {
+        "type": "alert_report",
+        "header": "BOOKING LOCK ACTIVE",
+        "body": "Online Name & Date Changes Disabled for Exposed Accounts",
+        "highlight_red_text": null,
+        "badge_text": "PROTECTION LOCK",
+        "amount_start": null,
+        "amount_end": null
+      },
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "SYSTEM LOCK"
+    },
+    {
+      "shot_id": 14,
+      "beat": "twist_defense",
+      "narration_text": "If you get a suspicious text about your flight",
+      "duration_sec": 2.5,
+      "actual_duration_sec": null,
+      "set_id": "front_door_delivery",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "suspicious",
+          "anim": "staring_at_phone",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "STAY ALERT"
+    },
+    {
+      "shot_id": 15,
+      "beat": "twist_defense",
+      "narration_text": "don't tap links\u2014check directly in the official app",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "cafe_wifi",
+      "camera_move": "whip_pan",
+      "actors": [
+        {
+          "role": "victim",
+          "slot": "center",
+          "face": "calm",
+          "anim": "idle",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": {
+        "template": "defense_action",
+        "mode": "pip",
+        "sender": "Ryanair Official App",
+        "body": "Manage flight bookings directly inside verified app",
+        "url": "ryanair.com",
+        "amount": null,
+        "stamp": "VERIFIED",
+        "items": [],
+        "highlight": null,
+        "flag": null
+      },
+      "props": [
+        "lock_icon"
+      ],
+      "sfx": "pop_msg",
+      "music_mood": "defense_resolve",
+      "hud_label": "SAFE PRACTICE"
+    },
+    {
+      "shot_id": 16,
+      "beat": "loop_ending",
+      "narration_text": "Always verify flight messages before you tap.",
+      "duration_sec": 2.6,
+      "actual_duration_sec": null,
+      "set_id": "host_studio",
+      "camera_move": "static",
+      "actors": [
+        {
+          "role": "host",
+          "slot": "center",
+          "face": "confident",
+          "anim": "pointing",
+          "accessory": null,
+          "color_hex": null
+        }
+      ],
+      "screen_ui": null,
+      "phone_ui": null,
+      "props": [],
+      "sfx": "none",
+      "music_mood": "defense_resolve",
+      "hud_label": "TRAPBLOCK VERIFIED"
+    }
+  ]
+}
