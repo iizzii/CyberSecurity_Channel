@@ -1,0 +1,4938 @@
+{
+  "schema_version": "2.0.0",
+  "documentary_id": "2026_12_12_tech_support_scams_5_traps_that_hijack_your_pc_a",
+  "published_date": "2026-12-12",
+  "title": "Tech Support Scams: 5 Traps That Hijack Your PC and Drain Your Bank",
+  "description": "Tech support scams drained over $924 million in a single year by hijacking ordinary computer screens and convincing victims their life savings were at risk.\n\nLearn the five escalating tactics modern fraud rings use to lock your browser, deploy covert remote backdoors, and intercept bank accounts.\nDiscover the single command that breaks fake full-screen locks and how to verify legitimate support hotlines.\n\nThis documentary is produced strictly for consumer awareness, cybersecurity education, and fraud prevention.\n\nSources: FBI Internet Crime Complaint Center (IC3), Federal Trade Commission, Cybersecurity and Infrastructure Security Agency, U.S. Department of Justice, and Microsoft Security Support.",
+  "pinned_comment": "If an imposter technician edited your bank balance right in front of you using your own browser, would you catch the trick? Yes or No",
+  "tags": [
+    "tech support scam",
+    "fake tech support",
+    "windows defender scam",
+    "inspect element scam",
+    "phantom hacker scam",
+    "remote access scam",
+    "fbi ic3 report",
+    "malvertising scam",
+    "restoro lawsuit",
+    "computer popup virus",
+    "anydesk scam",
+    "screenconnect hack",
+    "cybercrime documentary",
+    "bank fraud prevention"
+  ],
+  "entity_tags": [
+    "fbi_ic3",
+    "ftc",
+    "cisa",
+    "doj",
+    "microsoft",
+    "anydesk",
+    "screenconnect"
+  ],
+  "thumbnail_path": null,
+  "thumbnail_text": "DON'T CALL THEM",
+  "narrator": {
+    "engine": "auto",
+    "gemini_model": "gemini-3.8-flash-tts",
+    "gemini_voice": "Charon",
+    "style_notes": "A gripping modern true-crime YouTube narrator: energetic, confident and brisk (about 165 words per minute), punchy on short lines, urgent during attacks, a tiny beat before reveals, and quick, warm reassurance on advice. Never slow, sleepy or theatrical.",
+    "kokoro_voice": "am_michael",
+    "kokoro_speed": 1.1
+  },
+  "caption_mode": "cc_only",
+  "title_card_sec": 3.0,
+  "end_screen_sec": 10.0,
+  "sources": [
+    {
+      "name": "Federal Trade Commission",
+      "url": "https://www.ftc.gov/news-events/news/press-releases/2024/03/ftc-action-leads-26-million-tech-support-scam-operators-deceived-consumers-buying-costly-unneeded"
+    },
+    {
+      "name": "FBI Internet Crime Complaint Center",
+      "url": "https://www.ic3.gov/Media/Y2022/PSA221221"
+    },
+    {
+      "name": "Federal Trade Commission",
+      "url": "https://www.ftc.gov/legal-library/browse/cases-proceedings/172-3196-elite-it-partners-inc"
+    },
+    {
+      "name": "U.S. Department of Justice",
+      "url": "https://www.justice.gov/usao-sdny/pr/leader-nationwide-tech-support-fraud-scheme-sentenced-5-years-prison"
+    },
+    {
+      "name": "Cybersecurity and Infrastructure Security Agency",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a"
+    },
+    {
+      "name": "FBI Internet Crime Complaint Center",
+      "url": "https://www.ic3.gov/Media/Y2023/PSA230929"
+    },
+    {
+      "name": "U.S. Department of Justice",
+      "url": "https://www.justice.gov/usao-md/pr/federal-criminal-complaint-charges-new-york-man-federal-fraud-charges-after-allegedly"
+    },
+    {
+      "name": "Federal Trade Commission",
+      "url": "https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams"
+    },
+    {
+      "name": "Microsoft Security Support",
+      "url": "https://support.microsoft.com/en-us/windows/protect-yourself-from-tech-support-scams-2ebf91bd-f94c-2a8a-e541-f5c800d18435"
+    }
+  ],
+  "chapters": [
+    {
+      "chapter_id": "ch00_intro_the_near_billion_dollar_hook",
+      "kind": "intro",
+      "chapter_title": "The Billion-Dollar Screen Hijack",
+      "card_kicker": "INTRO",
+      "card_subtitle": "How a frozen browser escalates into total financial liquidation",
+      "hud_chapter_label": "INTRO - THE $924M INDUSTRY",
+      "show_title_card": false,
+      "threat_level": null,
+      "threat_label": null,
+      "source_name": "FBI Internet Crime Complaint Center (IC3)",
+      "source_url": "https://www.ic3.gov/Media/Y2023/PSA230929",
+      "verified_facts": [
+        "Tech support fraud caused $924,513,978 in documented victim losses in a single calendar year.",
+        "The FBI IC3 received 37,560 formal complaints regarding tech support scams in 2023.",
+        "Victims over the age of 60 accounted for 64% of total tech support losses, exceeding $590 million.",
+        "An 82-year-old Maryland retiree surrendered $789,000 in physical gold bars after a single computer pop-up."
+      ],
+      "victim_persona": "senior",
+      "scammer_persona": "fake_agent",
+      "authority_persona": "federal_agent",
+      "blocks": [
+        {
+          "mood": "cold_open",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "An eighty-two-year-old Maryland retiree lost seven hundred eighty-nine thousand dollars",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "panicked",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "after a single fake pop-up froze her screen.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "DOJ Investigation: Montgomery County",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "82-year-old Maryland retiree",
+                  "$789,000 in bullion",
+                  "Single browser lock alert"
+                ],
+                "item_labels": [
+                  "VICTIM",
+                  "LOSS",
+                  "VECTOR"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Federal agents logged over nine hundred twenty million dollars",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "Documented Tech Support Fraud Losses (2023)",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "FBI IC3 Annual Report",
+                "count_to": 924513978.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "stolen in a single year alone,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "suspicious",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "with seniors suffering sixty-four percent of that catastrophic loss.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "FBI IC3 FINDINGS",
+                "title": "Seniors bore sixty-four percent of all tech fraud losses",
+                "body": null,
+                "highlight": "sixty-four percent",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "We're breaking down five traps,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "each far worse than the last.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "How does a simple frozen screen end with strangers collecting your life savings?",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "evil_grin",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "It all starts with Trap One:",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "The Browser-Locker JavaScript Loop.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch01_trap1_the_browser_locker_loop",
+      "kind": "trap",
+      "chapter_title": "The Browser-Locker JavaScript Loop",
+      "card_kicker": "TRAP #01",
+      "card_subtitle": "Zero malware running, but your screen is held hostage",
+      "hud_chapter_label": "TRAP 01 / 05 - BROWSER LOCK",
+      "show_title_card": true,
+      "threat_level": 4,
+      "threat_label": "ELEVATED",
+      "source_name": "Federal Trade Commission",
+      "source_url": "https://www.ftc.gov/news-events/news/press-releases/2024/03/ftc-action-leads-26-million-tech-support-scam-operators-deceived-consumers-buying-costly-unneeded",
+      "verified_facts": [
+        "Scam sites abuse the HTML5 requestFullscreen API and history.pushState loops to disable back buttons and lock cursors.",
+        "These lockers contain 0% actual computer malware and rely entirely on synthetic audio sirens and fake alert banners.",
+        "The FTC announced a $26 million settlement against Restoro and Reimage for funneling consumers into fake repair operations.",
+        "Legitimate operating systems and antivirus providers never place toll-free phone numbers inside security pop-up warnings."
+      ],
+      "victim_persona": "homeowner",
+      "scammer_persona": "call_center",
+      "authority_persona": "consumer_advocate",
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "You mistype a single letter in your web browser,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and your computer screen explodes into a blaring red siren.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Federal regulators tracked this exact psychological scare tactic",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "FTC ENFORCEMENT ACTION",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Restoro and Reimage Schemes",
+                  "$26 Million Settlement",
+                  "Deceptive Browser Pop-ups",
+                  "Federal Court Injunction"
+                ],
+                "item_labels": [
+                  "DEFENDANTS",
+                  "SANCTION",
+                  "TACTIC",
+                  "STATUS"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "to a massive twenty-six million dollar enforcement action.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "FTC Settlement Against Restoro and Reimage",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "Federal Trade Commission",
+                "count_to": 26000000.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "Because behind the flashing sirens and frozen windows,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "there isn't a single drop of real malware running.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "glitch_zap"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "The website instantly hijacks your screen into full-screen mode,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "flashing simulated warnings that claim your system has Zeus spyware.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": null,
+                "title": null,
+                "body": "Threat Detected: Zeus Trojan. Do not restart. Immediate support required.",
+                "highlight": null,
+                "stamp": "Today 10:14 AM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "System Status: Infected",
+                  "Error Code: 0x80070002"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "phishing_web",
+                "sender": "Windows Defender Alert",
+                "url": "defender-security-alert.net",
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Under the hood, rogue JavaScript abuses the HTML5 Fullscreen API,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "while spamming pushState navigation loops to disable your back button.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "flow",
+                "kicker": null,
+                "title": null,
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Mistyped URL",
+                  "Fullscreen Lock",
+                  "History Loop",
+                  "Scam Call Center"
+                ],
+                "item_labels": [],
+                "item_icons": [
+                  "globe",
+                  "laptop",
+                  "server",
+                  "phone"
+                ],
+                "attacker_index": 2,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Your mouse cursor is trapped, panic sets in,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "and you're nudged straight toward a high-pressure call center.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "phone_buzz"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "The moment you dial that flashing toll-free number,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "ai_voice_box"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "operators pretend to run live scans across your hard drive,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "diagnosing catastrophic system failures that do not actually exist.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "FTC CONSUMER ACTION",
+                "title": "Deceptive Pop-ups Funnel Consumers Into Fake Repairs",
+                "body": null,
+                "highlight": "Fake Repairs",
+                "stamp": null,
+                "source": "Federal Trade Commission (2024)",
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "They demand hundreds of dollars for useless repair packages,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "cash_flying",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "funneling millions into predatory schemes uncovered by the FTC.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "Lost to Tech Support Scams in a Single Year",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "FBI IC3 Annual Report",
+                "count_to": 924513978.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "Yet the entire crisis was completely fabricated.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.8,
+          "shots": [
+            {
+              "narration_text": "Pause. Can you spot the red flag? Real operating systems never include toll-free phone numbers on virus alerts.",
+              "hold_sec": 0.5,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "RED FLAG: TOLL-FREE PHONE NUMBER",
+                "title": null,
+                "body": "System Alert: Zeus malware detected. Call 1-800-555-0199 for immediate removal.",
+                "highlight": "Call 1-800-555-0199",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "phishing_web",
+                "sender": "Microsoft Support Alert",
+                "url": "system-lockdown-warning.com",
+                "amount": null,
+                "flag": "body"
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "Legitimate security tools quarantine files quietly in the background.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "That hotline is just a direct line to a scammer.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "ai_voice_box"
+              ],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "If your screen locks up like this, never pick up the phone.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Instead, press Control, Shift, and Escape on Windows to open Task Manager.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "BROWSER UNLOCK PROTOCOL",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Press Ctrl + Shift + Esc",
+                  "Select Browser Process",
+                  "Click End Task",
+                  "Never Call the Phone Number"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Select your locked browser process and click End Task.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "On a Mac, press Command, Option, and Escape to force quit.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "That simple keystroke closes the loop with zero dollars lost.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Next up, discover how attackers hijack search results in The Search Engine Malvertising Hijack.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch02_trap2_search_engine_malvertising",
+      "kind": "trap",
+      "chapter_title": "The Search Engine Malvertising Hijack",
+      "card_kicker": "TRAP #02",
+      "card_subtitle": "Weaponized search ads that replace real corporate helpdesks",
+      "hud_chapter_label": "TRAP 02 / 05 - AD HIJACK",
+      "show_title_card": true,
+      "threat_level": 6,
+      "threat_label": "HIGH",
+      "source_name": "FBI Internet Crime Complaint Center",
+      "source_url": "https://www.ic3.gov/Media/Y2022/PSA221221",
+      "verified_facts": [
+        "Criminals purchase Google and Bing sponsored ads using hijacked accounts targeting brand-specific support terms.",
+        "Victims searching for printer or software assistance are routed to overseas call centers posing as the manufacturer.",
+        "Elite IT Partners was hit with a $13.5 million judgment for intercepting consumers and fabricating non-existent PC defects.",
+        "Imposters immediately push callers to install legitimate remote management software like TeamViewer or AnyDesk."
+      ],
+      "victim_persona": "commuter",
+      "scammer_persona": "call_center",
+      "authority_persona": "consumer_advocate",
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "You just bought a brand-new printer,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "and routine troubleshooting is about to cost you thousands of dollars.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "FBI IC3 WARNING",
+                "title": "Search Engine Malvertising Targets Routine Setup Queries",
+                "body": null,
+                "highlight": "Search Engine Malvertising",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "The FBI warns that cyber syndicates purchase top-ranked search engine ads",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "explaining",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "to impersonate major hardware brands like HP and Microsoft.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "FTC v. Elite IT Partners",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "$13.5M Judgment",
+                  "Fake PC Defect Scans",
+                  "Hijacked Search Ads"
+                ],
+                "item_labels": [
+                  "Sanction",
+                  "Tactic",
+                  "Channel"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "One quick click reroutes your call straight into a predatory boiler room.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "evil_grin",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "typing_fast"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Picture this: you're an everyday commuter setting up tech at home,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cafe_wifi",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "wifi_waves"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and you search 'printer customer support number' on Google.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "TOP SEARCH RESULT",
+                "title": null,
+                "body": "Sponsored: Official HP Printer Helpline - 24/7 Setup Assistance",
+                "highlight": null,
+                "stamp": "9:15 AM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "phishing_web",
+                "sender": "Search Portal",
+                "url": "hp-printersupport-helpdesk.com",
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "The very top sponsored result displays official corporate logos and a hotline.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cafe_wifi",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "suspicious",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "You dial the toll-free number, expecting real factory assistance.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "flow",
+                "kicker": null,
+                "title": "Ad Hijack Chain",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Search Query",
+                  "Sponsored Ad",
+                  "Call Center",
+                  "Remote Access"
+                ],
+                "item_labels": [],
+                "item_icons": [
+                  "globe",
+                  "bot",
+                  "phone",
+                  "laptop"
+                ],
+                "attacker_index": 2,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "An overseas technician answers professionally using the manufacturer's brand name.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "smug",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "ai_voice_box"
+              ],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "He urges you to install AnyDesk so he can diagnose your drivers.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "REMOTE CONTROL LINK",
+                "title": null,
+                "body": "Download AnyDesk to allow our certified support engineer to scan your system.",
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Install AnyDesk",
+                  "Allow Remote Access"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "phishing_web",
+                "sender": "Remote Diagnostics",
+                "url": "anydesk-support-direct.com",
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "The second you grant access, he controls your desktop entirely.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "evil_grin",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "glitch_zap"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "In federal court, prosecutors exposed how Elite IT Partners ran this exact con,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "warning",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "warning_stamp"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "resulting in a massive thirteen point five million dollar judgment.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "FTC Monetary Judgment Against Elite IT",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "FTC v. Elite IT Partners, Inc.",
+                "count_to": 13500000.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "They didn't fix drivers\u2014they fabricated non-existent security defects",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "panicked",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "and billed terrified consumers hundreds of dollars for fake fixes.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "timeline",
+                "kicker": null,
+                "title": "Malvertising Trap Timeline",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Ad Placement Clicked",
+                  "AnyDesk Installed",
+                  "Fake Error Prompts",
+                  "$500 Fake Subscription"
+                ],
+                "item_labels": [
+                  "Minute 1",
+                  "Minute 3",
+                  "Minute 6",
+                  "Minute 10"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "Routine setup help became a high-pressure shakedown.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "courtroom_jail",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "shocked",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.8,
+          "shots": [
+            {
+              "narration_text": "Pause. Can you spot the red flag? Look at the domain: it's not the manufacturer's site.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "RED FLAG: UNOFFICIAL DOMAIN",
+                "title": null,
+                "body": "Sponsored: 24/7 Printer Setup Desk - Toll-Free Hotline",
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "phishing_web",
+                "sender": "Search Engine Ad",
+                "url": "hp-printersupport-helpdesk.com",
+                "amount": null,
+                "flag": "url"
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Search engines don't vet every sponsored helpline before publishing them.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Crooks buy their way to the top of your search results in seconds.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cafe_wifi",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "shocked",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "glitch_zap"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Here is your agency-backed defense playbook.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "First, run a reputable browser ad blocker to wipe out sponsored malvertising.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "Ad Hijack Defense Rules",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Install a Reputable Ad Blocker",
+                  "Check Physical Packaging for Helpdesk",
+                  "Verify the Exact Root Domain"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Second, get support hotlines exclusively from your physical product manual,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "warning",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and verify you're browsing the company's real root domain.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Never trust a phone number from an unverified sponsored ad.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "alert",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Because next, once they're inside your screen, scammers deploy The Refund & Inspect Element Trap.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch03_trap3_refund_and_inspect_element",
+      "kind": "trap",
+      "chapter_title": "The Refund & Inspect Element Trap",
+      "card_kicker": "TRAP #03",
+      "card_subtitle": "Faking bank deposits by altering local browser code",
+      "hud_chapter_label": "TRAP 03 / 05 - REFUND TRICK",
+      "show_title_card": true,
+      "threat_level": 7,
+      "threat_label": "SEVERE",
+      "source_name": "U.S. Department of Justice",
+      "source_url": "https://www.justice.gov/usao-sdny/pr/leader-nationwide-tech-support-fraud-scheme-sentenced-5-years-prison",
+      "verified_facts": [
+        "Scammers offer to refund a $399 subscription, instruct victims to open online banking, and black out the screen.",
+        "Using browser Developer Tools (Inspect Element), the scammer edits local HTML text to fake an accidental $39,900 transfer.",
+        "The operator feigns panic and weeps, coercing the victim to wire real cash to correct the alleged company loss.",
+        "Vinoth Ponmaran was sentenced to 60 months in prison and ordered to pay $6.1 million for running this $10 million fraud ring."
+      ],
+      "victim_persona": "student",
+      "scammer_persona": "call_center",
+      "authority_persona": "federal_agent",
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "A panicked student watches their screen jump by forty thousand dollars.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Federal prosecutors unmasked this exact nightmare in Manhattan court.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "DOJ PROSECUTION",
+                "title": "Nationwide Tech Support Fraud Ring Sentenced",
+                "body": null,
+                "highlight": "Tech Support Fraud",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Ringleader Vinoth Ponmaran ran a ten-million-dollar scam enterprise,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "courtroom_jail",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "drawing sixty months in prison and millions in restitution.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "U.S. v. Ponmaran",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Vinoth Ponmaran",
+                  "60 Months Prison",
+                  "$6.1M Restitution",
+                  "$10M Total Fraud"
+                ],
+                "item_labels": [
+                  "Lead Defendant",
+                  "Sentence",
+                  "Court Order",
+                  "Scheme Scale"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Later, we'll see The Phantom Hacker & Physical Asset Liquidation,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "but this psychological ambush begins with a simple subscription refund.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "You call to cancel a three-hundred-and-ninety-nine dollar software charge.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "The call center rep promises a direct refund,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "ai_voice_box"
+              ],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "instructing you to install remote support software.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "They direct you straight into your online bank account.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "flow",
+                "kicker": null,
+                "title": null,
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Remote Access",
+                  "Open Online Bank",
+                  "Type Refund",
+                  "Faked Overpayment"
+                ],
+                "item_labels": [],
+                "item_icons": [
+                  "laptop",
+                  "bank",
+                  "key",
+                  "money"
+                ],
+                "attacker_index": 3,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "You're told to type your refund into their portal,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "but as you type, they secretly hit an extra zero.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "red_arrow"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Suddenly, your monitor goes completely pitch black.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "Behind the dark curtain, the scammer taps Inspect Element,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "manually editing your balance from five thousand to forty-four thousand dollars.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "The screen flashes back on, and the operator starts sobbing.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "They cry that they accidentally sent the company payroll,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "ai_voice_box"
+              ],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "begging you to wire the excess cash immediately.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "warning_stamp"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Zero dollars actually entered your bank.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "Actual Money Transferred",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "DOJ Case Records",
+                "count_to": 0.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "Any wire you send comes straight out of your own pocket.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "cash_flying",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "cash_drain"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.8,
+          "shots": [
+            {
+              "narration_text": "Pause. Can you spot the red flag? Never log into banking while remotely connected.",
+              "hold_sec": 0.5,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "RED FLAG: REMOTE BANKING ACCESS",
+                "title": null,
+                "body": "Transfer Confirmed: $39,900.00 added to checking balance. New total: $44,601.00.",
+                "highlight": null,
+                "stamp": "Today 2:15 PM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "bank_alert",
+                "sender": "First National Bank",
+                "url": null,
+                "amount": "$44,601.00",
+                "flag": "amount"
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Real technicians will never touch your private financial portal.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Manipulating web text is the oldest trick in the book.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "courtroom_jail",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Here is your emergency defense protocol.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "Refund Scam Defense",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Sever Remote Connection",
+                  "Press F5 to Refresh",
+                  "Call Bank Directly"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "First, pull the internet plug or terminate the remote session immediately.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "wifi_waves"
+              ],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Next, press F5: the faked balance will vanish instantly.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Never send wires or gift cards to resolve an overpayment.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Next up, beware of Silent RMM & Lockout Extortion.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch04_trap4_silent_rmm_and_lockout_extortion",
+      "kind": "trap",
+      "chapter_title": "Silent RMM & Lockout Extortion",
+      "card_kicker": "TRAP #04",
+      "card_subtitle": "Planting commercial administration backdoors to survive reboots",
+      "hud_chapter_label": "TRAP 04 / 05 - SILENT RMM",
+      "show_title_card": true,
+      "threat_level": 9,
+      "threat_label": "CRITICAL",
+      "source_name": "Cybersecurity and Infrastructure Security Agency",
+      "source_url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a",
+      "verified_facts": [
+        "Operators execute CMD commands like tree or dir /s as visual decoys to distract victims during remote sessions.",
+        "In the background, scammers install persistent commercial RMM utilities like ScreenConnect, Atera, or Splashtop.",
+        "CISA, NSA, and MS-ISAC issued Alert AA23-025A detailing how cybercriminals repurpose legitimate RMM tools to bypass antivirus.",
+        "If the victim disconnects, scammers re-enter through the backdoor to strip admin privileges and lock the startup system."
+      ],
+      "victim_persona": "shop_owner",
+      "scammer_persona": "syndicate_operator",
+      "authority_persona": "it_security",
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Your screen flashes black, and your register terminal locks instantly.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "Every customer record and point-of-sale file is suddenly frozen behind an administrator password.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Federal agencies call this legitimate software weaponized for extortion.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "CYBERSECURITY ADVISORY",
+                "title": "Weaponized RMM Software Deployed for Direct Lockout Extortion",
+                "body": null,
+                "highlight": "Lockout Extortion",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "CISA, the NSA, and MS-ISAC issued emergency alert AA23-025A",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "documenting how scammers quietly repurpose enterprise remote management tools.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "CISA ADVISORY AA23-025A DOSSIER",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Commercial RMM Repurposed",
+                  "Antivirus Detection Bypassed",
+                  "Persistent Unattended Backdoors",
+                  "Privilege Stripping and Lockout"
+                ],
+                "item_labels": [
+                  "Vector",
+                  "Evasion",
+                  "Persistence",
+                  "Extortion"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "It starts when a shop owner calls what looks like legitimate support.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "The technician connects remotely to clean up alleged malware",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and opens a command prompt to run a dazzling green text scan.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "flow",
+                "kicker": null,
+                "title": null,
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Support Remote Access",
+                  "CMD Decoy Script",
+                  "Silent RMM Backdoor",
+                  "Reboot Lockout"
+                ],
+                "item_labels": [],
+                "item_icons": [
+                  "laptop",
+                  "bot",
+                  "server",
+                  "lock"
+                ],
+                "attacker_index": 2,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "But those scrolling lines are just the basic tree command,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "data_packets"
+              ],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "a visual decoy running on an endless loop.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "server_rack_room",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "While you're watching the terminal, background scripts quietly execute.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "OPERATOR DISTRACTION",
+                "title": null,
+                "body": "Technician notice: Remote optimization in progress. Do not disturb running cmd.exe diagnostic window.",
+                "highlight": null,
+                "stamp": "Today 2:14 PM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "sms",
+                "sender": "+1 (888) 412-0192",
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "They silently install commercial RMM software like ScreenConnect or Atera",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "programs designed for enterprise IT that completely bypass traditional antivirus.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "The trap springs the second you refuse their ongoing monthly support contract.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "'Pay twelve hundred dollars right now, or you lose access forever.'",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "quote",
+                "kicker": null,
+                "title": null,
+                "body": "Pay twelve hundred dollars right now, or you lose access forever.",
+                "highlight": null,
+                "stamp": null,
+                "source": "Recorded Scammer Extortion Session",
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "You disconnect the call, thinking you've terminated the remote connection.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Wrong. Because commercial RMM runs as a background Windows service,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "the operator re-enters within seconds through their newly planted backdoor.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "timeline",
+                "kicker": null,
+                "title": "THE LOCKOUT TAKEOVER TIMELINE",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Victim hangs up remote session",
+                  "RMM service reconnects silently",
+                  "Local admin privileges revoked",
+                  "Machine forced into locked shell"
+                ],
+                "item_labels": [
+                  "00:00",
+                  "00:15",
+                  "00:45",
+                  "01:00"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "They strip your local admin rights and force a reboot into a lockout shell.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "glitch_zap"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.8,
+          "shots": [
+            {
+              "narration_text": "Pause. Can you spot the red flag? That terminal script is a decoy hiding background installs.",
+              "hold_sec": 0.5,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "RED FLAG: SCRIPTED DECOY LOOP",
+                "title": null,
+                "body": "Technician note: Keep cmd.exe tree loop open to verify root certificate repair.",
+                "highlight": "cmd.exe tree",
+                "stamp": "Today 2:18 PM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "sms",
+                "sender": "+1 (888) 412-0192",
+                "url": null,
+                "amount": null,
+                "flag": "body"
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "Real technicians never need you staring at meaningless green command loops.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "If an operator opens unattended command scripts, they're masking file executions.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "warning_stamp"
+              ],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Here's how you shut down persistent RMM extortion immediately.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "First, check running Windows services for unauthorized tools like ScreenConnect, Atera, or Splashtop.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "CISA EMERGENCY LOCKOUT PROTOCOL",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Audit Background Services (ScreenConnect, Atera, Splashtop)",
+                  "Disconnect Physical Network Cable",
+                  "Reboot into Safe Mode to Remove Backdoors"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Second, pull your physical Ethernet cable immediately to cut off the backdoor.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Then reboot in Safe Mode to revoke administrative rights before they lock your drive.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "checkout_counter",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Stay alert, because next up is The Phantom Hacker & Physical Asset Liquidation.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch05_trap5_the_phantom_hacker",
+      "kind": "trap",
+      "chapter_title": "The Phantom Hacker & Physical Asset Liquidation",
+      "card_kicker": "TRAP #05",
+      "card_subtitle": "From a fake PC alert to in-person physical gold collections",
+      "hud_chapter_label": "TRAP 05 / 05 - PHANTOM HACK",
+      "show_title_card": true,
+      "threat_level": 10,
+      "threat_label": "MAXIMUM",
+      "source_name": "FBI Internet Crime Complaint Center",
+      "source_url": "https://www.ic3.gov/Media/Y2023/PSA230929",
+      "verified_facts": [
+        "The scam uses a three-tier impersonation cascade: technical support, senior bank fraud officer, and federal agent.",
+        "Victims are told local bank branches are corrupt and ordered to convert cash into physical gold bars to protect assets.",
+        "Syndicates dispatch in-person physical couriers to meet victims at their homes or parking lots using secret pickup codes.",
+        "Federal prosecutors charged courier Wenhui Sun in Maryland after seizing $789,000 in gold bars taken from an 82-year-old victim."
+      ],
+      "victim_persona": "senior",
+      "scammer_persona": "fake_courier",
+      "authority_persona": "federal_agent",
+      "blocks": [
+        {
+          "mood": "investigate",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "An eighty-two-year-old Maryland retiree stepped into a quiet parking lot",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "and handed seven hundred eighty-nine thousand dollars in pure gold bars",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "parking_lot_qr",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "panicked",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "smug",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "packed tightly inside plain cardboard boxes",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "parking_lot_qr",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "panicked",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "evil_grin",
+                  "anim": "smug_nod",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "directly to an undercover syndicate courier.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "case_file",
+                "kicker": null,
+                "title": "DOJ Case File: Maryland Syndicate",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "82-year-old Maryland senior",
+                  "$789,000 gold bullion",
+                  "3-tier impersonation cascade",
+                  "U.S. District Court of Maryland"
+                ],
+                "item_labels": [
+                  "Victim",
+                  "Loss",
+                  "Scheme",
+                  "Court"
+                ],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "Just days earlier, her life savings were completely untouched.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "shocked",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "According to the FBI, tech support fraud stole nearly a billion dollars last year.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "Tech Support Fraud Losses (2023)",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "FBI Internet Crime Complaint Center",
+                "count_to": 924.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "tension",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "It started with a flashing full-screen computer alert warning of an active breach.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "panicked",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Dialing the hotline patched her directly to a fake bank fraud investigator.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "panicked",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "evil_grin",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Then came the ultimate escalation: a bogus federal agent commanding her case.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "flow",
+                "kicker": null,
+                "title": null,
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Fake Browser Alert",
+                  "Bank Fraud Desk",
+                  "Bogus Federal Agent",
+                  "Physical Courier"
+                ],
+                "item_labels": [],
+                "item_icons": [
+                  "laptop",
+                  "bank",
+                  "shield",
+                  "money"
+                ],
+                "attacker_index": 3,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "The agent claimed her local branch tellers were corrupt",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "suspicious",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "smug",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and warned her that wire transfers were no longer safe.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "bank_vault",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "panicked",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "authority",
+                  "slot": "right",
+                  "face": "alert",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "The only safe haven, they claimed, was converting cash into physical gold bullion.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "evil_grin",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "She followed their orders, purchasing bullion over several bank visits.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "COVERT DROP INSTRUCTIONS",
+                "title": null,
+                "body": "SAFEGUARD CODE: 4921. Convert wire to physical bullion. Do not disclose to branch staff.",
+                "highlight": null,
+                "stamp": "Today 1:15 PM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "sms",
+                "sender": "+1 (240) 555-0193",
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            }
+          ]
+        },
+        {
+          "mood": "impact",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Then, the syndicate sent an in-person courier to collect the payload.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "parking_lot_qr",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "smug",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "cash_stacks"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Across two suburban drop-offs, the courier took every ounce,",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "FEDERAL INDICTMENT",
+                "title": "Courier charged after seizing $789,000 in gold bars from Maryland senior",
+                "body": null,
+                "highlight": "$789,000 in gold bars",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "handing over bogus verification codes before speeding away.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "front_door_delivery",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "evil_grin",
+                  "anim": "running",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "cash_drain"
+            },
+            {
+              "narration_text": "Federal investigators tracked the surveillance trail across Montgomery County,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "alert",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "intercepting courier Wenhui Sun and seizing the bullion before it vanished overseas.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "courtroom_jail",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "shocked",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            }
+          ]
+        },
+        {
+          "mood": "freeze",
+          "pause_after_sec": 0.8,
+          "shots": [
+            {
+              "narration_text": "Pause. Can you spot the red flag? Look at the instruction: no government agency ever orders you to buy physical gold.",
+              "hold_sec": 0.5,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "RED FLAG: ASSET LIQUIDATION ORDER",
+                "title": null,
+                "body": "OFFICIAL NOTICE: Bank staff compromised. Liquidate balances into gold bars immediately for federal vault transit.",
+                "highlight": "Liquidate balances into gold bars",
+                "stamp": "Today 2:40 PM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "sms",
+                "sender": "US-COURT-SAFEGUARD",
+                "url": null,
+                "amount": null,
+                "flag": "body"
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "If someone claims your local bank tellers are corrupt, you're facing a predator.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "They isolate you from bank staff because tellers are trained to spot fraud.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "suspicious",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "evil_grin",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Here is your defense against physical liquidation traps.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "Phantom Hacker Defense",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Hang up on multi-agency transfer calls",
+                  "Never convert savings into physical gold or cash",
+                  "Consult branch tellers directly in person",
+                  "Alert local police to any courier pickup demand"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "First, hang up immediately if anyone demands secret asset transfers.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Second, consult your bank manager in person before moving any funds.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "bank_vault",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "calm",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "bystander",
+                  "slot": "right",
+                  "face": "confident",
+                  "anim": "presenting",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Third, notify local law enforcement the second an in-person pickup is suggested.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "confident",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "To lock down your devices and defeat these callers before they strike, study The Remote Defense Playbook.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch06_playbook_remote_defense",
+      "kind": "defense",
+      "chapter_title": "The Remote Defense Playbook",
+      "card_kicker": "THE PLAYBOOK",
+      "card_subtitle": "Four decisive steps to break remote control and verify real support",
+      "hud_chapter_label": "PLAYBOOK - TOTAL DEFENSE",
+      "show_title_card": true,
+      "threat_level": null,
+      "threat_label": null,
+      "source_name": "Federal Trade Commission",
+      "source_url": "https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams",
+      "verified_facts": [
+        "Pressing Ctrl + Shift + Esc on Windows or Cmd + Option + Esc on macOS immediately kills browser lock loops without calling.",
+        "The FTC warns that granting remote access allows imposters to steal identity data, deploy malware, or hold PCs hostage.",
+        "Microsoft security policy affirms that genuine warning messages never include inbound customer service telephone numbers.",
+        "Disconnecting the physical Ethernet cable or Wi-Fi immediately severs an active remote takeover session."
+      ],
+      "victim_persona": "homeowner",
+      "scammer_persona": "fake_agent",
+      "authority_persona": "it_security",
+      "blocks": [
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "When your screen freezes and sirens scream through your speakers,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "remember that panic is the scammer's only real weapon.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "shake_impact",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "panicked",
+                  "anim": "staring_at_phone",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "alarm_ping"
+            },
+            {
+              "narration_text": "Here's your sixty-second playbook to crush remote takeovers.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            },
+            {
+              "narration_text": "Step one: sever your internet connection immediately.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "gamer_bedroom",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "alert",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "glowing_cable"
+              ],
+              "sfx": "glitch_zap"
+            },
+            {
+              "narration_text": "Pull your physical Ethernet cable or shut off Wi-Fi,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "confident",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "and any active intruder session severs in a heartbeat.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "hacker_den",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "scammer",
+                  "slot": "center",
+                  "face": "shocked",
+                  "anim": "panic_wave",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "Step two: bypass their fake full-screen browser trap.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "static",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Press Control Shift Escape together on Windows,",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "headline",
+                "kicker": "FORCE CLOSE",
+                "title": "Kill browser loops without calling",
+                "body": "Press Ctrl + Shift + Esc to bypass JavaScript traps.",
+                "highlight": "Kill browser loops",
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "or hit Command Option Escape on your Mac.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "office_hr_desk",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "typing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "typing_fast"
+            },
+            {
+              "narration_text": "Force quit your browser to terminate their JavaScript loop.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "whoosh"
+            }
+          ]
+        },
+        {
+          "mood": "defense",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "That loud alert was zero percent malware and pure theater.",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "checklist",
+                "kicker": null,
+                "title": "The 60-Second Defense",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [
+                  "Disconnect Ethernet or Wi-Fi",
+                  "Force quit the browser",
+                  "Never dial alert numbers",
+                  "Check physical packaging"
+                ],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Step three: memorize this official Microsoft security rule.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Legitimate operating system warnings never include inbound phone numbers.",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "quote",
+                "kicker": null,
+                "title": null,
+                "body": "Genuine warning messages never include inbound customer service telephone numbers.",
+                "highlight": null,
+                "stamp": null,
+                "source": "Microsoft Security Policy",
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "If a pop-up tells you to call customer support,",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "split_screen_call",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "left",
+                  "face": "suspicious",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                },
+                {
+                  "role": "scammer",
+                  "slot": "right",
+                  "face": "smug",
+                  "anim": "answering_call",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "phone_buzz"
+            },
+            {
+              "narration_text": "an overseas boiler room is waiting on the line.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "record_scratch"
+            },
+            {
+              "narration_text": "Step four: report fake support texts straight to 7726,",
+              "hold_sec": 0.3,
+              "beat_label": null,
+              "graphic": {
+                "type": "phone",
+                "kicker": "REPORT SPAM HOTLINES",
+                "title": null,
+                "body": "CRITICAL: Call 1-800-555-0199 to unlock your computer.",
+                "highlight": "1-800-555-0199",
+                "stamp": "Today 10:14 AM",
+                "source": null,
+                "count_to": null,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": "report_spam",
+                "sender": "+1 (800) 555-0199",
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "pop_msg"
+            },
+            {
+              "narration_text": "and verify legitimate technical hotlines on physical product packaging.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "cyber_ops_center",
+              "camera_move": "whip_pan",
+              "actors": [
+                {
+                  "role": "authority",
+                  "slot": "center",
+                  "face": "alert",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            }
+          ]
+        },
+        {
+          "mood": "resolve",
+          "pause_after_sec": 0.2,
+          "shots": [
+            {
+              "narration_text": "Over nine hundred million dollars vanished to tech support fraud,",
+              "hold_sec": 0.4,
+              "beat_label": null,
+              "graphic": {
+                "type": "stat",
+                "kicker": null,
+                "title": "Lost to Tech Support Scams in 2023",
+                "body": null,
+                "highlight": null,
+                "stamp": null,
+                "source": "FBI IC3 Annual Report",
+                "count_to": 924513978.0,
+                "prefix": "",
+                "suffix": "",
+                "decimals": 0,
+                "items": [],
+                "item_labels": [],
+                "item_icons": [],
+                "attacker_index": null,
+                "accent": null,
+                "phone_template": null,
+                "sender": null,
+                "url": null,
+                "amount": null,
+                "flag": null
+              },
+              "set_id": null,
+              "camera_move": "static",
+              "actors": [],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "bass_drop"
+            },
+            {
+              "narration_text": "because everyday users trusted an urgent voice on their screen.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Never surrender remote access to an unverified caller.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "living_room_night",
+              "camera_move": "dramatic_zoom",
+              "actors": [
+                {
+                  "role": "victim",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [
+                "lock_icon"
+              ],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Which of these sneaky tech traps has popped on your screen?",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "suspicious",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Tell us your closest call in the comments below.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "freeze_frame",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "idle",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            },
+            {
+              "narration_text": "Stay vigilant, lock down your machine, and subscribe for more.",
+              "hold_sec": 0.0,
+              "beat_label": null,
+              "graphic": null,
+              "set_id": "host_studio",
+              "camera_move": "orbit_reveal",
+              "actors": [
+                {
+                  "role": "host",
+                  "slot": "center",
+                  "face": "calm",
+                  "anim": "pointing",
+                  "accessory": null,
+                  "color_hex": null
+                }
+              ],
+              "screen_ui": null,
+              "props": [],
+              "sfx": "none"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
